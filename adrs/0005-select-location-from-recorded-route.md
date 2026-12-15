@@ -10,7 +10,7 @@ A user may notice an animal first and record it later. Selecting a historical lo
 
 ## Decision
 
-Pair a route map with a time slider. Moving the slider selects an observation time and its corresponding location together. Start a new immediate sighting at the latest recorded position.
+Pair a route map with a time slider. Default the recording picker to the most recent thirty minutes, with “Show earlier” expanding the range by thirty minutes and a shortcut back to the recent range. The home map continues to show the complete current drive. Moving the slider selects an observation time and its corresponding location together. Start a new immediate sighting at the latest recorded position.
 
 Highlight periods spent approximately in one place for at least five minutes. Stops are tappable and support previous/next navigation. A stop suggests a useful location; it is not evidence of an animal.
 

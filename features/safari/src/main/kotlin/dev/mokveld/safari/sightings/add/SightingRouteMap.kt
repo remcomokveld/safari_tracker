@@ -9,6 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import com.mapbox.maps.CameraOptions
+import com.mapbox.maps.EdgeInsets
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -34,14 +37,14 @@ import kotlin.math.log2
 import kotlin.math.max
 
 @Composable
-internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?) {
+internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stops: List<RouteStop> = timeline.stops) {
     val routeJson = remember(timeline) {
         FeatureCollection.fromFeatures(timeline.segments.filter { it.size >= 2 }.map { segment ->
             Feature.fromGeometry(LineString.fromLngLats(segment.map { it.location.asPoint() }))
         }).toJson()
     }
-    val stopJson = remember(timeline) {
-        FeatureCollection.fromFeatures(timeline.stops.map { Feature.fromGeometry(it.start.location.asPoint()) }).toJson()
+    val stopJson = remember(stops) {
+        FeatureCollection.fromFeatures(stops.map { Feature.fromGeometry(it.start.location.asPoint()) }).toJson()
     }
     val selectedJson = remember(selected) {
         FeatureCollection.fromFeatures(listOfNotNull(selected?.let { Feature.fromGeometry(it.location.asPoint()) })).toJson()
@@ -63,6 +66,17 @@ internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?) {
         setCameraOptions {
             center(Point.fromLngLat((west + east) / 2, (south + north) / 2))
             zoom((log2(360 / max(east - west, (north - south) * 2).coerceAtLeast(0.001)) - 2).coerceIn(3.0, 16.0))
+        }
+    }
+    val density = LocalDensity.current.density
+    LaunchedEffect(timeline.waypoints.firstOrNull()?.time, timeline.waypoints.lastOrNull()?.time) {
+        if (timeline.waypoints.isNotEmpty()) {
+            viewport.setCameraOptions(viewport.cameraForCoordinates(
+                coordinates = timeline.waypoints.map { it.location.asPoint() },
+                camera = CameraOptions.Builder().bearing(0.0).pitch(0.0).build(),
+                coordinatesPadding = EdgeInsets(20.0 * density, 20.0 * density, 20.0 * density, 20.0 * density),
+                maxZoom = 16.0,
+            ))
         }
     }
     val color = MaterialTheme.colorScheme.primary

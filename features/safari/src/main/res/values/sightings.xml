@@ -1,4 +1,7 @@
 <resources>
+    <string name="sighting_restore_failed">Couldn’t restore this sighting draft. Please try again.</string>
+    <string name="sighting_show_earlier">Show earlier</string>
+    <string name="sighting_recent_window">Last 30 minutes</string>
     <string name="sighting_title">Log a sighting</string>
     <string name="sighting_close">Close</string>
     <string name="sighting_animal">Animal</string>
@@ -22,6 +25,6 @@
     <string name="sighting_no_stops">No stops of five minutes or longer recorded yet.</string>
     <string name="sighting_save">Save sighting</string>
     <string name="sighting_saving">Saving…</string>
-    <string name="sighting_save_failed">Couldn’t save your sighting. Please try again.</string>
+    <string name="sighting_save_failed">Couldn’t finish saving your sighting. Please try again.</string>
     <string name="sighting_saved">Sighting saved</string>
 </resources>
