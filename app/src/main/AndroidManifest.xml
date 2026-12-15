@@ -7,6 +7,7 @@
     <application android:name=".SafariApplication" android:label="Safari Tracker">
         <activity
             android:name=".MainActivity"
+            android:configChanges="allKnown"
             android:exported="true"
             android:label="Safari Tracker"
             android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
