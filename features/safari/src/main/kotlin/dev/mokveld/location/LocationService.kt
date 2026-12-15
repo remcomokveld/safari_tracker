@@ -14,6 +14,7 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.annotation.SuppressLint
 import androidx.activity.ComponentActivity
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -53,6 +54,7 @@ import kotlin.time.Duration.Companion.seconds
 class LocationService : LifecycleService() {
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private var isTracking = false
     val lastKnownLocation = MutableStateFlow<Waypoint?>(null)
 
     private val locationRequest =
@@ -82,37 +84,49 @@ class LocationService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
             ACTION_START -> startTracking()
-            ACTION_STOP -> stopTracking()
+            ACTION_STOP -> { stopTracking(); return START_NOT_STICKY }
+            null -> {
+                if (!hasLocationPermission()) { stopSelf(); return START_NOT_STICKY }
+                promoteToForeground()
+                lifecycleScope.launch {
+                    val source = (application as SafariGraph.Owner).safariGraph.safariDataSource
+                    if (source.hasActiveSafari()) startTracking() else stopTracking()
+                }
+            }
         }
 
         return START_STICKY
     }
 
-    private fun startTracking() {
-        val notification = buildNotification()
+    private fun hasLocationPermission() =
+        checkSelfPermission(ACCESS_FINE_LOCATION) == PERMISSION_GRANTED ||
+            checkSelfPermission(ACCESS_COARSE_LOCATION) == PERMISSION_GRANTED
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            )
-        }
-
-        if (checkSelfPermission(ACCESS_FINE_LOCATION) != PERMISSION_GRANTED &&
-            checkSelfPermission(ACCESS_COARSE_LOCATION) != PERMISSION_GRANTED
-        ) {
-            stopSelf()
-            return
-        }
-
-        fusedLocationClient.requestLocationUpdates(
-            locationRequest,
-            locationCallback,
-            Looper.getMainLooper()
+    private fun promoteToForeground() {
+        ServiceCompat.startForeground(
+            this,
+            NOTIFICATION_ID,
+            buildNotification(),
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
         )
-        logcat { "Started location tracking" }
+    }
+
+    @SuppressLint("MissingPermission") // Permission checked below; revocation is handled by SecurityException.
+    private fun startTracking() {
+        if (isTracking) return
+        if (!hasLocationPermission()) { stopSelf(); return }
+        try {
+            promoteToForeground()
+            isTracking = true
+            fusedLocationClient.requestLocationUpdates(
+                locationRequest,
+                locationCallback,
+                Looper.getMainLooper()
+            ).addOnFailureListener { stopTracking() }
+            logcat { "Started location tracking" }
+        } catch (_: SecurityException) {
+            stopTracking()
+        }
     }
 
     private fun handleLocation(location: Location) {
@@ -123,6 +137,7 @@ class LocationService : LifecycleService() {
     }
 
     private fun stopTracking() {
+        isTracking = false
 
         fusedLocationClient.removeLocationUpdates(locationCallback)
         logcat { "Stopped location tracking" }
@@ -142,7 +157,9 @@ class LocationService : LifecycleService() {
     }
 
     private fun buildNotification(): Notification {
-        val intent = Intent(this, LocationService::class.java)
+        val intent = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent().setClassName(packageName, "dev.mokveld.safari.MainActivity")
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         val pendingIntent = PendingIntent.getActivity(
             this,
