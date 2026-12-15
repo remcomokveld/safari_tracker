@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.job
 import kotlinx.coroutines.plus
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
@@ -52,14 +53,14 @@ class DefaultDataStoreProvider(
         override val defaultValue: T? = null
         override suspend fun readFrom(input: InputStream): T? {
             return try {
-                Json.decodeFromStream(serializer, input)
+                Json.decodeFromStream(serializer.nullable, input)
             } catch (e: SerializationException) {
                 throw CorruptionException("Unable to read", e)
             }
         }
 
         override suspend fun writeTo(t: T?, output: OutputStream) {
-            Json.encodeToStream(serializer, checkNotNull(t), output)
+            Json.encodeToStream(serializer.nullable, t, output)
         }
     }
 
