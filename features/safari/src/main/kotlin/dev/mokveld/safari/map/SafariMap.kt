@@ -108,8 +108,18 @@ fun SafariMap(
             setCameraOptions { center(state.center); zoom(state.currentZoom) }
         }
         // Fit when opening/changing drives, saving a sighting, or explicitly requested.
+        // Refit the park overview after resizing; preserve map browsing during an active drive.
         // New GPS samples update the geometry without continually interrupting map browsing.
-        LaunchedEffect(state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, state.sightings.firstOrNull(), mapSize.width > 0 && mapSize.height > 0, fitRequest) {
+        val overviewSize = if (state.driveStartedAt == null) mapSize else IntSize.Zero
+        LaunchedEffect(
+            state.driveStartedAt,
+            state.currentDriveWaypoints.firstOrNull()?.time,
+            state.sightings.firstOrNull(),
+            mapSize.width > 0 && mapSize.height > 0,
+            overviewSize,
+            density,
+            fitRequest,
+        ) {
             if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
             val coordinates = if (state.driveStartedAt == null) parkCoordinates else track.coordinates
             if (coordinates.isNotEmpty()) {
