@@ -82,6 +82,7 @@ class DemoSafariStateTest {
     fun `bundled Kruger drive preserves every coordinate and interval in the demo`() =
         createGraph<TestGraph>().runTest {
             val original = safari.exampleRouteDataSource.loadWaypoints()
+            assertEquals(5.hours, original.last().time - original.first().time)
             val catalogue = safari.animalDataSource.loadAnimals()
             val demo = DemoSafariState()
             demo.load(DemoScenario.SIGHTINGS_AND_STOPS, catalogue, original, now)

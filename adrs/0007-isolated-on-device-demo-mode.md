@@ -16,7 +16,7 @@ Run the regular recording and map screens against a separate in-memory implement
 
 Show a demo banner with change-scenario and exit actions. Changing or leaving a scenario returns to the map and discards the previous screen's draft state. Selecting a scenario again resets its sample data.
 
-Use `features/safari/src/main/assets/waypoints.geojson` as the route source. Preserve recorded coordinates and time intervals, shifting timestamps so the route ends at the current demo time. The recording-gap scenario omits an interior interval; it must not invent replacement GPS positions. Seed example sightings on recorded fixes and keep them recent enough for the default map filter. The bundled route has recording gaps but no stops satisfying the current detection thresholds, so the standard scenario does not promise artificial long stops.
+Use `features/safari/src/main/assets/waypoints.geojson` as the route source. Its sample timestamps are uniformly rescaled to a five-hour drive, preserving every recorded GPS coordinate and the relative spacing between samples. The demo preserves those adjusted intervals and shifts timestamps so the route ends at the current demo time. The recording-gap scenario omits an interior interval; it must not invent replacement GPS positions. Seed example sightings on recorded fixes and keep them recent enough for the default map filter. The bundled route has recording gaps but no stops satisfying the current detection thresholds, so the standard scenario does not promise artificial long stops.
 
 ## Consequences
 
