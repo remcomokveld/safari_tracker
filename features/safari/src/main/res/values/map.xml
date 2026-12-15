@@ -1,4 +1,5 @@
 <resources>
+    <string name="map_fit_drive">Fit drive</string>
     <string name="map_your_sightings">Your sightings</string>
     <string name="map_last_two_hours">Last 2 hours</string>
     <string name="map_today">Today</string>

@@ -2,7 +2,7 @@
 
 - Date: 2026-12-15
 - Status: Accepted
-- Implementation: Android picker, route preview, stop navigation, and local saving implemented for the active safari.
+- Implementation: Android picker, route preview, stop navigation, and local saving implemented for the active safari. The home map renders the complete recorded track and provides a fit-drive action.
 
 ## Context
 
@@ -14,7 +14,7 @@ Pair a route map with a time slider. Moving the slider selects an observation ti
 
 Highlight periods spent approximately in one place for at least five minutes. Stops are tappable and support previous/next navigation. A stop suggests a useful location; it is not evidence of an animal.
 
-Show recording gaps explicitly and do not interpolate a precise location across them. For photo import, use the photo's capture time to find the matching point on the track; embedded photo GPS takes precedence when available and the route can assist correction.
+Show recording gaps explicitly and do not interpolate a precise location across them. Render all recorded segments on the home map as well; frame the whole drive on entry and offer “Fit drive” after browsing. New GPS samples extend the track without repeatedly resetting the user’s camera. For photo import, use the photo's capture time to find the matching point on the track; embedded photo GPS takes precedence when available and the route can assist correction.
 
 ## Consequences
 

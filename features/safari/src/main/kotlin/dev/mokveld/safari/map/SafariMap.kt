@@ -1,145 +1,135 @@
 package dev.mokveld.safari.map
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.mokveld.features.safari.R
-import dev.mokveld.safari.data.Sighting
-import kotlinx.coroutines.delay
-import kotlin.time.Clock
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
-import com.mapbox.geojson.LineString
 import com.mapbox.geojson.Point
-import com.mapbox.maps.CameraBoundsOptions
-import com.mapbox.maps.CoordinateBounds
+import com.mapbox.maps.EdgeInsets
 import com.mapbox.maps.Style
-import com.mapbox.maps.extension.compose.MapEffect
+import com.mapbox.maps.CameraOptions
 import com.mapbox.maps.extension.compose.MapboxMap
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
+import com.mapbox.maps.extension.compose.style.ColorValue
 import com.mapbox.maps.extension.compose.style.DoubleValue
 import com.mapbox.maps.extension.compose.style.MapStyle
+import com.mapbox.maps.extension.compose.style.layers.generated.CircleLayer
+import com.mapbox.maps.extension.compose.style.layers.generated.CircleLayerState
 import com.mapbox.maps.extension.compose.style.layers.generated.FillLayer
 import com.mapbox.maps.extension.compose.style.layers.generated.FillLayerState
 import com.mapbox.maps.extension.compose.style.layers.generated.LineLayer
+import com.mapbox.maps.extension.compose.style.layers.generated.LineLayerState
 import com.mapbox.maps.extension.compose.style.sources.GeoJSONData
 import com.mapbox.maps.extension.compose.style.sources.generated.rememberGeoJsonSourceState
+import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.SafariState
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.data.Waypoint
+import kotlinx.coroutines.delay
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Composable
 context(safari: SafariState)
 fun SafariMap(
     modifier: Modifier = Modifier,
-    state: SafariMapState = rememberSafariMapState()
+    state: SafariMapState = rememberSafariMapState(),
 ) {
     var rangeName by rememberSaveable { mutableStateOf(SightingRange.RECENT.name) }
     var selected by remember { mutableStateOf<Sighting?>(null) }
+    var fitRequest by remember { mutableIntStateOf(0) }
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current.density
     val now = produceState(Clock.System.now()) {
         while (true) { value = Clock.System.now(); delay(30_000) }
     }
     val sightings = remember(state.sightings, rangeName, now.value) {
         filterSightings(state.sightings, SightingRange.valueOf(rangeName), now.value).distinct()
     }
-    Box(modifier) {
-        val jsonSourceState = rememberGeoJsonSourceState {
-            data = GeoJSONData(state.currentSafariTrack?.toJson() ?: EmptyTrack)
+    val track = remember(state.currentDriveWaypoints) { DriveTrack(state.currentDriveWaypoints) }
+    val routeColor = MaterialTheme.colorScheme.primary
+    val routeState = remember(routeColor) { LineLayerState().apply {
+        lineColor = ColorValue(routeColor)
+        lineWidth = DoubleValue(4.0)
+    } }
+    // A light casing keeps the complete route legible over satellite imagery in either theme.
+    val casingState = remember { LineLayerState().apply {
+        lineColor = ColorValue(Color.White)
+        lineWidth = DoubleValue(7.0)
+    } }
+    val anchorState = remember(routeColor) { CircleLayerState().apply {
+        circleColor = ColorValue(routeColor)
+        circleRadius = DoubleValue(5.0)
+        circleStrokeColor = ColorValue(Color.White)
+        circleStrokeWidth = DoubleValue(2.0)
+    } }
+    Box(modifier.onSizeChanged { mapSize = it }) {
+        val routeSource = rememberGeoJsonSourceState { data = GeoJSONData(track.lineJson) }
+        val anchorsSource = rememberGeoJsonSourceState { data = GeoJSONData(track.anchorsJson) }
+        LaunchedEffect(track.lineJson, track.anchorsJson) {
+            routeSource.data = GeoJSONData(track.lineJson)
+            anchorsSource.data = GeoJSONData(track.anchorsJson)
         }
         val krugerOutline = rememberJsonObject("kruger_national_park.json")
-        val bounds = remember {
-            val coordinates =
-                Json.parseToJsonElement(krugerOutline).jsonObject.getValue("features").jsonArray[0]
-                    .jsonObject.getValue("geometry").jsonObject.getValue("coordinates").jsonArray[0]
-                    .jsonArray
-            val extra = 0.1
-            CoordinateBounds(
-                Point.fromLngLat(
-                    coordinates.minOf { it.jsonArray[0].jsonPrimitive.double } - extra,
-                    coordinates.minOf { it.jsonArray[1].jsonPrimitive.double } - extra,
-                ),
-                Point.fromLngLat(
-                    coordinates.maxOf { it.jsonArray[0].jsonPrimitive.double } + extra,
-                    coordinates.maxOf { it.jsonArray[1].jsonPrimitive.double } + extra,
+        val viewport = rememberMapViewportState {
+            setCameraOptions { center(state.center); zoom(state.currentZoom) }
+        }
+        // Fit when opening/changing drives, saving a sighting, resizing, or explicitly requested.
+        // New GPS samples update the geometry without continually interrupting map browsing.
+        LaunchedEffect(state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, state.sightings.firstOrNull(), mapSize, fitRequest) {
+            if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
+            if (track.coordinates.isNotEmpty()) {
+                val padding = EdgeInsets(
+                    minOf(72.0 * density, mapSize.height * 0.18),
+                    minOf(32.0 * density, mapSize.width * 0.12),
+                    minOf(144.0 * density, mapSize.height * 0.35),
+                    minOf(32.0 * density, mapSize.width * 0.12),
                 )
-            )
-        }
-        LaunchedEffect(state.currentSafariTrack) {
-            jsonSourceState.data = GeoJSONData(state.currentSafariTrack?.toJson() ?: EmptyTrack)
-        }
-        val mapViewportState = rememberMapViewportState {
-            setCameraOptions {
-                center(state.center)
-                zoom(state.currentZoom)
-            }
-        }
-        LaunchedEffect(state.hasActiveSafari, state.sightings.firstOrNull()) {
-            mapViewportState.setCameraOptions {
-                center(state.sightings.firstOrNull()?.location?.asPoint() ?: state.center)
-                zoom(state.currentZoom)
+                val camera = viewport.cameraForCoordinates(
+                    coordinates = track.coordinates,
+                    camera = CameraOptions.Builder().bearing(0.0).pitch(0.0).build(),
+                    coordinatesPadding = padding,
+                    maxZoom = 15.0,
+                )
+                viewport.setCameraOptions(camera)
+            } else {
+                viewport.setCameraOptions { center(state.center); zoom(state.currentZoom) }
             }
         }
         MapboxMap(
             modifier = Modifier.fillMaxSize(),
-            mapViewportState = mapViewportState,
-            style = { MapStyle(style = Style.SATELLITE_STREETS) }
+            mapViewportState = viewport,
+            style = { MapStyle(style = Style.SATELLITE_STREETS) },
         ) {
             FillLayer(
-                sourceState = rememberGeoJsonSourceState {
-                    data = GeoJSONData(krugerOutline)
-                },
-                fillLayerState = remember {
-                    FillLayerState().apply {
-                        fillOpacity = DoubleValue(0.3)
-                    }
-                }
+                sourceState = rememberGeoJsonSourceState { data = GeoJSONData(krugerOutline) },
+                fillLayerState = remember { FillLayerState().apply { fillOpacity = DoubleValue(0.08) } },
             )
-
-            MapEffect(Unit) {
-                it.mapboxMap.setBounds(
-                    CameraBoundsOptions.Builder()
-                        .bounds(bounds)
-                        .build()
-                )
-            }
-
-            LineLayer(
-                sourceState = jsonSourceState,
-                layerId = "safariTrack"
-            )
-
+            LineLayer(sourceState = routeSource, layerId = "drive-track-casing", lineLayerState = casingState)
+            LineLayer(sourceState = routeSource, layerId = "drive-track", lineLayerState = routeState)
+            CircleLayer(sourceState = anchorsSource, layerId = "drive-track-anchors", circleLayerState = anchorState)
             sightings.forEach { sighting ->
                 key(sighting) { SightingMapAnnotation(sighting, now) { selected = it } }
             }
         }
-        Surface(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp), shape = androidx.compose.material3.MaterialTheme.shapes.medium) {
+        Surface(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp), shape = MaterialTheme.shapes.medium) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(stringResource(R.string.map_your_sightings), style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.map_your_sightings), style = MaterialTheme.typography.labelMedium)
+                    if (track.coordinates.isNotEmpty()) {
+                        TextButton(onClick = { fitRequest++ }) { Text(stringResource(R.string.map_fit_drive)) }
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SightingRange.entries.forEach { range ->
                         FilterChip(selected = range.name == rangeName, onClick = { rangeName = range.name }, label = {
@@ -151,36 +141,29 @@ fun SafariMap(
                         })
                     }
                 }
-                if (sightings.isEmpty()) Text(stringResource(R.string.map_empty), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                if (sightings.isEmpty()) Text(stringResource(R.string.map_empty), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
     selected?.let { SightingDetails(it) { selected = null } }
 }
 
-private const val EmptyTrack = "{\"type\":\"FeatureCollection\",\"features\":[]}"
-
 @Composable
 private fun rememberJsonObject(assetName: String): String {
     val resources = LocalResources.current
-    return remember {
-        resources.assets.open(assetName).bufferedReader().use { it.readText() }
-    }
+    return remember(assetName) { resources.assets.open(assetName).bufferedReader().use { it.readText() } }
 }
 
 @Composable
 context(safari: SafariState)
 fun rememberSafariMapState(): SafariMapState {
-
     val active by safari.activeSafari.collectAsStateWithLifecycle()
     val sightings by safari.sightings.collectAsStateWithLifecycle()
     return remember(active, sightings) {
         object : SafariMapState {
-            override val followPosition = false
-            override val hasActiveSafari = active != null
+            override val driveStartedAt = active?.startedAt
             override val sightings = sightings
-            override val currentSafariTrack = active?.waypoints?.takeIf { it.size >= 2 }
-                ?.map { it.location.asPoint() }?.let(LineString::fromLngLats)
+            override val currentDriveWaypoints = active?.waypoints.orEmpty()
             override val center = active?.waypoints?.lastOrNull()?.location?.asPoint()
                 ?: sightings.firstOrNull()?.location?.asPoint() ?: SafariMapState.CenterOfKruger
             override val currentZoom = if (active != null || sightings.isNotEmpty()) 12.5 else 8.3
@@ -191,12 +174,10 @@ fun rememberSafariMapState(): SafariMapState {
 @Stable
 interface SafariMapState {
     val sightings: List<Sighting>
-    val hasActiveSafari: Boolean
-    val followPosition: Boolean
+    val driveStartedAt: Instant?
+    val currentDriveWaypoints: List<Waypoint>
     val center: Point get() = CenterOfKruger
     val currentZoom: Double get() = 8.3
-
-    val currentSafariTrack: LineString?
 
     companion object {
         val CenterOfKruger = Point.fromLngLat(31.6501941, -24.7309059)
