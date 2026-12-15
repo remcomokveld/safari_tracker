@@ -20,7 +20,9 @@
     #safari-concept .road { position:absolute; left:48%; top:-20px; height:340px; width:65px; transform:rotate(24deg); border-right:5px solid light-dark(#faf7e7,#87927b); border-radius:45%; }
     #safari-concept .road-label { position:absolute; top:35px; left:45%; font-size:11px; background:var(--paper); padding:1px 5px; border-radius:4px; }
     #safari-concept .map-note { position:absolute; left:12px; bottom:10px; font-size:10px; background:var(--paper); padding:2px 6px; border-radius:4px; }
-    #safari-concept .pin { position:absolute; border:2px solid var(--brand); box-shadow:0 3px 8px #0002; font-size:12px; font-weight:600; }
+    #safari-concept .pin { position:absolute; width:54px; height:54px; padding:7px; border:2px solid var(--brand); border-radius:50%; box-shadow:0 3px 8px #0002; font-size:11px; font-weight:650; color:var(--brand); }
+    #safari-concept .pin svg { width:36px; height:36px; display:block; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    #safari-concept .pin .age { position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); background:var(--paper); color:var(--ink); border:1px solid var(--line); border-radius:7px; padding:1px 6px; white-space:nowrap; }
     #safari-concept .leopard { top:82px; left:16%; }
     #safari-concept .elephant { top:185px; right:9%; opacity:.65; }
     #safari-concept .panel { padding:20px; display:grid; gap:14px; }
@@ -33,27 +35,50 @@
     #safari-concept .notice { padding:12px; background:var(--soft); border-radius:12px; font-size:12px; }
     #safari-concept .photo { background:var(--soft); padding:18px; border-radius:12px; text-align:center; }
     #safari-concept .footer { padding:12px 20px 20px; border-top:1px solid var(--line); font-size:11px; }
+    #safari-concept .route-map { width:100%; height:155px; display:block; background:var(--soft); border-radius:12px; }
+    #safari-concept .route-map text { fill:var(--ink); font:11px system-ui,sans-serif; }
+    #safari-concept .timeline { display:grid; gap:10px; }
+    #safari-concept .timeline input[type=range] { padding:0; border:0; accent-color:var(--brand); min-height:36px; background:transparent; }
+    #safari-concept .time-spans { position:relative; height:8px; background:var(--line); border-radius:4px; }
+    #safari-concept .time-spans .stop-span { position:absolute; top:0; height:8px; background:var(--brand); border-radius:3px; }
+    #safari-concept .time-spans .gap-span { position:absolute; top:0; height:8px; background:repeating-linear-gradient(90deg,var(--paper) 0 3px,var(--line) 3px 6px); }
+    #safari-concept .stop-list { display:grid; gap:7px; }
+    #safari-concept .stop-list button { text-align:left; font-size:12px; }
+    #safari-concept .stop-nav { display:flex; gap:8px; }
+    #safari-concept .stop-nav button { flex:1; font-size:12px; }
+    #safari-concept .panel > * { min-width:0; }
+    #safari-concept .animal-picker { display:flex; gap:8px; overflow-x:auto; padding:3px 2px 10px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+    #safari-concept .animal-choice { flex:0 0 76px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:10px 5px 8px; position:relative; scroll-snap-align:start; font-size:11px; font-weight:500; }
+    #safari-concept .animal-choice svg { width:38px; height:38px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+    #safari-concept .animal-choice[aria-pressed=true]::after { content:'✓'; position:absolute; top:2px; right:5px; font-size:11px; font-weight:700; }
     #safari-concept [hidden] { display:none!important; }
   </style>
   <div class="phone" aria-label="Safari sightings mobile concept">
     <header><div><p class="eyebrow">Safari tracker</p><h2 id="safari-title">Around you</h2></div><button id="safari-back" hidden>← Map</button><span id="safari-park" class="badge">Kruger</span></header>
-    <div class="status" id="safari-network">Offline · Map saved · Sightings updated at 11:10</div>
+    <div class="status" id="safari-network">Sightings updated at 11:10</div>
     <section id="safari-map" aria-label="Community map">
       <div class="filters"><button id="safari-recent" aria-pressed="true">Last 2 hours</button><button id="safari-all" aria-pressed="false">Today</button></div>
       <div class="terrain" aria-label="Schematic sightings map, not geographic data">
         <div class="road"></div><span class="road-label">H4-1</span>
-        <button class="pin leopard" id="safari-marker">Leopard · 12m</button>
-        <button class="pin elephant" id="safari-elephant">Elephant · 1h</button>
+        <button class="pin leopard" id="safari-marker" aria-label="Leopard, last confirmed 12 minutes ago" data-tooltip="Leopard · confirmed 12 minutes ago">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 14C4 12 5 4 10 5L15 10M30 14C36 12 35 4 30 5L25 10M10 13Q20 5 30 13L32 23Q31 34 20 36Q9 34 8 23Z"/><path d="M13 21h3m8 0h3m-10 7 3 2 3-2m-3 2v3m-5-17 1 1m8-1-1 1m-11 9 1 1m14-1-1 1m-7-13 1 1"/><path d="m9 29 6 1m16-1-6 1"/></svg><span class="age">12m</span>
+        </button>
+        <button class="pin elephant" id="safari-elephant" aria-label="Elephant, last confirmed 1 hour ago" data-tooltip="Elephant · confirmed 1 hour ago">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 12Q8 5 4 11Q1 17 6 26Q9 29 14 25M25 12Q32 5 36 11Q39 17 34 26Q31 29 26 25"/><path d="M13 22V13Q13 5 20 5Q27 5 27 13V23L24 29V33Q24 38 19 37Q16 36 17 33M16 22l-4 9m12-9 4 9"/><path d="M16 17h1m6 0h1"/></svg><span class="age">1h</span>
+        </button>
+        <button class="pin" id="safari-older" style="top:215px;left:12%;opacity:.45" aria-label="Leopard, last confirmed 4 hours ago" data-tooltip="Leopard · confirmed 4 hours ago" hidden>
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 14C4 12 5 4 10 5L15 10M30 14C36 12 35 4 30 5L25 10M10 13Q20 5 30 13L32 23Q31 34 20 36Q9 34 8 23Z"/><path d="M13 21h3m8 0h3m-10 7 3 2 3-2m-3 2v3m-5-17 1 1m8-1-1 1m-11 9 1 1m14-1-1 1m-7-13 1 1"/><path d="m9 29 6 1m16-1-6 1"/></svg><span class="age">4h</span>
+        </button>
         <span class="map-note">Illustrative map · Sample sightings</span>
       </div>
-      <div class="panel"><div class="row"><div><h3>Your next sighting</h3><p class="small">Save now. Share when connected.</p></div></div><button class="main" id="safari-add">＋ Log a sighting</button><button id="safari-import">Add from photos</button><button id="safari-queue" hidden>View pending activity</button></div>
+      <div class="panel"><button class="main" id="safari-add">＋ Log a sighting</button><button id="safari-import">Add from photos</button><button id="safari-queue" hidden>Sync activity</button></div>
     </section>
     <section id="safari-detail" hidden>
       <div class="panel">
         <div class="row"><h3 id="safari-animal">Leopard</h3><span class="badge">Community sighting</span></div>
         <p id="safari-description">Resting in a tree beside the river.</p>
         <div><p class="small" id="safari-first">First seen 10:42 · Near H4-1</p><p id="safari-last"><strong>Last confirmed 11:08</strong></p><p class="small" id="safari-evidence">3 people confirmed · 1 couldn’t find it</p></div>
-        <div class="notice" id="safari-stale">Downloaded at 11:10. There may be newer updates.</div>
+        <div class="notice" id="safari-stale">Sightings updated at 11:10.</div>
         <hr class="rule"><p><strong>Can you see it now?</strong></p>
         <div class="actions"><button class="main" id="safari-confirm">I can see it</button><button id="safari-missed">I looked but couldn’t find it</button></div>
         <p class="small" id="safari-feedback" aria-live="polite">Only confirm what you’ve observed yourself.</p>
@@ -62,18 +87,37 @@
     <section id="safari-form" hidden>
       <div class="panel">
         <div class="photo" id="safari-photo" hidden><strong>Photo selected</strong><p class="small">Sample photo with embedded GPS and capture time</p></div>
-        <label class="field">Animal<select id="safari-species"><option>Leopard</option><option>Lion</option><option>Elephant</option><option>Buffalo</option><option>Cheetah</option><option>Wild dog</option><option>Serval</option><option>Impala</option><option>Rhino</option><option>Unknown animal</option></select></label>
-        <label class="field">Observed at<input id="safari-time" type="time" value="11:20"></label>
-        <div><p class="small"><strong>Location</strong></p><p id="safari-location">Current GPS · Accuracy ±18 m</p><p class="small" id="safari-source">Captured when you opened this form</p></div>
+        <div class="field"><span id="safari-animal-label">Animal</span><input id="safari-species" type="hidden" value="Leopard"><div class="animal-picker" id="safari-picker" role="group" aria-labelledby="safari-animal-label"></div></div>
+        <label class="field">Observed at<input id="safari-time" type="time" min="09:40" max="11:20" value="11:20" required></label>
+        <div class="timeline">
+          <p class="small"><strong>Where were you?</strong></p>
+          <svg class="route-map" viewBox="0 0 320 155" role="img" aria-label="Illustrative recorded route with two stops and a GPS gap">
+            <path d="M0 120Q100 95 175 130T320 100" fill="none" stroke="currentColor" opacity=".12" stroke-width="14"/>
+            <path d="M22 120L74 98L113 65" fill="none" stroke="var(--brand)" stroke-width="3"/>
+            <path d="M113 65L155 48" fill="none" stroke="var(--brand)" stroke-width="3" stroke-dasharray="4 5"/>
+            <path d="M155 48L207 76L251 39L296 22" fill="none" stroke="var(--brand)" stroke-width="3"/>
+            <g fill="var(--paper)" stroke="var(--brand)" stroke-width="2"><circle cx="74" cy="98" r="7"/><circle cx="207" cy="76" r="7"/></g>
+            <text x="52" y="122">6 min stop</text><text x="200" y="101">9 min stop</text><text x="101" y="31">GPS gap</text>
+            <circle id="safari-route-dot" cx="296" cy="22" r="7" fill="var(--brand)" stroke="var(--paper)" stroke-width="3"/>
+          </svg>
+          <label class="field" for="safari-track">Journey timeline</label>
+          <input id="safari-track" type="range" min="0" max="100" step="1" value="100" aria-valuetext="11:20, current position">
+          <div class="time-spans" aria-hidden="true"><span class="stop-span" style="left:22%;width:6%"></span><span class="gap-span" style="left:40%;width:8%"></span><span class="stop-span" style="left:62%;width:9%"></span></div>
+          <div class="row small"><span>09:40</span><span>Stops ≥5 min · Dashed = GPS gap</span><span>11:20</span></div>
+          <div aria-live="polite"><p id="safari-location">Current position</p><p class="small" id="safari-source">From your recorded journey</p></div>
+          <div class="stop-nav"><button type="button" id="safari-prev-stop">← Previous stop</button><button type="button" id="safari-next-stop">Next stop →</button></div>
+          <div class="stop-list" aria-label="Stops of five minutes or longer">
+            <button type="button" id="safari-stop-one" aria-pressed="false">10:02–10:08 · 6 min stop</button>
+            <button type="button" id="safari-stop-two" aria-pressed="false">10:42–10:51 · 9 min stop</button>
+          </div>
+        </div>
         <label class="field">Notes · optional<input id="safari-notes" placeholder="What did you see?"></label>
-        <div class="notice" id="safari-sharing">Automatically shares on the community map when connected.</div>
         <button class="main" id="safari-save">Save sighting</button>
-        <p class="small">Saved on this phone first, even without signal.</p>
+
       </div>
     </section>
     <section id="safari-saved" hidden><div class="panel">
-      <h3>✓ Saved on this phone</h3><p id="safari-saved-animal">Leopard · 11:20</p><div class="notice" id="safari-saved-status">Waiting for connection. Your sighting will share automatically.</div>
-      <div id="safari-photo-progress" hidden><p class="small">Photo · 42% uploaded · Paused offline</p><p class="small">Continues from 42% when connected.</p></div>
+      <h3>✓ Sighting saved</h3><p id="safari-saved-animal">Leopard · 11:20</p><div class="notice" id="safari-saved-status">Added to your sightings.</div>
       <button class="main" id="safari-done">Back to map</button>
     </div></section>
     <section id="safari-pending" hidden><div class="panel"><h3>Pending activity</h3><div id="safari-pending-list" aria-live="polite"></div><p class="small">Observations keep their original time when synced.</p><button class="main" id="safari-connect">Simulate connection returning</button></div></section>
@@ -85,21 +129,58 @@
  const root=document.getElementById('safari-concept');
  const el=id=>root.querySelector('#safari-'+id);
  const pages=['map','detail','form','saved','pending'];
- const state={online:false,photo:false,animal:'Leopard',confirmed:false,pending:[],saved:false};
+ const state={online:window.openai?.widgetState?.modelContent?.online===true,photo:false,animal:'Leopard',confirmed:false,pending:[],saved:false,uploadStep:0};
  const publicSpecies=['Leopard','Lion','Elephant','Buffalo','Cheetah','Wild dog','Serval'];
+ const catFace='<path d="M10 14Q4 10 8 5L15 10M30 14Q36 10 32 5L25 10M10 13Q20 5 30 13L32 23Q31 34 20 36Q9 34 8 23Z"/><path d="M13 21h3m8 0h3m-10 7 3 2 3-2m-3 2v3"/>';
+ const icons={
+   Leopard:el('marker').querySelector('svg').innerHTML,
+   Elephant:el('elephant').querySelector('svg').innerHTML,
+   Lion:'<path d="M20 2 27 5 34 5 35 12 39 20 35 28 33 35 26 36 20 39 13 36 6 35 5 28 1 20 5 12 7 5 14 5Z"/>'+catFace,
+   Buffalo:'<path d="M17 13Q12 4 5 7Q0 9 3 2Q-1 19 12 19M23 13Q28 4 35 7Q40 9 37 2Q41 19 28 19M12 17Q20 10 28 17L27 29Q20 39 13 29Z"/><path d="M14 22h3m6 0h3m-9 8h6"/>',
+   Cheetah:catFace+'<path d="m14 23 2 6m10-6-2 6m-10-13h.2m12 0h.2m-6-3h.2m-9 12h.2m18 0h.2"/>',
+   'Wild dog':'<path d="M13 15Q1 14 4 4Q11-1 16 11M27 15Q39 14 36 4Q29-1 24 11M12 14Q20 10 28 14L29 23 24 34 20 37 16 34 11 23Z"/><path d="m13 19 5 2-3 5m10-9-3 5 5 3m-10 6h6m-3 0v4"/>',
+   Serval:'<path d="M11 16Q1 4 8 2Q15 0 16 12M29 16Q39 4 32 2Q25 0 24 12M11 16Q20 10 29 16L30 25Q27 35 20 36Q13 35 10 25Z"/><path d="m14 22 2 1m10-1-2 1m-7 6 3 2 3-2m-3-13v3m-6-3 1 2m10-2-1 2"/>',
+   Impala:'<path d="M15 15Q8 7 13 2m1 7-3-1m3 5-3-1m14 3Q32 7 27 2m-1 7 3-1m-3 5 3-1M14 18 4 13 7 21 14 23m12-5 10-5-3 8-7 2M14 18Q20 13 26 18L24 30 20 37 16 30Z"/><path d="m16 24 1 1m6-1-1 1m-4 7h4"/>',
+   Rhino:'<path d="m9 13-2-8 8 6m9 0 8-6-2 10M10 13Q20 7 29 15L30 26 25 34H13L8 27Z"/><path d="m13 26 7-19 3 18m-10 1h14m-14-7h2m10 0h2m-12 11h8"/>',
+   'Unknown animal':'<circle cx="20" cy="20" r="16"/><path d="M15 15Q15 10 20 10Q26 10 25 16Q25 19 20 21v3m0 5h.1"/>'
+ };
+ function selectAnimal(name){el('species').value=name;el('picker').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.animal===name)));}
+ Object.entries(icons).forEach(([name,icon])=>{const button=document.createElement('button');button.type='button';button.className='animal-choice';button.dataset.animal=name;button.setAttribute('aria-pressed',String(name==='Leopard'));button.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true">'+icon+'</svg><span>'+(name==='Unknown animal'?'Unknown':name)+'</span>';button.setAttribute('aria-label',name);button.onclick=()=>selectAnimal(name);el('picker').append(button);});
  function remember(){if(window.openai?.setWidgetState)window.openai.setWidgetState({modelContent:{screen:pages.find(p=>!el(p).hidden),online:state.online},privateContent:null}).catch(()=>{});}
  function show(page){pages.forEach(p=>el(p).hidden=p!==page);el('back').hidden=page==='map';el('park').hidden=page!=='map';el('title').textContent={map:'Around you',detail:'Sighting',form:state.photo?'Add from photos':'Log a sighting',saved:'Your sighting',pending:'Sync activity'}[page];remember();}
- function network(){el('network').textContent=state.online?'Connected · Sightings updated just now':'Offline · Map saved · Sightings updated at 11:10';el('stale').textContent=state.online?'Latest downloaded observations shown.':'Downloaded at 11:10. There may be newer updates.';el('queue').hidden=!state.pending.length;}
+ function network(){el('network').textContent=state.online?'Sightings updated just now':'Sightings updated at 11:10';el('stale').textContent=state.online?'Latest downloaded observations shown.':'Sightings updated at 11:10.';el('queue').hidden=!state.pending.length;}
  function detail(animal){state.animal=animal;state.confirmed=false;el('animal').textContent=animal;el('description').textContent=animal==='Leopard'?'Resting in a tree beside the river.':'A herd crossing the road.';el('first').textContent=animal==='Leopard'?'First seen 10:42 · Near H4-1':'First seen 10:05 · Near H4-1';el('last').textContent=animal==='Leopard'?'Last confirmed 11:08':'Last confirmed 10:20';el('evidence').textContent=animal==='Leopard'?'3 people confirmed · 1 couldn’t find it':'2 people confirmed';el('feedback').textContent='Only confirm what you’ve observed yourself.';el('confirm').disabled=false;el('missed').disabled=false;show('detail');}
- function sharing(){el('sharing').textContent=publicSpecies.includes(el('species').value)?'Automatically shares on the community map when connected.':el('species').value==='Rhino'?'Personal only. Rhino locations are never published.':'Personal sighting. Sharing controls to be designed.';}
- function add(photo){state.photo=photo;el('photo').hidden=!photo;el('species').value=photo?'Unknown animal':'Leopard';el('time').value=photo?'10:42':'11:20';el('location').textContent=photo?'Near H4-1 · From photo GPS':'Current GPS · Accuracy ±18 m';el('source').textContent=photo?'Review the suggested location and capture time':'Captured when you opened this form';el('notes').value='';sharing();show('form');}
+
+ const stops=[{start:22,end:28,x:74,y:98,label:'10:02–10:08 · 6 min stop'},{start:62,end:71,x:207,y:76,label:'10:42–10:51 · 9 min stop'}];
+ const trackPoints=[[0,22,120],[22,74,98],[28,74,98],[40,113,65],[48,155,48],[62,207,76],[71,207,76],[87,251,39],[100,296,22]];
+ function setTrack(minute,fromPhoto=false){
+   minute=Math.max(0,Math.min(100,Math.round(minute)));state.minute=minute;
+   const total=580+minute;const time=String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+   el('time').value=time;el('track').value=minute;
+   const stop=stops.find(s=>minute>=s.start&&minute<=s.end);const gap=minute>40&&minute<48;
+   const right=trackPoints.findIndex(p=>p[0]>=minute);const a=trackPoints[Math.max(0,right-1)],b=trackPoints[Math.max(0,right)];const t=b[0]===a[0]?0:(minute-a[0])/(b[0]-a[0]);
+   el('route-dot').setAttribute('cx',a[1]+t*(b[1]-a[1]));el('route-dot').setAttribute('cy',a[2]+t*(b[2]-a[2]));el('route-dot').style.display=gap?'none':'';
+   el('location').textContent=gap?'No recorded location at '+time:stop?stop.label:minute===100?'Current position · 11:20':'Along your route · '+time;
+   el('source').textContent=fromPhoto?'Location and capture time from photo GPS':gap?'Choose a recorded time nearby.':'From your recorded journey';
+   el('track').setAttribute('aria-valuetext',time+(gap?', GPS gap':stop?', stopped':', along route'));
+   el('stop-one').setAttribute('aria-pressed',String(stop===stops[0]));el('stop-two').setAttribute('aria-pressed',String(stop===stops[1]));
+   el('prev-stop').disabled=!stops.some(s=>s.end<minute);el('next-stop').disabled=!stops.some(s=>s.start>minute);el('save').disabled=gap;
+ }
+ el('track').oninput=()=>setTrack(Number(el('track').value));
+ el('time').onchange=()=>{const parts=el('time').value.split(':').map(Number);if(parts.length===2&&parts.every(Number.isFinite))setTrack(parts[0]*60+parts[1]-580);};
+ el('stop-one').onclick=()=>setTrack(22);el('stop-two').onclick=()=>setTrack(62);
+ el('prev-stop').onclick=()=>{const stop=stops.filter(s=>s.end<state.minute).at(-1);if(stop)setTrack(stop.start);};
+ el('next-stop').onclick=()=>{const stop=stops.find(s=>s.start>state.minute);if(stop)setTrack(stop.start);};
+ function add(photo){state.photo=photo;el('photo').hidden=!photo;selectAnimal(photo?'Unknown animal':'Leopard');setTrack(photo?62:100,photo);el('notes').value='';show('form');el('picker').scrollLeft=photo?el('picker').scrollWidth:0;}
  el('marker').onclick=()=>detail('Leopard');el('elephant').onclick=()=>detail('Elephant');
- el('back').onclick=()=>show('map');el('done').onclick=()=>show('map');el('add').onclick=()=>add(false);el('import').onclick=()=>add(true);el('species').onchange=sharing;
- ['confirm','missed'].forEach(action=>el(action).onclick=()=>{const text=action==='confirm'?'Seen at 11:20':'Looked but couldn’t find it at 11:20';if(!state.online)state.pending.push(state.animal+' · '+text);el('feedback').textContent=state.online?text+' · Shared':text+' · Saved on this phone; awaiting sync';el('confirm').disabled=true;el('missed').disabled=true;if(action==='confirm')el('last').textContent=state.online?'Last confirmed 11:20':'Your confirmation: 11:20 · Pending sync';network();});
- el('save').onclick=()=>{const animal=el('species').value;const shared=publicSpecies.includes(animal);state.saved=true;el('saved-animal').textContent=animal+' · '+el('time').value;el('saved-status').textContent=shared?(state.online?'Shared on the community map.':'Waiting for connection. Your sighting will share automatically.'):'Saved to your personal journal.';el('photo-progress').hidden=true;if(shared&&!state.online)state.pending.push(animal+' · Sighting'+(state.photo?' and photo waiting to upload':''));network();show('saved');};
+ el('older').onclick=()=>{detail('Leopard');el('first').textContent='First seen 07:05 · Near H4-1';el('last').textContent='Last confirmed 07:20';el('description').textContent='Walking along the riverbank.';el('evidence').textContent='1 person confirmed';};
+ el('back').onclick=()=>show('map');el('done').onclick=()=>show('map');el('add').onclick=()=>add(false);el('import').onclick=()=>add(true);
+ ['confirm','missed'].forEach(action=>el(action).onclick=()=>{const text=action==='confirm'?'Seen at 11:20':'Looked but couldn’t find it at 11:20';if(!state.online)state.pending.push(state.animal+' · '+text);el('feedback').textContent=state.online?text+' · Shared':text+' · Recorded';el('confirm').disabled=true;el('missed').disabled=true;if(action==='confirm')el('last').textContent=state.online?'Last confirmed 11:20':'Your confirmation: 11:20';network();});
+ el('save').onclick=()=>{const animal=el('species').value;const shared=publicSpecies.includes(animal);state.saved=true;el('saved-animal').textContent=animal+' · '+el('time').value;el('saved-status').textContent=shared?'Community sighting':'Personal sighting';if(shared&&!state.online)state.pending.push(animal+' · Sighting'+(state.photo?' and photo waiting to upload':''));network();show('saved');};
  el('queue').onclick=()=>{el('pending-list').replaceChildren(...state.pending.map(text=>{const p=document.createElement('p');p.textContent=text;return p;}));show('pending');};
- el('connect').onclick=()=>{state.online=true;state.pending=[];el('pending-list').textContent='✓ Sightings and confirmations shared. Photos uploaded.';el('connect').hidden=true;network();remember();};
- ['recent','all'].forEach(id=>el(id).onclick=()=>{el('recent').setAttribute('aria-pressed',String(id==='recent'));el('all').setAttribute('aria-pressed',String(id==='all'));});
+ el('connect').onclick=()=>{const hasPhoto=state.pending.some(p=>p.includes('photo'));if(hasPhoto&&state.uploadStep===0){state.uploadStep=1;state.online=false;el('pending-list').textContent='✓ Sighting shared. Photo reached 42% before connection dropped. Progress saved.';el('connect').textContent='Reconnect and resume from 42%';}else{state.online=true;state.pending=[];state.uploadStep=0;el('pending-list').textContent='✓ Sightings and confirmations shared.'+(hasPhoto?' Photo resumed from 42% and finished.':'');el('connect').textContent='Simulate connection returning';}network();remember();};
+ ['recent','all'].forEach(id=>el(id).onclick=()=>{el('recent').setAttribute('aria-pressed',String(id==='recent'));el('all').setAttribute('aria-pressed',String(id==='all'));el('older').hidden=id==='recent';});
+ window.addEventListener('openai:set_globals',event=>{const restored=event.detail?.globals?.widgetState?.modelContent;if(typeof restored?.online==='boolean'){state.online=restored.online;network();}});
  network();
  if(globalThis.Tweak){const tweak=new Tweak({container:root.querySelector('.phone'),onChange:network});tweak.addToggle(state,'online',{label:'Connected'});}
 })();
