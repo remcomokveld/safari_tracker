@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mapbox.geojson.FeatureCollection
+import com.mapbox.geojson.Polygon
 import com.mapbox.geojson.Point
 import com.mapbox.maps.EdgeInsets
 import com.mapbox.maps.Style
@@ -97,6 +99,11 @@ fun SafariMap(
             locationSource.data = GeoJSONData(track.latestJson)
         }
         val krugerOutline = rememberJsonObject("kruger_national_park.json")
+        val parkCoordinates = remember(krugerOutline) {
+            FeatureCollection.fromJson(krugerOutline).features().orEmpty()
+                .mapNotNull { it.geometry() as? Polygon }
+                .flatMap { it.coordinates().flatten() }
+        }
         val viewport = rememberMapViewportState {
             setCameraOptions { center(state.center); zoom(state.currentZoom) }
         }
@@ -104,7 +111,8 @@ fun SafariMap(
         // New GPS samples update the geometry without continually interrupting map browsing.
         LaunchedEffect(state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, state.sightings.firstOrNull(), mapSize.width > 0 && mapSize.height > 0, fitRequest) {
             if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
-            if (track.coordinates.isNotEmpty()) {
+            val coordinates = if (state.driveStartedAt == null) parkCoordinates else track.coordinates
+            if (coordinates.isNotEmpty()) {
                 val padding = EdgeInsets(
                     minOf(72.0 * density, mapSize.height * 0.18),
                     minOf(32.0 * density, mapSize.width * 0.12),
@@ -112,7 +120,7 @@ fun SafariMap(
                     minOf(32.0 * density, mapSize.width * 0.12),
                 )
                 val camera = viewport.cameraForCoordinates(
-                    coordinates = track.coordinates,
+                    coordinates = coordinates,
                     camera = CameraOptions.Builder().bearing(0.0).pitch(0.0).build(),
                     coordinatesPadding = padding,
                     maxZoom = 15.0,
@@ -191,8 +199,8 @@ fun rememberSafariMapState(): SafariMapState {
             override val sightings = sightings
             override val currentDriveWaypoints = active?.waypoints.orEmpty()
             override val center = active?.waypoints?.lastOrNull()?.location?.asPoint()
-                ?: sightings.firstOrNull()?.location?.asPoint() ?: SafariMapState.CenterOfKruger
-            override val currentZoom = if (active != null || sightings.isNotEmpty()) 12.5 else 8.3
+                ?: SafariMapState.CenterOfKruger
+            override val currentZoom = if (active != null) 12.5 else 8.3
         }
     }
 }
