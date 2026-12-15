@@ -12,6 +12,8 @@ The map needs to be scannable, and logging should require little effort. Reliabl
 
 Use distinguishable animal icons for map markers instead of persistent animal-name labels. Keep compact age indicators; tapping a marker reveals names and sighting details.
 
+Frame the full Kruger boundary when no drive is active. Use that size-dependent view as the home map's minimum zoom. At minimum zoom, keep the park centered and disable panning; after zooming in, allow panning while keeping the camera center within the park's geographic bounding box. Recalculate the minimum when the map is resized.
+
 Select an animal using a horizontally scrollable list, with an icon above its name and a clear selected state. Keep the same icon vocabulary across selection and the map.
 
 Avoid routine “save now, share later” reassurance, prominent offline banners, or sharing choices in the recording form. A successful local save is simply “Sighting saved.” Keep map freshness visible and transfer details available through a secondary action; surface failures when the user must act.

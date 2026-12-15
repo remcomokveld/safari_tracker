@@ -22,6 +22,9 @@ import com.mapbox.geojson.Polygon
 import com.mapbox.geojson.Point
 import com.mapbox.maps.EdgeInsets
 import com.mapbox.maps.Style
+import com.mapbox.maps.CameraBoundsOptions
+import com.mapbox.maps.extension.compose.DisposableMapEffect
+import com.mapbox.maps.plugin.gestures.gestures
 import com.mapbox.maps.CameraOptions
 import com.mapbox.maps.extension.compose.MapboxMap
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
@@ -41,6 +44,7 @@ import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -107,8 +111,23 @@ fun SafariMap(
         val viewport = rememberMapViewportState {
             setCameraOptions { center(state.center); zoom(state.currentZoom) }
         }
+        var parkCamera by remember { mutableStateOf<CameraOptions?>(null) }
+        LaunchedEffect(mapSize, density) {
+            if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
+            parkCamera = viewport.cameraForCoordinates(
+                coordinates = parkCoordinates,
+                camera = CameraOptions.Builder().bearing(0.0).pitch(0.0).build(),
+                coordinatesPadding = EdgeInsets(
+                    minOf(72.0 * density, mapSize.height * 0.18),
+                    minOf(32.0 * density, mapSize.width * 0.12),
+                    minOf(144.0 * density, mapSize.height * 0.35),
+                    minOf(32.0 * density, mapSize.width * 0.12),
+                ),
+                maxZoom = 15.0,
+            )
+        }
         // Fit when opening/changing drives, saving a sighting, or explicitly requested.
-        // Refit the park overview after resizing; preserve map browsing during an active drive.
+        // Recalculate overview framing and limits after resizing.
         // New GPS samples update the geometry without continually interrupting map browsing.
         val overviewSize = if (state.driveStartedAt == null) mapSize else IntSize.Zero
         LaunchedEffect(
@@ -117,11 +136,16 @@ fun SafariMap(
             state.sightings.firstOrNull(),
             mapSize.width > 0 && mapSize.height > 0,
             overviewSize,
+            parkCamera,
             density,
             fitRequest,
         ) {
             if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
-            val coordinates = if (state.driveStartedAt == null) parkCoordinates else track.coordinates
+            if (state.driveStartedAt == null) {
+                parkCamera?.let(viewport::setCameraOptions)
+                return@LaunchedEffect
+            }
+            val coordinates = track.coordinates
             if (coordinates.isNotEmpty()) {
                 val padding = EdgeInsets(
                     minOf(72.0 * density, mapSize.height * 0.18),
@@ -146,6 +170,53 @@ fun SafariMap(
             scaleBar = {},
             style = { MapStyle(style = Style.SATELLITE_STREETS) },
         ) {
+            DisposableMapEffect(parkCamera) { mapView ->
+                val camera = parkCamera
+                val minimumZoom = camera?.zoom
+                if (minimumZoom == null) {
+                    onDispose { }
+                } else {
+                    val west = parkCoordinates.minOf { it.longitude() }
+                    val east = parkCoordinates.maxOf { it.longitude() }
+                    val south = parkCoordinates.minOf { it.latitude() }
+                    val north = parkCoordinates.maxOf { it.latitude() }
+                    mapView.mapboxMap.setBounds(CameraBoundsOptions.Builder()
+                        .minZoom(minimumZoom).minPitch(0.0).maxPitch(0.0).build())
+                    var adjustingCamera = false
+                    var lastAtMinimum: Boolean? = null
+                    fun constrainOverview() {
+                        if (adjustingCamera) return
+                        val current = mapView.mapboxMap.cameraState
+                        val atMinimum = current.zoom <= minimumZoom + 0.001
+                        if (lastAtMinimum != atMinimum) {
+                            lastAtMinimum = atMinimum
+                            mapView.gestures.updateSettings {
+                                scrollEnabled = !atMinimum
+                                pinchScrollEnabled = !atMinimum
+                                rotateEnabled = false
+                                pitchEnabled = false
+                            }
+                        }
+                        val center = if (atMinimum) camera.center else Point.fromLngLat(
+                            current.center.longitude().coerceIn(west, east),
+                            current.center.latitude().coerceIn(south, north),
+                        )
+                        if (center != null && (abs(current.center.longitude() - center.longitude()) > 1e-7 ||
+                            abs(current.center.latitude() - center.latitude()) > 1e-7)) {
+                            // Native camera callbacks may fire synchronously and round coordinates.
+                            adjustingCamera = true
+                            try {
+                                mapView.mapboxMap.setCamera(CameraOptions.Builder().center(center).build())
+                            } finally {
+                                adjustingCamera = false
+                            }
+                        }
+                    }
+                    constrainOverview()
+                    val subscription = mapView.mapboxMap.subscribeCameraChanged { constrainOverview() }
+                    onDispose { subscription.cancel() }
+                }
+            }
             FillLayer(
                 sourceState = rememberGeoJsonSourceState { data = GeoJSONData(krugerOutline) },
                 fillLayerState = remember { FillLayerState().apply { fillOpacity = DoubleValue(0.08) } },
