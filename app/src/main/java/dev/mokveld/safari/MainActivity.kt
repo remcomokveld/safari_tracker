@@ -53,7 +53,7 @@ class MainActivity : FragmentActivity() {
                 context(safariState, appGraph) {
                     MaterialTheme {
                         val backStack = rememberNavBackStack(HomeNavKey)
-                        DemoHost(safariState, safariGraph.animalDataSource, resetNavigation = {
+                        DemoHost(safariState, safariGraph.animalDataSource, safariGraph.exampleRouteDataSource, resetNavigation = {
                             backStack.clear()
                             backStack.add(HomeNavKey)
                         }) {

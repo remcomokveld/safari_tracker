@@ -10,11 +10,13 @@ We need to preview different app states on a phone, including outside a national
 
 ## Decision
 
-Provide a visible Demo entry on the home map and named scenarios for before a drive, a new drive, sightings with long stops, a GPS recording gap, and a finished drive.
+Provide a visible Demo entry on the home map and named scenarios for before a drive, a new drive, the recorded Kruger drive, a GPS recording gap, and a finished drive.
 
 Run the regular recording and map screens against a separate in-memory implementation of the safari state. It has no database, location-service, or network dependency. Starting, recording sightings, and finishing a demo drive affect only that state. Real saved sightings and any ongoing real drive remain separate.
 
 Show a demo banner with change-scenario and exit actions. Changing or leaving a scenario returns to the map and discards the previous screen's draft state. Selecting a scenario again resets its sample data.
+
+Use `features/safari/src/main/assets/waypoints.geojson` as the route source. Preserve recorded coordinates and time intervals, shifting timestamps so the route ends at the current demo time. The recording-gap scenario omits an interior interval; it must not invent replacement GPS positions. Seed example sightings on recorded fixes and keep them recent enough for the default map filter. The bundled route has recording gaps but no stops satisfying the current detection thresholds, so the standard scenario does not promise artificial long stops.
 
 ## Consequences
 

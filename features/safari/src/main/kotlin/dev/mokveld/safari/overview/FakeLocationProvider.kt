@@ -1,17 +1,14 @@
 package dev.mokveld.safari.overview
 
-import com.mapbox.geojson.FeatureCollection
-import com.mapbox.geojson.Point
 import dev.mokveld.foundation.common.coroutines.ApplicationScope
 import dev.mokveld.foundation.common.datastore.DataStoreProvider
-import dev.mokveld.foundation.common.resources.ResourceReader
+import dev.mokveld.safari.data.local.ExampleRouteDataSource
 import dev.mokveld.safari.SafariId
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import inc.dna.coroutines.currentDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,7 +22,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -35,7 +31,7 @@ import kotlin.time.Instant
 @Inject
 @SingleIn(AppScope::class)
 class FakeLocationProvider(
-    private val resourceReader: ResourceReader,
+    private val exampleRouteDataSource: ExampleRouteDataSource,
     private val safariDataSource: SafariDataSource,
     private val dataStoreProvider: DataStoreProvider,
     @ApplicationScope private val scope: CoroutineScope
@@ -87,18 +83,7 @@ class FakeLocationProvider(
         }
     }
 
-    private suspend fun loadOriginalWaypoints() = withContext(currentDispatchers().io) {
-        FeatureCollection.fromJson(resourceReader.read("waypoints.geojson")).features()
-            .orEmpty()
-            .map {
-                val point = it.geometry() as Point
-                Waypoint(
-                    time = Instant.parse(it.getStringProperty("time")),
-                    lat = point.latitude(),
-                    long = point.longitude()
-                )
-            }
-    }
+    private suspend fun loadOriginalWaypoints() = exampleRouteDataSource.loadWaypoints()
 
     fun start() {
         scope.launch {

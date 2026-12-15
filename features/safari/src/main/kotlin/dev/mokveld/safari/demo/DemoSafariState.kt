@@ -21,34 +21,36 @@ internal class DemoSafariState : SafariState {
     override val sightings = saved.asStateFlow()
     var scenario: DemoScenario? = null
         private set
-    private var now = Instant.fromEpochMilliseconds(0)
-    val currentWaypoint: Waypoint
-        get() = active.value?.waypoints?.lastOrNull() ?: Waypoint(now, -24.99, 31.59)
+    private var startingPoint: Waypoint? = null
+    val currentWaypoint: Waypoint?
+        get() = active.value?.waypoints?.lastOrNull() ?: startingPoint
 
-    fun load(scenario: DemoScenario, animals: List<Animal>, now: Instant) {
+    fun load(scenario: DemoScenario, animals: List<Animal>, recorded: List<Waypoint>, now: Instant) {
+        require(recorded.isNotEmpty()) { "A recorded example route is required" }
         this.scenario = scenario
-        this.now = now
-        val route = (0..60).filterNot { scenario == DemoScenario.GPS_GAP && it in 26..34 }.map { minute ->
-            // A short drive with two stops; coordinates stay in the Kruger area.
-            val progress = when {
-                minute <= 12 -> minute.toDouble()
-                minute <= 20 -> 12.0
-                minute <= 40 -> minute - 8.0
-                minute <= 50 -> 32.0
-                else -> minute - 18.0
-            }
-            Waypoint(now - (60 - minute).minutes, -24.99 + progress * 0.0008, 31.59 + progress * 0.001)
-        }
+        val original = recorded.sortedBy { it.time }.distinctBy { it.time }
+        val offset = now - original.last().time
+        val shifted = original.map { it.copy(time = it.time + offset) }
+        startingPoint = shifted.first().copy(time = now)
+        val route = if (scenario == DemoScenario.GPS_GAP && shifted.size > 2) {
+            // Omit an interior interval; every remaining GPS position still comes from the asset.
+            val duration = shifted.last().time - shifted.first().time
+            val gapStart = shifted.first().time + duration * 0.45
+            val gapEnd = shifted.first().time + duration * 0.55
+            shifted.filterNot { it.time > gapStart && it.time < gapEnd }
+        } else shifted
         saved.value = if (scenario in listOf(DemoScenario.SIGHTINGS_AND_STOPS, DemoScenario.GPS_GAP, DemoScenario.FINISHED_DRIVE)) {
-            listOf("070" to 16, "007" to 45, "077" to 55).mapNotNull { (id, minute) ->
+            // Keep sample observations recent enough for the default map filter, on actual GPS fixes.
+            listOf("070" to 70, "007" to 30, "077" to 8).mapNotNull { (id, minutesAgo) ->
                 val animal = animals.firstOrNull { it.isoId == "ZAF-KNP-MAM-$id" }
-                val point = route.firstOrNull { it.time == now - (60 - minute).minutes }
-                if (animal != null && point != null) Sighting(point.time, point.location, animal) else null
-            }
+                val target = now - minutesAgo.minutes
+                val point = route.minBy { (it.time - target).absoluteValue }
+                if (animal != null) Sighting(point.time, point.location, animal) else null
+            }.sortedByDescending { it.time }
         } else emptyList()
         active.value = when (scenario) {
             DemoScenario.BEFORE_DRIVE, DemoScenario.FINISHED_DRIVE -> null
-            DemoScenario.EMPTY_DRIVE -> Session(now, listOf(route.last()), emptyList())
+            DemoScenario.EMPTY_DRIVE -> Session(now, listOf(checkNotNull(startingPoint)), emptyList())
             else -> Session(route.first().time, route, saved.value)
         }
     }

@@ -2,6 +2,12 @@ package dev.mokveld.safari.demo
 
 import dev.mokveld.safari.data.Animal
 import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.TestGraph
+import dev.mokveld.safari.data.runTest
+import dev.zacsweers.metro.createGraph
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.hours
 import dev.mokveld.safari.sightings.add.RouteTimeline
 import inc.dna.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
@@ -12,10 +18,21 @@ class DemoSafariStateTest {
     private val now = Instant.parse("2026-12-15T10:00:00Z")
     private val animals = listOf("070", "007", "077").map { Animal("ZAF-KNP-MAM-$it", it, "", Animal.Type.LargeMammal) }
 
+    private val recorded = (0..60).map { minute ->
+        val progress = when {
+            minute <= 12 -> minute.toDouble()
+            minute <= 20 -> 12.0
+            minute <= 40 -> minute - 8.0
+            minute <= 50 -> 32.0
+            else -> minute - 18.0
+        }
+        Waypoint(now - (60 - minute).minutes, -24.99 + progress * 0.0008, 31.59 + progress * 0.001)
+    }
+
     @Test
     fun `stops scenario supports recording a sighting and finishing without losing it`() = runTest {
         val demo = DemoSafariState()
-        demo.load(DemoScenario.SIGHTINGS_AND_STOPS, animals, now)
+        demo.load(DemoScenario.SIGHTINGS_AND_STOPS, animals, recorded, now)
         val route = RouteTimeline(checkNotNull(demo.activeSafari.value).waypoints)
         assertEquals(2, route.stops.size)
         assertEquals(3, demo.sightings.value.size)
@@ -31,7 +48,7 @@ class DemoSafariStateTest {
     @Test
     fun `gap scenario has a genuine unselectable recording gap`() {
         val demo = DemoSafariState()
-        demo.load(DemoScenario.GPS_GAP, animals, now)
+        demo.load(DemoScenario.GPS_GAP, animals, recorded, now)
         val route = RouteTimeline(checkNotNull(demo.activeSafari.value).waypoints)
         assertEquals(1, route.gaps.size)
         val gap = route.gaps.single()
@@ -42,22 +59,51 @@ class DemoSafariStateTest {
     fun `changing scenarios resets temporary edits and does not affect another state`() = runTest {
         val first = DemoSafariState()
         val second = DemoSafariState()
-        first.load(DemoScenario.SIGHTINGS_AND_STOPS, animals, now)
-        second.load(DemoScenario.EMPTY_DRIVE, animals, now)
-        first.addSighting(Sighting(now, first.currentWaypoint.location, animals.first()))
+        first.load(DemoScenario.SIGHTINGS_AND_STOPS, animals, recorded, now)
+        second.load(DemoScenario.EMPTY_DRIVE, animals, recorded, now)
+        first.addSighting(Sighting(now, checkNotNull(first.currentWaypoint).location, animals.first()))
         assertTrue(second.sightings.value.isEmpty())
-        first.load(DemoScenario.BEFORE_DRIVE, animals, now)
+        first.load(DemoScenario.BEFORE_DRIVE, animals, recorded, now)
         assertNull(first.activeSafari.value)
         assertTrue(first.sightings.value.isEmpty())
-        first.start(first.currentWaypoint)
+        first.start(checkNotNull(first.currentWaypoint))
         assertEquals(1, first.activeSafari.value?.waypoints?.size)
     }
 
     @Test
     fun `finished demo retains sightings without an active drive`() {
         val demo = DemoSafariState()
-        demo.load(DemoScenario.FINISHED_DRIVE, animals, now)
+        demo.load(DemoScenario.FINISHED_DRIVE, animals, recorded, now)
         assertNull(demo.activeSafari.value)
         assertEquals(3, demo.sightings.value.size)
     }
+
+    @Test
+    fun `bundled Kruger drive preserves every coordinate and interval in the demo`() =
+        createGraph<TestGraph>().runTest {
+            val original = safari.exampleRouteDataSource.loadWaypoints()
+            val catalogue = safari.animalDataSource.loadAnimals()
+            val demo = DemoSafariState()
+            demo.load(DemoScenario.SIGHTINGS_AND_STOPS, catalogue, original, now)
+            val route = checkNotNull(demo.activeSafari.value).waypoints
+            assertEquals(-25.005378, original.first().location.lat, 0.000001)
+            assertEquals(original.map { it.location }, route.map { it.location })
+            assertEquals(original.zipWithNext().map { (a, b) -> b.time - a.time }, route.zipWithNext().map { (a, b) -> b.time - a.time })
+            assertEquals(now, route.last().time)
+            assertEquals(3, demo.sightings.value.size)
+            assertTrue(demo.sightings.value.all { it.location in original.map { point -> point.location } })
+            assertTrue(demo.sightings.value.all { it.time >= now - 2.hours && it.time <= now })
+        }
+
+    @Test
+    fun `demo gap omits original fixes without inventing replacement positions`() {
+        val demo = DemoSafariState()
+        demo.load(DemoScenario.GPS_GAP, animals, recorded, now)
+        val route = checkNotNull(demo.activeSafari.value).waypoints
+        assertTrue(route.size < recorded.size)
+        assertEquals(recorded.first().location, route.first().location)
+        assertEquals(recorded.last().location, route.last().location)
+        assertTrue(route.all { it.location in recorded.map { point -> point.location } })
+    }
+
 }
