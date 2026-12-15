@@ -98,6 +98,7 @@ internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stop
     MapboxMap(
         modifier = Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.medium).semantics { contentDescription = label },
         mapViewportState = viewport,
+        scaleBar = {},
         style = { MapStyle(style = Style.OUTDOORS) },
     ) {
         LineLayer(sourceState = routeSource, layerId = "sighting-route", lineLayerState = routeState)

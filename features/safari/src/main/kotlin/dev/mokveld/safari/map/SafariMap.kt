@@ -125,6 +125,7 @@ fun SafariMap(
         MapboxMap(
             modifier = Modifier.fillMaxSize(),
             mapViewportState = viewport,
+            scaleBar = {},
             style = { MapStyle(style = Style.SATELLITE_STREETS) },
         ) {
             FillLayer(
