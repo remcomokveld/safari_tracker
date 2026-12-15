@@ -187,9 +187,15 @@ fun AddSightingScreen(close: () -> Unit) {
                         if (point == null) {
                             Text(stringResource(R.string.sighting_gap), color = MaterialTheme.colorScheme.error)
                         } else {
-                            Text(stringResource(R.string.sighting_coordinates, point.location.lat, point.location.long))
                             val exact = timeline.waypoints.any { it.time == selectedTime }
-                            Text(stringResource(if (exact) R.string.sighting_recorded_location else R.string.sighting_route_location), style = MaterialTheme.typography.bodySmall)
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(stringResource(if (exact) R.string.sighting_recorded_location else R.string.sighting_route_location), style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    stringResource(R.string.sighting_coordinates, point.location.lat, point.location.long),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                         val previous = timeline.stops.lastOrNull { it.end < selectedTime }
                         val next = timeline.stops.firstOrNull { it.start.time > selectedTime }

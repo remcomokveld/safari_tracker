@@ -75,7 +75,11 @@ internal fun SightingDetails(sighting: Sighting, dismiss: () -> Unit) {
                 .withZone(java.time.ZoneId.systemDefault())
                 .format(java.time.Instant.ofEpochMilli(sighting.time.toEpochMilliseconds()))
             Text(stringResource(R.string.map_observed, date))
-            Text(stringResource(R.string.sighting_coordinates, sighting.location.lat, sighting.location.long))
+            Text(
+                stringResource(R.string.sighting_coordinates, sighting.location.lat, sighting.location.long),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             TextButton(onClick = dismiss) { Text(stringResource(R.string.sighting_close)) }
         }
     }
