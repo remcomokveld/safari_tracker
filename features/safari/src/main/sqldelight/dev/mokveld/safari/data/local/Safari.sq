@@ -1,0 +1,49 @@
+import dev.mokveld.safari.data.Waypoint.Point;
+import dev.mokveld.safari.SafariId;
+import kotlin.time.Instant;
+
+CREATE TABLE safariSession(
+    id TEXT AS SafariId NOT NULL PRIMARY KEY,
+    startTime TEXT AS Instant NOT NULL,
+    endTime TEXT AS Instant DEFAULT NULL
+);
+
+CREATE TABLE sighting(
+    safariId TEXT AS SafariId NOT NULL,
+    time TEXT AS Instant NOT NULL,
+    location TEXT AS Point NOT NULL,
+    animalId TEXT NOT NULL
+);
+
+CREATE TABLE waypoint(
+    time TEXT AS Instant NOT NULL,
+    safariId TEXT AS SafariId NOT NULL,
+    location TEXT AS Point NOT NULL
+);
+
+getSession:
+SELECT * FROM safariSession WHERE id = :id;
+
+getActiveSession:
+SELECT * FROM safariSession WHERE endTime IS NULL;
+
+getSightings:
+SELECT time, location, animalId FROM sighting WHERE safariId = :safariId;
+
+addSighting:
+INSERT INTO sighting (safariId, time, location, animalId) VALUES (:safariId, :time, :location, :animalId);
+
+addSession:
+INSERT INTO safariSession (id, startTime, endTime) VALUES (?, ?, NULL );
+
+finishSession:
+UPDATE safariSession SET endTime = ? WHERE id = :id;
+
+getWaypoints:
+SELECT time, location FROM waypoint WHERE safariId = :safariId;
+
+getLastWaypoint:
+SELECT time, location FROM waypoint WHERE safariId = :safariId ORDER BY time DESC LIMIT 1;
+
+addWaypoint:
+INSERT INTO waypoint (safariId, time, location) VALUES (:safariId, :time, :location);

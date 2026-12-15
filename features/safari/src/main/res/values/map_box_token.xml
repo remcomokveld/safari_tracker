@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mapbox_access_token" translatable="false">pk.eyJ1IjoicmVtY29tb2t2ZWxkIiwiYSI6ImNtanR0YzkwODA1bm8zY3M0MWQ1bTd6ZHYifQ.z-DScsjdYBJpbu4bWuJGMw</string>
+</resources>
