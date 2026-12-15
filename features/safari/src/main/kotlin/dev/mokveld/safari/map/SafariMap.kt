@@ -69,16 +69,29 @@ fun SafariMap(
     } }
     val anchorState = remember(routeColor) { CircleLayerState().apply {
         circleColor = ColorValue(routeColor)
-        circleRadius = DoubleValue(5.0)
+        circleRadius = DoubleValue(2.0)
+        circleOpacity = DoubleValue(0.55)
+    } }
+    val locationBlue = Color(0xFF1976D2)
+    val locationHaloState = remember { CircleLayerState().apply {
+        circleColor = ColorValue(locationBlue)
+        circleRadius = DoubleValue(20.0)
+        circleOpacity = DoubleValue(0.2)
+    } }
+    val locationState = remember { CircleLayerState().apply {
+        circleColor = ColorValue(locationBlue)
+        circleRadius = DoubleValue(10.0)
         circleStrokeColor = ColorValue(Color.White)
-        circleStrokeWidth = DoubleValue(2.0)
+        circleStrokeWidth = DoubleValue(3.0)
     } }
     Box(modifier.onSizeChanged { mapSize = it }) {
         val routeSource = rememberGeoJsonSourceState { data = GeoJSONData(track.lineJson) }
         val anchorsSource = rememberGeoJsonSourceState { data = GeoJSONData(track.anchorsJson) }
-        LaunchedEffect(track.lineJson, track.anchorsJson) {
+        val locationSource = rememberGeoJsonSourceState { data = GeoJSONData(track.latestJson) }
+        LaunchedEffect(track.lineJson, track.anchorsJson, track.latestJson) {
             routeSource.data = GeoJSONData(track.lineJson)
             anchorsSource.data = GeoJSONData(track.anchorsJson)
+            locationSource.data = GeoJSONData(track.latestJson)
         }
         val krugerOutline = rememberJsonObject("kruger_national_park.json")
         val viewport = rememberMapViewportState {
@@ -118,6 +131,8 @@ fun SafariMap(
             LineLayer(sourceState = routeSource, layerId = "drive-track-casing", lineLayerState = casingState)
             LineLayer(sourceState = routeSource, layerId = "drive-track", lineLayerState = routeState)
             CircleLayer(sourceState = anchorsSource, layerId = "drive-track-anchors", circleLayerState = anchorState)
+            CircleLayer(sourceState = locationSource, layerId = "current-location-halo", circleLayerState = locationHaloState)
+            CircleLayer(sourceState = locationSource, layerId = "current-location", circleLayerState = locationState)
             sightings.forEach { sighting ->
                 key(sighting) { SightingMapAnnotation(sighting, now) { selected = it } }
             }

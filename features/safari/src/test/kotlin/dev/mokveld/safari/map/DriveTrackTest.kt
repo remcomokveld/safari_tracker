@@ -65,4 +65,14 @@ class DriveTrackTest {
         assertTrue(lines(track).isEmpty())
         assertEquals(3, FeatureCollection.fromJson(track.anchorsJson).features()?.size)
     }
+
+    @Test
+    fun `current location contains only the latest recorded point and clears with an empty drive`() {
+        val track = DriveTrack(listOf(point(0), point(1), point(2)))
+        val locations = FeatureCollection.fromJson(track.latestJson).features().orEmpty()
+        assertEquals(1, locations.size)
+        assertCoordinates(listOf(point(2).location.asPoint()), locations.map { it.geometry() as Point })
+        assertTrue(FeatureCollection.fromJson(DriveTrack(emptyList()).latestJson).features().orEmpty().isEmpty())
+    }
+
 }

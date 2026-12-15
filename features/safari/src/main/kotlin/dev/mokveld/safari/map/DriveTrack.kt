@@ -15,6 +15,9 @@ internal class DriveTrack(recorded: List<Waypoint>) {
             Feature.fromGeometry(LineString.fromLngLats(segment.map { it.location.asPoint() }))
         }
     ).toJson()
+    val latestJson: String = FeatureCollection.fromFeatures(
+        listOfNotNull(timeline.waypoints.lastOrNull()?.let { Feature.fromGeometry(it.location.asPoint()) })
+    ).toJson()
     val anchorsJson: String = FeatureCollection.fromFeatures(
         (listOfNotNull(timeline.waypoints.firstOrNull(), timeline.waypoints.lastOrNull()) +
             timeline.segments.filter { it.size == 1 }.flatten())
