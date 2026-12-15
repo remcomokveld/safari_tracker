@@ -60,8 +60,10 @@ class DefaultSafariState @Inject internal constructor(
         .onEach { if (it != null) logcat { "Active Safari: waypoints: ${it.waypoints.size}" } }
         .stateIn(applicationScope, SharingStarted.Eagerly, null)
 
-    override suspend fun addSighting(sighting: Sighting) {
-        dataSource.addSighting(sighting)
+    override suspend fun isSightingSaved(operationId: String) = dataSource.isSightingSaved(operationId)
+
+    override suspend fun addSighting(sighting: Sighting, operationId: String?) {
+        dataSource.addSighting(sighting, operationId)
     }
 
     override fun finish() {

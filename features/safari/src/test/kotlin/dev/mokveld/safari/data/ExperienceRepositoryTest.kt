@@ -1,0 +1,87 @@
+package dev.mokveld.safari.data
+
+import dev.mokveld.foundation.common.datastore.DefaultDataStoreProvider
+import dev.mokveld.safari.data.local.ExperienceRepository
+import dev.mokveld.safari.data.local.SightingDraft
+import dev.mokveld.safari.demo.DemoSafariState
+import dev.mokveld.safari.demo.DemoScenario
+import inc.dna.coroutines.test.runTest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+class ExperienceRepositoryTest {
+    @TempDir lateinit var directory: File
+
+    private fun repository(scope: CoroutineScope) = ExperienceRepository(
+        DefaultDataStoreProvider({ spec -> File(directory, "${spec.fileName}.json") }, scope), scope,
+    )
+
+    @Test
+    fun `latest draft edits survive closing and reopening the storage`() = runTest {
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val first = repository(firstScope)
+        val key = "real:drive-start"
+        repeat(40) { index -> first.saveDraft(SightingDraft(key, "operation", "animal-$index", index.toLong(), 30 + index)) }
+        val expected = SightingDraft(key, "operation", "animal-39", 39, 69)
+        assertEquals(expected, first.loadDraft(key))
+        firstScope.coroutineContext.job.cancelAndJoin()
+
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try { assertEquals(expected, repository(secondScope).loadDraft(key)) }
+        finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    @Test
+    fun `real and demo drafts remain separate and stale clears preserve newer work`() = runTest {
+        val storeScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val store = repository(storeScope)
+            val real = SightingDraft("real:drive", "new-operation", "lion")
+            val demo = SightingDraft("demo:drive", "demo-operation", "leopard")
+            store.saveDraft(real)
+            store.saveDraft(demo)
+            store.clearDraft(real.key, "older-operation")
+            assertEquals(real, store.loadDraft(real.key))
+            assertEquals(demo, store.loadDraft(demo.key))
+            store.clearDraft(real.key, real.operationId)
+            assertNull(store.loadDraft(real.key))
+            assertEquals(demo, store.loadDraft(demo.key))
+        } finally { storeScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    @Test
+    fun `demo recovery preserves added sightings original times and finished state`() = runTest {
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val first = repository(firstScope)
+        val time = Instant.parse("2026-12-15T10:00:00Z")
+        val animal = Animal("ZAF-KNP-MAM-070", "Leopard", "Panthera pardus", Animal.Type.LargeMammal)
+        val recorded = listOf(Waypoint(time - 2.minutes, -24.0, 31.0), Waypoint(time, -24.01, 31.01))
+        val demo = DemoSafariState(first::saveDemo)
+        demo.load(DemoScenario.SIGHTINGS_AND_STOPS, listOf(animal), recorded, time)
+        val sighting = Sighting(time, recorded.last().location, animal)
+        demo.addSighting(sighting, "draft-operation")
+        demo.finish()
+        val expected = demo.snapshot()
+        first.flush()
+        firstScope.coroutineContext.job.cancelAndJoin()
+
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val snapshot = checkNotNull(repository(secondScope).loadDemo())
+            assertEquals(expected, snapshot)
+            val restored = DemoSafariState()
+            restored.restore(snapshot)
+            assertNull(restored.activeSafari.value)
+            assertEquals(demo.sightings.value, restored.sightings.value)
+            assertTrue(restored.isSightingSaved("draft-operation"))
+        } finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+}

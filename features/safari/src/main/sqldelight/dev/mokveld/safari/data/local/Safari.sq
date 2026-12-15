@@ -12,14 +12,19 @@ CREATE TABLE sighting(
     safariId TEXT AS SafariId NOT NULL,
     time TEXT AS Instant NOT NULL,
     location TEXT AS Point NOT NULL,
-    animalId TEXT NOT NULL
+    animalId TEXT NOT NULL,
+    operationId TEXT DEFAULT NULL
 );
+
+CREATE UNIQUE INDEX sighting_operation_id ON sighting(operationId);
 
 CREATE TABLE waypoint(
     time TEXT AS Instant NOT NULL,
     safariId TEXT AS SafariId NOT NULL,
     location TEXT AS Point NOT NULL
 );
+
+CREATE INDEX waypoint_session_time_location ON waypoint(safariId, time, location);
 
 getSession:
 SELECT * FROM safariSession WHERE id = :id;
@@ -33,8 +38,11 @@ SELECT time, location, animalId FROM sighting WHERE safariId = :safariId;
 getAllSightings:
 SELECT time, location, animalId FROM sighting ORDER BY time DESC;
 
+hasSightingOperation:
+SELECT count(*) FROM sighting WHERE operationId = :operationId;
+
 addSighting:
-INSERT INTO sighting (safariId, time, location, animalId) VALUES (:safariId, :time, :location, :animalId);
+INSERT OR IGNORE INTO sighting (safariId, time, location, animalId, operationId) VALUES (:safariId, :time, :location, :animalId, :operationId);
 
 addSession:
 INSERT INTO safariSession (id, startTime, endTime) VALUES (?, ?, NULL );
@@ -43,10 +51,12 @@ finishSession:
 UPDATE safariSession SET endTime = ? WHERE id = :id;
 
 getWaypoints:
-SELECT time, location FROM waypoint WHERE safariId = :safariId;
+SELECT DISTINCT time, location FROM waypoint WHERE safariId = :safariId ORDER BY time;
 
 getLastWaypoint:
 SELECT time, location FROM waypoint WHERE safariId = :safariId ORDER BY time DESC LIMIT 1;
 
 addWaypoint:
-INSERT INTO waypoint (safariId, time, location) VALUES (:safariId, :time, :location);
+INSERT INTO waypoint (safariId, time, location)
+SELECT :safariId, :time, :location
+WHERE NOT EXISTS (SELECT 1 FROM waypoint WHERE safariId = :safariId AND time = :time AND location = :location);

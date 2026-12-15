@@ -70,6 +70,8 @@ class SafariDataSource(
         }
 
 
+    suspend fun hasActiveSafari(): Boolean = getActiveSession() != null
+
     private suspend fun getActiveSession(): SafariSession? =
         database.safariQueries.getActiveSession().awaitAsOneOrNull()
 
@@ -96,7 +98,10 @@ class SafariDataSource(
             .mapToList(EmptyCoroutineContext)
     }
 
-    suspend fun addSighting(sighting: Sighting) {
+    suspend fun isSightingSaved(operationId: String): Boolean =
+        database.safariQueries.hasSightingOperation(operationId).awaitAsOne() > 0
+
+    suspend fun addSighting(sighting: Sighting, operationId: String? = null) {
         val session = checkNotNull(getActiveSession()) {
             "Sightings can only be added while a Safari is active"
         }
@@ -104,7 +109,8 @@ class SafariDataSource(
             safariId = session.id,
             time = sighting.time,
             location = sighting.location,
-            animalId = sighting.animal.isoId
+            animalId = sighting.animal.isoId,
+            operationId = operationId,
         )
     }
 

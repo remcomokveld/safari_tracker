@@ -11,7 +11,8 @@ import kotlin.time.Instant
 interface SafariState {
     suspend fun start(waypoint: Waypoint)
     fun startFake()
-    suspend fun addSighting(sighting: Sighting)
+    suspend fun isSightingSaved(operationId: String): Boolean
+    suspend fun addSighting(sighting: Sighting, operationId: String? = null)
     fun finish()
     fun onLocationUpdate(waypoint: Waypoint)
 
@@ -53,6 +54,7 @@ data class Waypoint(
 fun Location.asWayPoint() =
     Waypoint(Instant.fromEpochMilliseconds(time), Waypoint.Point(latitude, longitude))
 
+@Serializable
 @Immutable
 data class Sighting(
     val time: Instant,

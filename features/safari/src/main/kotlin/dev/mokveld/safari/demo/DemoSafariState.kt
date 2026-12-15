@@ -4,6 +4,8 @@ import dev.mokveld.safari.data.Animal
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.data.local.DemoSnapshot
+import dev.mokveld.safari.data.local.DemoSessionSnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.time.Duration.Companion.minutes
@@ -14,13 +16,14 @@ internal enum class DemoScenario {
 }
 
 /** Deliberately has no database, location-service, or network dependency. */
-internal class DemoSafariState : SafariState {
+internal class DemoSafariState(private val onChanged: (DemoSnapshot) -> Unit = {}) : SafariState {
     private val active = MutableStateFlow<SafariState.Safari?>(null)
     override val activeSafari = active.asStateFlow()
     private val saved = MutableStateFlow<List<Sighting>>(emptyList())
     override val sightings = saved.asStateFlow()
     var scenario: DemoScenario? = null
         private set
+    private val appliedOperations = mutableSetOf<String>()
     private var startingPoint: Waypoint? = null
     val currentWaypoint: Waypoint?
         get() = active.value?.waypoints?.lastOrNull() ?: startingPoint
@@ -28,6 +31,7 @@ internal class DemoSafariState : SafariState {
     fun load(scenario: DemoScenario, animals: List<Animal>, recorded: List<Waypoint>, now: Instant) {
         require(recorded.isNotEmpty()) { "A recorded example route is required" }
         this.scenario = scenario
+        appliedOperations.clear()
         val original = recorded.sortedBy { it.time }.distinctBy { it.time }
         val offset = now - original.last().time
         val shifted = original.map { it.copy(time = it.time + offset) }
@@ -53,22 +57,50 @@ internal class DemoSafariState : SafariState {
             DemoScenario.EMPTY_DRIVE -> Session(now, listOf(checkNotNull(startingPoint)), emptyList())
             else -> Session(route.first().time, route, saved.value)
         }
+        publish()
     }
 
     override suspend fun start(waypoint: Waypoint) {
-        if (active.value == null) active.value = Session(waypoint.time, listOf(waypoint), emptyList())
+        if (active.value == null) {
+            active.value = Session(waypoint.time, listOf(waypoint), emptyList())
+            publish()
+        }
     }
 
     override fun startFake() = Unit
 
-    override suspend fun addSighting(sighting: Sighting) {
+    override suspend fun isSightingSaved(operationId: String) = operationId in appliedOperations
+
+    override suspend fun addSighting(sighting: Sighting, operationId: String?) {
+        if (operationId != null && operationId in appliedOperations) { publish(); return }
         val session = checkNotNull(active.value) { "No demo drive is active" }
         saved.value = (saved.value + sighting).sortedByDescending { it.time }
         active.value = Session(session.startedAt, session.waypoints, session.sightings + sighting)
+        operationId?.let(appliedOperations::add)
+        publish()
     }
 
-    override fun finish() { active.value = null }
+    override fun finish() { active.value = null; publish() }
     override fun onLocationUpdate(waypoint: Waypoint) = Unit
+
+    fun snapshot(): DemoSnapshot = DemoSnapshot(
+        scenario = checkNotNull(scenario).name,
+        startingPoint = startingPoint,
+        active = active.value?.let { DemoSessionSnapshot(it.startedAt, it.waypoints, it.sightings) },
+        sightings = saved.value,
+        appliedOperations = appliedOperations.toList(),
+    )
+
+    fun restore(snapshot: DemoSnapshot) {
+        scenario = DemoScenario.valueOf(snapshot.scenario)
+        startingPoint = snapshot.startingPoint
+        saved.value = snapshot.sightings
+        active.value = snapshot.active?.let { Session(it.startedAt, it.waypoints, it.sightings) }
+        appliedOperations.clear()
+        appliedOperations.addAll(snapshot.appliedOperations)
+    }
+
+    private fun publish() { if (scenario != null) onChanged(snapshot()) }
 
     private data class Session(
         override val startedAt: Instant,

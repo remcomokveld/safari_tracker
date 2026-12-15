@@ -5,6 +5,8 @@ import dev.mokveld.location.SwitchingWaypointProvider
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.local.AnimalDataSource
 import dev.mokveld.safari.data.local.ExampleRouteDataSource
+import dev.mokveld.safari.data.local.ExperienceRepository
+import dev.mokveld.safari.data.local.SafariDataSource
 import dev.zacsweers.metro.GraphExtension
 
 val LocalSafariGraph = staticCompositionLocalOf<SafariGraph> { error("") }
@@ -14,6 +16,8 @@ interface SafariGraph {
     val safariState: SafariState
     val animalDataSource: AnimalDataSource
     val exampleRouteDataSource: ExampleRouteDataSource
+    val experienceRepository: ExperienceRepository
+    val safariDataSource: SafariDataSource
 
     val waypointsProvider: SwitchingWaypointProvider
 

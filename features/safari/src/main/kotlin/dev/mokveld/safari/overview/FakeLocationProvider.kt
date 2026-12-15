@@ -45,9 +45,8 @@ class FakeLocationProvider(
     val lastWaypoint: Flow<Waypoint?> = state
         .map { fakeState ->
             if (fakeState != null) {
-                deferredOriginalWaypoints.await()
-                    .indexOfFirst { it.time + fakeState.offset > fakeState.now }
-                    .let { deferredOriginalWaypoints.await().get(it - 1) }
+                val points = deferredOriginalWaypoints.await()
+                points.lastOrNull { it.time + fakeState.offset <= fakeState.now } ?: points.first()
             } else {
                 null
             }
@@ -61,24 +60,24 @@ class FakeLocationProvider(
         val originalWaypoints = deferredOriginalWaypoints.await()
         val interval = 100.milliseconds
         while (currentCoroutineContext().isActive) {
-            val fakeState = state.filterNotNull().first()
-            val allWaypoints = originalWaypoints.map { it.copy(time = it.time + fakeState.offset) }
-            var nextIndexToTrack = allWaypoints.indexOfFirst { it.time > fakeState.now }
-            while (nextIndexToTrack != allWaypoints.size) {
-                dataStore.updateData {
-                    it?.copy(now = if (it.isDriving) it.now + (interval * it.speedMultiplier) else it.now)
-                }?.let { newState ->
-                    val lastTrackedWaypoint = safariDataSource.getLastWaypoint(newState.safariId)
-                    val isTrackedUntil = allWaypoints
-                        .indexOfFirst { it.location == lastTrackedWaypoint.location }
-                        .coerceAtLeast(0)
-                    val shouldTrackUntil = allWaypoints.indexOfFirst { it.time > newState.now } - 1
-                    if (shouldTrackUntil > isTrackedUntil) {
-                        allWaypoints.subList(isTrackedUntil, shouldTrackUntil)
-                            .forEach { safariDataSource.addWaypoint(it) }
-                    }
+            val initial = state.filterNotNull().first()
+            val points = originalWaypoints.map { it.copy(time = it.time + initial.offset) }
+            val last = safariDataSource.getLastWaypoint(initial.safariId)
+            var next = points.indexOfFirst { it.time > last.time }.takeIf { it >= 0 } ?: points.size
+            while (next < points.size && currentCoroutineContext().isActive) {
+                val current = dataStore.updateData {
+                    it?.copy(now = if (it.isDriving) it.now + interval * it.speedMultiplier else it.now)
+                }
+                if (current == null || current.safariId != initial.safariId) break
+                while (next < points.size && points[next].time <= current.now) {
+                    safariDataSource.addWaypoint(points[next])
+                    next++
                 }
                 delay(interval)
+            }
+            if (next == points.size) {
+                dataStore.updateData { it?.copy(isDriving = false) }
+                state.first { it == null || it.safariId != initial.safariId }
             }
         }
     }
