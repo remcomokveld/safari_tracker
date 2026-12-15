@@ -16,6 +16,8 @@ import dev.zacsweers.metro.SingleIn
 import inc.dna.coroutines.currentDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -37,7 +39,10 @@ class SafariDataSource(
     private val database = createSafariDatabase(driverFactory)
     private val animals = scope.async { animalDataSource.loadAnimals() }
 
-    suspend fun startSafari(startingPoint: Waypoint): SafariId {
+    private val sessionLock = Mutex()
+
+    suspend fun startSafari(startingPoint: Waypoint): SafariId = sessionLock.withLock {
+        getActiveSession()?.let { return@withLock it.id }
         val safariId = SafariId(UUID.randomUUID().toString())
         database.transaction {
             val startTime = clock.now()
@@ -48,11 +53,11 @@ class SafariDataSource(
                 }
             }
         }
-        return safariId
+        safariId
     }
 
-    suspend fun finishActiveSafari() {
-        val session = checkNotNull(getActiveSession()) { "No active safari found to finish" }
+    suspend fun finishActiveSafari() = sessionLock.withLock {
+        val session = getActiveSession() ?: return@withLock
         database.safariQueries.finishSession(clock.now(), session.id)
     }
 
@@ -119,6 +124,15 @@ class SafariDataSource(
                 ).asFlow().mapToList(currentDispatchers().io)
             )
         }
+    }
+
+    fun getAllSightings(): Flow<List<Sighting>> = flow {
+        val animalsById = animals.await().associateBy { it.isoId }
+        emitAll(
+            database.safariQueries.getAllSightings { time, location, animalId ->
+                Sighting(time, location, animalsById.getValue(animalId))
+            }.asFlow().mapToList(currentDispatchers().io)
+        )
     }
 
     suspend fun getLastTrackedWaypoint(): Waypoint? {

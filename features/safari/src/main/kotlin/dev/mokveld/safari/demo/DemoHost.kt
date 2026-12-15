@@ -1,0 +1,140 @@
+package dev.mokveld.safari.demo
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.mokveld.features.safari.R
+import dev.mokveld.safari.data.Animal
+import dev.mokveld.safari.data.SafariState
+import dev.mokveld.safari.data.local.AnimalDataSource
+import kotlinx.coroutines.CancellationException
+import kotlin.time.Clock
+
+val LocalSafariState = staticCompositionLocalOf<SafariState> { error("Safari state is not provided") }
+internal val LocalDemoControls = staticCompositionLocalOf<DemoControls?> { null }
+internal data class DemoControls(val state: DemoSafariState?, val choose: () -> Unit, val exit: () -> Unit)
+
+@Composable
+fun DemoHost(
+    realState: SafariState,
+    animalDataSource: AnimalDataSource,
+    resetNavigation: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val demo = remember { DemoSafariState() }
+    var scenarioName by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var animals by remember { mutableStateOf<List<Animal>>(emptyList()) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(choosing, scenarioName, attempt) {
+        if ((choosing || scenarioName != null) && animals.isEmpty()) {
+            loadFailed = false
+            try { animals = animalDataSource.loadAnimals() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { loadFailed = true }
+        }
+        val scenario = DemoScenario.entries.firstOrNull { it.name == scenarioName }
+        if (scenario != null && animals.isNotEmpty() && demo.scenario != scenario) {
+            demo.load(scenario, animals, Clock.System.now())
+            resetNavigation()
+        }
+    }
+    val enabled = scenarioName != null
+    val controls = DemoControls(
+        state = demo.takeIf { enabled },
+        choose = { choosing = true },
+        exit = { scenarioName = null; choosing = false; resetNavigation() },
+    )
+    CompositionLocalProvider(LocalSafariState provides (if (enabled) demo else realState), LocalDemoControls provides controls) {
+        key(scenarioName) { content() }
+        if (choosing) {
+            AlertDialog(
+                onDismissRequest = { choosing = false },
+                title = { Text(stringResource(R.string.demo_title)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.demo_explanation))
+                        when {
+                            loadFailed -> {
+                                Text(stringResource(R.string.sighting_animals_failed))
+                                TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.sighting_retry)) }
+                            }
+                            animals.isEmpty() -> Text(stringResource(R.string.sighting_loading_animals))
+                            else -> DemoScenario.entries.forEach { scenario ->
+                                OutlinedButton(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        demo.load(scenario, animals, Clock.System.now())
+                                        scenarioName = scenario.name
+                                        choosing = false
+                                        resetNavigation()
+                                    },
+                                ) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Text(stringResource(scenario.title), style = MaterialTheme.typography.titleSmall)
+                                        Text(stringResource(scenario.description), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.demo_cancel)) } },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun DemoModeButton() {
+    LocalDemoControls.current?.let { controls ->
+        if (controls.state == null) FilledTonalButton(onClick = controls.choose) { Text(stringResource(R.string.demo_open)) }
+    }
+}
+
+@Composable
+internal fun DemoModeBanner(modifier: Modifier = Modifier) {
+    val controls = LocalDemoControls.current ?: return
+    if (controls.state == null) return
+    Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(stringResource(R.string.demo_label), style = MaterialTheme.typography.labelMedium)
+            controls.state.scenario?.let { Text(stringResource(it.title), style = MaterialTheme.typography.titleSmall) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = controls.choose) { Text(stringResource(R.string.demo_change)) }
+                TextButton(onClick = controls.exit) { Text(stringResource(R.string.demo_exit)) }
+            }
+        }
+    }
+}
+
+internal val DemoScenario.title: Int get() = when (this) {
+    DemoScenario.BEFORE_DRIVE -> R.string.demo_before
+    DemoScenario.EMPTY_DRIVE -> R.string.demo_empty
+    DemoScenario.SIGHTINGS_AND_STOPS -> R.string.demo_stops
+    DemoScenario.GPS_GAP -> R.string.demo_gap
+    DemoScenario.FINISHED_DRIVE -> R.string.demo_finished
+}
+internal val DemoScenario.description: Int get() = when (this) {
+    DemoScenario.BEFORE_DRIVE -> R.string.demo_before_description
+    DemoScenario.EMPTY_DRIVE -> R.string.demo_empty_description
+    DemoScenario.SIGHTINGS_AND_STOPS -> R.string.demo_stops_description
+    DemoScenario.GPS_GAP -> R.string.demo_gap_description
+    DemoScenario.FINISHED_DRIVE -> R.string.demo_finished_description
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun DemoModeBannerPreview() {
+    val demo = remember { DemoSafariState().apply { load(DemoScenario.GPS_GAP, emptyList(), Clock.System.now()) } }
+    MaterialTheme {
+        CompositionLocalProvider(LocalDemoControls provides DemoControls(demo, {}, {})) { DemoModeBanner() }
+    }
+}

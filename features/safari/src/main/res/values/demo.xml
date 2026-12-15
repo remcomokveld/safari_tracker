@@ -1,0 +1,19 @@
+<resources>
+    <string name="demo_open">Demo</string>
+    <string name="demo_title">Try the app</string>
+    <string name="demo_explanation">Explore sample drives and sightings. Changes stay in the demo.</string>
+    <string name="demo_label">Demo mode</string>
+    <string name="demo_change">Change scenario</string>
+    <string name="demo_exit">Exit demo</string>
+    <string name="demo_cancel">Cancel</string>
+    <string name="demo_before">Before a drive</string>
+    <string name="demo_before_description">Start a drive without needing GPS permission.</string>
+    <string name="demo_empty">New drive</string>
+    <string name="demo_empty_description">A single recorded point and no sightings yet.</string>
+    <string name="demo_stops">Sightings and stops</string>
+    <string name="demo_stops_description">A recorded route, two long stops, and three sightings.</string>
+    <string name="demo_gap">GPS recording gap</string>
+    <string name="demo_gap_description">Explore how a gap appears in the location timeline.</string>
+    <string name="demo_finished">Finished drive</string>
+    <string name="demo_finished_description">Saved sightings remain on the map after a drive ends.</string>
+</resources>

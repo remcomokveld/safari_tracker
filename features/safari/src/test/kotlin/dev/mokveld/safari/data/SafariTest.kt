@@ -11,7 +11,7 @@ import dev.zacsweers.metro.createGraph
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
+import inc.dna.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
 class SafariTest {

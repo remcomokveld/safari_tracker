@@ -8,6 +8,19 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.mokveld.features.safari.R
+import dev.mokveld.safari.demo.LocalDemoControls
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
@@ -71,43 +84,63 @@ fun SafariControls(
     openAddSightingDialog: OpenAddSightingDialog,
     modifier: Modifier = Modifier,
 ) {
+    val demo = LocalDemoControls.current?.state
+    val activeSafari by safari.activeSafari.collectAsState()
+    if (demo != null) {
+        DriveActions(safari, demo.currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
+        return
+    }
     val permissionState = rememberLocationPermissionState()
-    Box(modifier) {
-        if (permissionState.isGranted) {
-            val currentWaypoint by rememberCurrentWayPointAsState()
-            val activeSafari by safari.activeSafari.collectAsState()
-            if (activeSafari != null) {
-                Column {
-                    LazyRow {
-                        item { Button(onClick = { openAddSightingDialog() }) { Text("Add sighting") } }
-                        item { Button(onClick = { safari.finish() }) { Text("Stop") } }
-
-                    }
-                }
-            } else if (currentWaypoint == null) {
-                Column { LazyRow(Modifier.fillMaxWidth()) { item { Text("Waiting for location") } } }
-            } else if (currentWaypoint?.isInKruger() == true) {
-                Column {
-                    LazyRow(Modifier.fillMaxWidth()) {
-                        item { Button(onClick = { activeSafari }) { Text("Start Safari") } }
-                    }
-                }
-            } else {
-                Column {
-                    Text("You're currently not in Kruger")
-                    LazyRow(Modifier.fillMaxWidth()) {
-                        item { Button(onClick = { openWishList() }) { Text("Wishlist") } }
-                        item { Button(onClick = safari::startFake) { Text("Start Fake Safari") } }
-                    }
-                }
-            }
+    if (permissionState.isGranted) {
+        val currentWaypoint by rememberCurrentWayPointAsState()
+        if (activeSafari != null || currentWaypoint?.isInKruger() == true) {
+            DriveActions(safari, currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
         } else {
-            LaunchedEffect(permissionState) { permissionState.request() }
+            Column(modifier.padding(16.dp)) {
+                Text(stringResource(if (currentWaypoint == null) R.string.drive_waiting_location else R.string.drive_outside_park))
+                TextButton(onClick = { openWishList() }) { Text(stringResource(R.string.drive_wishlist)) }
+            }
+        }
+    } else {
+        Column(modifier.padding(16.dp)) {
+            Text(stringResource(R.string.drive_location_reason))
+            Button(onClick = permissionState.request) { Text(stringResource(R.string.drive_enable_location)) }
         }
     }
 }
 
 @Composable
-private fun Rationale() {
-    Text("We need this for reasons")
+private fun DriveActions(
+    safari: SafariState,
+    waypoint: dev.mokveld.safari.data.Waypoint?,
+    active: Boolean,
+    openAddSightingDialog: OpenAddSightingDialog,
+    modifier: Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    var starting by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    Column(modifier.padding(16.dp)) {
+        if (failed) Text(stringResource(R.string.drive_start_failed))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (active) {
+                Button(onClick = { openAddSightingDialog() }) { Text(stringResource(R.string.sighting_title)) }
+                OutlinedButton(onClick = safari::finish) { Text(stringResource(R.string.drive_finish)) }
+            } else {
+                Button(
+                    enabled = waypoint != null && !starting,
+                    onClick = {
+                        starting = true
+                        failed = false
+                        scope.launch {
+                            try { safari.start(checkNotNull(waypoint)) }
+                            catch (cancelled: CancellationException) { throw cancelled }
+                            catch (_: Exception) { failed = true }
+                            finally { starting = false }
+                        }
+                    },
+                ) { Text(stringResource(R.string.drive_start)) }
+            }
+        }
+    }
 }

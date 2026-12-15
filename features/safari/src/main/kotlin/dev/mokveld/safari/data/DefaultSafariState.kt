@@ -32,6 +32,13 @@ class DefaultSafariState @Inject internal constructor(
     @ApplicationScope private val applicationScope: CoroutineScope
 ) : SafariState {
 
+    override suspend fun start(waypoint: Waypoint) {
+        if (activeSafari.value == null) dataSource.startSafari(waypoint)
+    }
+
+    override val sightings = dataSource.getAllSightings()
+        .stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
+
     override fun startFake() {
         fakeLocationProvider.start()
     }
@@ -52,6 +59,10 @@ class DefaultSafariState @Inject internal constructor(
         }
         .onEach { if (it != null) logcat { "Active Safari: waypoints: ${it.waypoints.size}" } }
         .stateIn(applicationScope, SharingStarted.Eagerly, null)
+
+    override suspend fun addSighting(sighting: Sighting) {
+        dataSource.addSighting(sighting)
+    }
 
     override fun finish() {
         applicationScope.launch {

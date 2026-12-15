@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.navigation3.ui.NavDisplay
 import dev.mokveld.safari.features.safari.AddSightingNavKey
 import dev.mokveld.safari.features.safari.HomeNavKey
 import dev.mokveld.safari.features.safari.WishListNavKey
+import dev.mokveld.safari.demo.DemoHost
 import dev.mokveld.safari.overview.HomeScreen
 import dev.mokveld.safari.overview.LocalSafariGraph
 import dev.mokveld.safari.sightings.add.AddSightingScreen
@@ -31,6 +33,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
         val safariState = safariGraph.safariState
         val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
@@ -50,22 +53,27 @@ class MainActivity : FragmentActivity() {
                 context(safariState, appGraph) {
                     MaterialTheme {
                         val backStack = rememberNavBackStack(HomeNavKey)
-                        NavDisplay(
-                            backStack = backStack,
-                            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-                            entryProvider = entryProvider {
-                                entry<HomeNavKey> {
-                                    HomeScreen(
-                                        openWishList = { backStack.add(WishListNavKey) },
-                                        openAddSightingDialog = { backStack.add(AddSightingNavKey) }
-                                    )
+                        DemoHost(safariState, safariGraph.animalDataSource, resetNavigation = {
+                            backStack.clear()
+                            backStack.add(HomeNavKey)
+                        }) {
+                            NavDisplay(
+                                backStack = backStack,
+                                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+                                entryProvider = entryProvider {
+                                    entry<HomeNavKey> {
+                                        HomeScreen(
+                                            openWishList = { backStack.add(WishListNavKey) },
+                                            openAddSightingDialog = { backStack.add(AddSightingNavKey) }
+                                        )
+                                    }
+                                    entry<AddSightingNavKey> {
+                                        AddSightingScreen(close = { backStack.removeLastOrNull() })
+                                    }
+                                    entry<WishListNavKey> { }
                                 }
-                                entry<AddSightingNavKey> {
-                                    AddSightingScreen(close = { backStack.removeLastOrNull() })
-                                }
-                                entry<WishListNavKey> { }
-                            }
-                        )
+                            )
+                        }
                     }
 
                 }

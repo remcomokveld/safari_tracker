@@ -30,6 +30,9 @@ SELECT * FROM safariSession WHERE endTime IS NULL;
 getSightings:
 SELECT time, location, animalId FROM sighting WHERE safariId = :safariId;
 
+getAllSightings:
+SELECT time, location, animalId FROM sighting ORDER BY time DESC;
+
 addSighting:
 INSERT INTO sighting (safariId, time, location, animalId) VALUES (:safariId, :time, :location, :animalId);
 

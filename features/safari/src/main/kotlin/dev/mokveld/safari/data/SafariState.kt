@@ -9,10 +9,13 @@ import kotlin.time.Instant
 
 @Stable
 interface SafariState {
+    suspend fun start(waypoint: Waypoint)
     fun startFake()
+    suspend fun addSighting(sighting: Sighting)
     fun finish()
     fun onLocationUpdate(waypoint: Waypoint)
 
+    val sightings: StateFlow<List<Sighting>>
     val activeSafari: StateFlow<Safari?>
 
     @Immutable

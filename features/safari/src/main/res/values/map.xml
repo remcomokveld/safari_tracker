@@ -1,0 +1,22 @@
+<resources>
+    <string name="map_your_sightings">Your sightings</string>
+    <string name="map_last_two_hours">Last 2 hours</string>
+    <string name="map_today">Today</string>
+    <string name="map_all">All</string>
+    <string name="map_empty">No sightings in this time range</string>
+    <string name="map_observed">Seen %1$s</string>
+    <string name="map_personal">Your sighting</string>
+    <string name="map_now">Now</string>
+    <string name="map_age_minutes">%1$dm</string>
+    <string name="map_age_hours">%1$dh</string>
+    <string name="map_age_days">%1$dd</string>
+    <string name="map_marker_description">%1$s, seen %2$s</string>
+    <string name="drive_start">Start safari</string>
+    <string name="drive_finish">Finish safari</string>
+    <string name="drive_start_failed">Couldn’t start the safari. Please try again.</string>
+    <string name="drive_waiting_location">Waiting for your location</string>
+    <string name="drive_outside_park">You’re currently outside Kruger</string>
+    <string name="drive_wishlist">Wishlist</string>
+    <string name="drive_location_reason">Use your location to record your route.</string>
+    <string name="drive_enable_location">Enable location</string>
+</resources>

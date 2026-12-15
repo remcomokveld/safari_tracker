@@ -1,0 +1,27 @@
+<resources>
+    <string name="sighting_title">Log a sighting</string>
+    <string name="sighting_close">Close</string>
+    <string name="sighting_animal">Animal</string>
+    <string name="sighting_loading_animals">Loading animals…</string>
+    <string name="sighting_animals_failed">Couldn’t load animals.</string>
+    <string name="sighting_retry">Try again</string>
+    <string name="sighting_time">Observed at %1$s</string>
+    <string name="sighting_where">Where were you?</string>
+    <string name="sighting_no_route">No recorded locations yet. Your route will appear here once tracking starts.</string>
+    <string name="sighting_no_session">Start a safari to record a sighting.</string>
+    <string name="sighting_gap">No recorded location at this time. Choose a time nearby.</string>
+    <string name="sighting_coordinates">%1$.5f, %2$.5f</string>
+    <string name="sighting_route_location">Location estimated from your recorded route</string>
+    <string name="sighting_recorded_location">Recorded location</string>
+    <string name="sighting_timeline">Journey timeline</string>
+    <string name="sighting_route_map">Recorded route and selected sighting location</string>
+    <string name="sighting_stop_legend">Stops ≥5 min · Gaps in recording are dashed</string>
+    <string name="sighting_previous_stop">Previous stop</string>
+    <string name="sighting_next_stop">Next stop</string>
+    <string name="sighting_stop">%1$s–%2$s · %3$d min stop</string>
+    <string name="sighting_no_stops">No stops of five minutes or longer recorded yet.</string>
+    <string name="sighting_save">Save sighting</string>
+    <string name="sighting_saving">Saving…</string>
+    <string name="sighting_save_failed">Couldn’t save your sighting. Please try again.</string>
+    <string name="sighting_saved">Sighting saved</string>
+</resources>
