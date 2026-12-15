@@ -1,0 +1,17 @@
+# Project workflow
+
+- Read `adrs/README.md` before consequential product or architecture changes. Record agreed decisions in `adrs/` and keep implementation status current.
+- Make small, coherent Git commits at validated checkpoints during ongoing work. Do not leave an entire work session uncommitted.
+- Treat process death during a drive as normal. Persist recorded data and unfinished sighting input in durable storage; activity configuration handling and Compose memory are not persistence mechanisms.
+- Verify recovery by reopening storage and testing interrupted/retried operations. Keep demo data isolated from real sightings.
+
+<!-- CODEGRAPH_START -->
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+<!-- CODEGRAPH_END -->
