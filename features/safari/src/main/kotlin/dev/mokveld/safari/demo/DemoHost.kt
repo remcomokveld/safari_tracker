@@ -4,9 +4,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import dev.mokveld.safari.overview.LocalSafariGraph
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
@@ -18,6 +23,7 @@ import dev.mokveld.safari.data.local.AnimalDataSource
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Clock
 
+val LocalSightingScope = staticCompositionLocalOf { "real" }
 val LocalSafariState = staticCompositionLocalOf<SafariState> { error("Safari state is not provided") }
 internal val LocalDemoControls = staticCompositionLocalOf<DemoControls?> { null }
 internal data class DemoControls(val state: DemoSafariState?, val choose: () -> Unit, val exit: () -> Unit)
@@ -30,14 +36,28 @@ fun DemoHost(
     resetNavigation: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val demo = remember { DemoSafariState() }
+    val repository = LocalSafariGraph.current.experienceRepository
+    val demo = remember(repository) { DemoSafariState(repository::saveDemo) }
+    var restored by remember { mutableStateOf(false) }
     var scenarioName by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var animals by remember { mutableStateOf<List<Animal>>(emptyList()) }
     var route by remember { mutableStateOf<List<Waypoint>>(emptyList()) }
     var loadFailed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(choosing, scenarioName, attempt) {
+    LaunchedEffect(repository) {
+        try {
+            val snapshot = repository.loadDemo()
+            if (snapshot != null) {
+                demo.restore(snapshot)
+                scenarioName = snapshot.scenario
+            } else scenarioName = null
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { loadFailed = true }
+        restored = true
+    }
+    LaunchedEffect(choosing, scenarioName, attempt, restored) {
+        if (!restored) return@LaunchedEffect
         if ((choosing || scenarioName != null) && (animals.isEmpty() || route.isEmpty())) {
             loadFailed = false
             try {
@@ -57,9 +77,13 @@ fun DemoHost(
     val controls = DemoControls(
         state = demo.takeIf { enabled },
         choose = { choosing = true },
-        exit = { scenarioName = null; choosing = false; resetNavigation() },
+        exit = { repository.saveDemo(null); scenarioName = null; choosing = false; resetNavigation() },
     )
-    CompositionLocalProvider(LocalSafariState provides (if (enabled) demo else realState), LocalDemoControls provides controls) {
+    if (!restored) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    CompositionLocalProvider(LocalSightingScope provides (if (enabled) "demo" else "real"), LocalSafariState provides (if (enabled) demo else realState), LocalDemoControls provides controls) {
         key(scenarioName) { content() }
         if (choosing) {
             AlertDialog(
@@ -107,14 +131,24 @@ internal fun DemoModeButton() {
 }
 
 @Composable
-internal fun DemoModeBanner(modifier: Modifier = Modifier) {
+internal fun DemoModeBanner(modifier: Modifier = Modifier, compact: Boolean = false) {
     val controls = LocalDemoControls.current ?: return
     if (controls.state == null) return
-    DemoBannerContent(controls.state.scenario, controls.choose, controls.exit, modifier)
+    DemoBannerContent(controls.state.scenario, controls.choose, controls.exit, modifier, compact)
 }
 
 @Composable
-private fun DemoBannerContent(scenario: DemoScenario?, choose: () -> Unit, exit: () -> Unit, modifier: Modifier = Modifier) {
+private fun DemoBannerContent(scenario: DemoScenario?, choose: () -> Unit, exit: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+    if (compact) {
+        Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier.fillMaxWidth()) {
+            Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.demo_label) + (scenario?.let { " · " + stringResource(it.title) } ?: ""), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                IconButton(onClick = choose) { Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.demo_change)) }
+                IconButton(onClick = exit) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.demo_exit)) }
+            }
+        }
+        return
+    }
     Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(stringResource(R.string.demo_label), style = MaterialTheme.typography.labelMedium)

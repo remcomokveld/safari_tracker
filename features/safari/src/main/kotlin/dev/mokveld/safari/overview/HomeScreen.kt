@@ -1,18 +1,15 @@
 package dev.mokveld.safari.overview
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContent
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.mokveld.safari.controls.SafariControls
 import dev.mokveld.safari.demo.DemoModeBanner
 import dev.mokveld.safari.demo.DemoModeButton
@@ -22,27 +19,28 @@ import dev.mokveld.safari.sightings.add.OpenAddSightingDialog
 import dev.mokveld.safari.wishlist.OpenWishList
 
 @Composable
-fun HomeScreen(
-    openWishList: OpenWishList,
-    openAddSightingDialog: OpenAddSightingDialog,
-) {
+fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightingDialog) {
     val safariState = LocalSafariState.current
     Column(Modifier.fillMaxSize()) {
-        DemoModeBanner(Modifier.windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Top)))
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("SAFARI TRACKER", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("Kruger National Park", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                }
+                DemoModeButton()
+            }
+        }
+        DemoModeBanner(compact = true)
         context(safariState) {
             Box(Modifier.weight(1f)) {
                 SafariMap(Modifier.fillMaxSize())
-                Box(
-                    Modifier.align(Alignment.TopEnd)
-                        .windowInsetsPadding(WindowInsets.safeContent)
-                        .padding(12.dp)
-                ) { DemoModeButton() }
+                SafariControls(
+                    openWishList = openWishList,
+                    openAddSightingDialog = openAddSightingDialog,
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+                )
             }
-            SafariControls(
-                openWishList = openWishList,
-                openAddSightingDialog = openAddSightingDialog,
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Bottom)),
-            )
         }
     }
 }

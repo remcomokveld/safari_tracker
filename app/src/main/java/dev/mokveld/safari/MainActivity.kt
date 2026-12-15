@@ -24,8 +24,10 @@ import dev.mokveld.safari.features.safari.HomeNavKey
 import dev.mokveld.safari.features.safari.WishListNavKey
 import dev.mokveld.safari.demo.DemoHost
 import dev.mokveld.safari.overview.HomeScreen
+import dev.mokveld.safari.overview.SafariTheme
 import dev.mokveld.safari.overview.LocalSafariGraph
 import dev.mokveld.safari.sightings.add.AddSightingScreen
+import dev.mokveld.safari.sightings.add.SightingDraftRecovery
 import kotlinx.coroutines.launch
 
 
@@ -51,12 +53,15 @@ class MainActivity : FragmentActivity() {
                     onStopOrDispose {  }
                 }
                 context(safariState, appGraph) {
-                    MaterialTheme {
+                    SafariTheme {
                         val backStack = rememberNavBackStack(HomeNavKey)
                         DemoHost(safariState, safariGraph.animalDataSource, safariGraph.exampleRouteDataSource, resetNavigation = {
                             backStack.clear()
                             backStack.add(HomeNavKey)
                         }) {
+                            SightingDraftRecovery {
+                                if (backStack.lastOrNull() != AddSightingNavKey) backStack.add(AddSightingNavKey)
+                            }
                             NavDisplay(
                                 backStack = backStack,
                                 entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),

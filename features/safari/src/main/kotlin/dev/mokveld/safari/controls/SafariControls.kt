@@ -1,5 +1,7 @@
 package dev.mokveld.safari.controls
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -12,6 +14,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,13 +106,13 @@ fun SafariControls(
         if (activeSafari != null || currentWaypoint?.isInKruger() == true) {
             DriveActions(safari, currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
         } else {
-            Column(modifier.padding(16.dp)) {
+            Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(16.dp)) {
                 Text(stringResource(if (currentWaypoint == null) R.string.drive_waiting_location else R.string.drive_outside_park))
                 TextButton(onClick = { openWishList() }) { Text(stringResource(R.string.drive_wishlist)) }
             }
         }
     } else {
-        Column(modifier.padding(16.dp)) {
+        Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(16.dp)) {
             Text(stringResource(R.string.drive_location_reason))
             Button(onClick = permissionState.request) { Text(stringResource(R.string.drive_enable_location)) }
         }
@@ -122,11 +132,20 @@ private fun DriveActions(
     var failed by remember { mutableStateOf(false) }
     Column(modifier.padding(16.dp)) {
         if (failed) Text(stringResource(R.string.drive_start_failed))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (active) {
-                Button(onClick = { openAddSightingDialog() }) { Text(stringResource(R.string.sighting_title)) }
-                OutlinedButton(onClick = safari::finish) { Text(stringResource(R.string.drive_finish)) }
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+                    TextButton(onClick = safari::finish) { Text(stringResource(R.string.drive_finish)) }
+                }
+                ExtendedFloatingActionButton(
+                    onClick = { openAddSightingDialog() },
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.sighting_title)) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
             } else {
+                Spacer(Modifier.weight(1f))
                 Button(
                     enabled = waypoint != null && !starting,
                     onClick = {

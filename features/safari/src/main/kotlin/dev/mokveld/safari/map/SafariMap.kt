@@ -2,6 +2,9 @@ package dev.mokveld.safari.map
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ZoomOutMap
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -97,9 +100,9 @@ fun SafariMap(
         val viewport = rememberMapViewportState {
             setCameraOptions { center(state.center); zoom(state.currentZoom) }
         }
-        // Fit when opening/changing drives, saving a sighting, resizing, or explicitly requested.
+        // Fit when opening/changing drives, saving a sighting, or explicitly requested.
         // New GPS samples update the geometry without continually interrupting map browsing.
-        LaunchedEffect(state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, state.sightings.firstOrNull(), mapSize, fitRequest) {
+        LaunchedEffect(state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, state.sightings.firstOrNull(), mapSize.width > 0 && mapSize.height > 0, fitRequest) {
             if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
             if (track.coordinates.isNotEmpty()) {
                 val padding = EdgeInsets(
@@ -137,28 +140,35 @@ fun SafariMap(
                 key(sighting) { SightingMapAnnotation(sighting, now) { selected = it } }
             }
         }
-        Surface(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp), shape = MaterialTheme.shapes.medium) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.map_your_sightings), style = MaterialTheme.typography.labelMedium)
-                    if (track.coordinates.isNotEmpty()) {
-                        TextButton(onClick = { fitRequest++ }) { Text(stringResource(R.string.map_fit_drive)) }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SightingRange.entries.forEach { range ->
-                        FilterChip(selected = range.name == rangeName, onClick = { rangeName = range.name }, label = {
-                            Text(stringResource(when (range) {
-                                SightingRange.RECENT -> R.string.map_last_two_hours
-                                SightingRange.TODAY -> R.string.map_today
-                                SightingRange.ALL -> R.string.map_all
-                            }))
-                        })
-                    }
-                }
-                if (sightings.isEmpty()) Text(stringResource(R.string.map_empty), style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.align(Alignment.TopStart).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SightingRange.entries.forEach { range ->
+                FilterChip(
+                    selected = range.name == rangeName,
+                    onClick = { rangeName = range.name },
+                    shape = CircleShape,
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    label = { Text(stringResource(when (range) {
+                        SightingRange.RECENT -> R.string.map_last_two_hours
+                        SightingRange.TODAY -> R.string.map_today
+                        SightingRange.ALL -> R.string.map_all
+                    })) },
+                )
             }
         }
+        if (track.coordinates.isNotEmpty()) {
+            SmallFloatingActionButton(
+                onClick = { fitRequest++ },
+                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 100.dp),
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+                shape = CircleShape,
+            ) { Icon(Icons.Default.ZoomOutMap, contentDescription = stringResource(R.string.map_fit_drive)) }
+        }
+
     }
     selected?.let { SightingDetails(it) { selected = null } }
 }
