@@ -1,0 +1,24 @@
+# Architecture and design decisions
+
+This directory records the product, UX, and technical decisions for Safari Tracker.
+An **Accepted** decision describes the intended direction; it does not mean the feature is implemented. Each record states its implementation status separately.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-local-first-community-sightings.md) | Local-first recording with a server-backed community map | Accepted |
+| [0002](0002-species-determines-public-visibility.md) | Species determines public visibility | Accepted |
+| [0003](0003-photo-metadata-and-resumable-uploads.md) | Photo metadata and resumable uploads | Accepted |
+| [0004](0004-timestamped-sighting-confirmations.md) | Timestamped community confirmations | Accepted |
+| [0005](0005-select-location-from-recorded-route.md) | Select sighting time and location from the recorded route | Accepted |
+| [0006](0006-animal-icons-and-quiet-sync.md) | Animal icons and quiet background syncing | Accepted |
+| [0007](0007-isolated-on-device-demo-mode.md) | Isolated on-device demo mode | Accepted |
+
+## Keeping these records current
+
+- Add an ADR when we agree on a consequential architecture, data, or UX decision. Routine implementation details do not need one.
+- Copy [template.md](template.md), use the next four-digit number and a descriptive filename, and add it to this index.
+- Use **Proposed** while a choice is being explored and **Accepted** once agreed. Mark an abandoned proposal **Rejected**.
+- If an accepted decision changes, write a new ADR and link both records; mark the old one **Superseded by ADR NNNN**. Preserve why the original decision was made.
+- Keep implementation status and open questions current without rewriting the original rationale.
+
+On-device animal identification remains a possible future experiment, not an accepted implementation commitment. It should have its own ADR if we decide to pursue it.
