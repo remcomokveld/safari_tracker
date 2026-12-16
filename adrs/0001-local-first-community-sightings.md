@@ -24,4 +24,4 @@ Cached sighting data and offline base maps are separate capabilities. Supporting
 
 ## Open questions
 
-Server technology, authentication, conflict resolution, base-map downloads, and retention remain undecided. Personal summaries and species statistics should eventually work from locally available records.
+ADR 0009 defines development-server technology and immutable metadata retry behavior. Production technology, authentication, editable-record conflict resolution, base-map downloads, and retention remain undecided. Personal summaries and species statistics should eventually work from locally available records.

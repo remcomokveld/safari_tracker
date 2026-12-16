@@ -22,4 +22,4 @@ The eventual server must enforce visibility as well as the client. Publishing ph
 
 ## Open questions
 
-The complete species list, its source of truth, policy versioning, and handling of previously recorded sightings after a list change remain undecided.
+ADR 0009 implements the initial public catalog as explicit IDs on both sides, checked against the bundled animal list in tests. Policy versioning, a centrally managed catalog, and handling of previously recorded sightings after a list change remain undecided.

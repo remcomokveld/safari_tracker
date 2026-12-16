@@ -12,8 +12,8 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0005](0005-select-location-from-recorded-route.md) | Select sighting time and location from the recorded route | Accepted |
 | [0006](0006-animal-icons-and-quiet-sync.md) | Animal icons and quiet background syncing | Accepted |
 | [0007](0007-isolated-on-device-demo-mode.md) | Isolated on-device demo mode | Accepted |
-| [0009](0009-community-metadata-sync.md) | Development metadata server and durable community sync | Accepted |
 | [0008](0008-durable-drive-and-draft-recovery.md) | Durable drive and draft recovery | Accepted |
+| [0009](0009-community-metadata-sync.md) | Development metadata server and durable community sync | Accepted |
 
 ## Keeping these records current
 

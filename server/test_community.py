@@ -57,6 +57,7 @@ class CommunityTest(unittest.TestCase):
             with self.assertRaises(HTTPError) as error:
                 urlopen(Request(base, data=json.dumps(dict(self.value, speciesId="ZAF-KNP-MAM-141")).encode()))
             self.assertEqual(400, error.exception.code)
+            error.exception.close()
             with urlopen(base + "?after=0") as response:
                 self.assertEqual(1, len(json.load(response)["items"]))
         finally:

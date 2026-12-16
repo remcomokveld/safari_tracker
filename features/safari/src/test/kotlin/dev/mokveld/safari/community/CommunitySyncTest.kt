@@ -166,4 +166,43 @@ class CommunitySyncTest {
         assertTrue(safari.safariDataSource.getAllSightings().first().isEmpty())
     }
 
+    @Test
+    fun `failed outbox insertion rolls back local save and failed cache insertion rolls back page`() = createGraph<TestGraph>().runTest {
+        val url = "jdbc:sqlite:${File(directory, "atomic.sqlite").absolutePath}"
+        var driver = JdbcSqliteDriver(url)
+        SafariDatabase.Schema.awaitCreate(driver)
+        fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+        val initial = source()
+        val point = Waypoint(Instant.parse("2026-12-15T10:00:00Z"), -24.99, 31.59)
+        initial.startSafari(point)
+        val lion = safari.animalDataSource.loadAnimals().first { it.isoId == "ZAF-KNP-MAM-077" }
+        driver.execute(null, "CREATE TRIGGER reject_queue BEFORE INSERT ON communityOutbox BEGIN SELECT RAISE(ABORT, 'disk write failure'); END", 0)
+        try {
+            initial.addSighting(Sighting(point.time, point.location, lion), "atomic-save")
+            fail<Unit>("Expected outbox storage failure")
+        } catch (_: java.sql.SQLException) { }
+        driver.close()
+        driver = JdbcSqliteDriver(url)
+        try {
+            val recovered = source()
+            assertFalse(recovered.isSightingSaved("atomic-save"))
+            assertTrue(recovered.getAllSightings().first().isEmpty())
+            driver.execute(null, "DROP TRIGGER reject_queue", 0)
+            recovered.addSighting(Sighting(point.time, point.location, lion), "atomic-save")
+            assertEquals(1, recovered.communitySync.pendingWork().first().size)
+            driver.execute(null, "CREATE TRIGGER reject_second BEFORE INSERT ON communitySighting WHEN NEW.sequence = 2 BEGIN SELECT RAISE(ABORT, 'disk write failure'); END", 0)
+            val transport = object : CommunityTransport {
+                override suspend fun publish(sighting: PublicSighting) = Unit
+                override suspend fun download(after: Long) = CommunityPage((1L..2L).map {
+                    CommunityRecord("public-$it", it, lion.isoId, 1, 0.0, 0.0, 2)
+                }, 2)
+            }
+            try { recovered.communitySync.sync(transport); fail<Unit>("Expected cache storage failure") } catch (_: java.sql.SQLException) { }
+            driver.close()
+            driver = JdbcSqliteDriver(url)
+            assertTrue(source().communitySync.cachedFeed().first().isEmpty())
+            assertEquals(0, source().communitySync.refreshState().cursor)
+        } finally { driver.close() }
+    }
+
 }
