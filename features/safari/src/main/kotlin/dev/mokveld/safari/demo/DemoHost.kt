@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import dev.mokveld.safari.overview.LocalSafariGraph
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -142,7 +143,7 @@ private fun DemoBannerContent(scenario: DemoScenario?, choose: () -> Unit, exit:
     if (compact) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.demo_label) + (scenario?.takeIf { showScenario }?.let { " · " + stringResource(it.title) } ?: ""), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(if (showScenario) R.string.demo_label else R.string.demo_open) + (scenario?.takeIf { showScenario }?.let { " · " + stringResource(it.title) } ?: ""), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 IconButton(onClick = choose) { Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.demo_change)) }
                 IconButton(onClick = exit) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.demo_exit)) }
             }
@@ -179,5 +180,11 @@ internal val DemoScenario.description: Int get() = when (this) {
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun DemoModeBannerPreview() {
-    MaterialTheme { DemoBannerContent(DemoScenario.GPS_GAP, {}, {}) }
+    MaterialTheme { DemoBannerContent(DemoScenario.GPS_GAP, {}, {}, compact = true) }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 160)
+@Composable
+private fun ShortWindowDemoBannerPreview() {
+    MaterialTheme { DemoBannerContent(DemoScenario.SIGHTINGS_AND_STOPS, {}, {}, compact = true, showScenario = false) }
 }

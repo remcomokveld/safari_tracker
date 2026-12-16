@@ -9,14 +9,25 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mapbox.maps.extension.compose.MapboxMapComposable
-import com.mapbox.maps.extension.compose.annotation.ViewAnnotation
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.compose.LocalSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.mapbox.maps.extension.compose.DisposableMapEffect
 import com.mapbox.maps.viewannotation.viewAnnotationOptions
+import com.mapbox.maps.ViewAnnotationAnchor
+import com.mapbox.maps.ViewAnnotationAnchorConfig
 import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.icon
@@ -31,10 +42,45 @@ internal fun SightingMapAnnotation(sighting: Sighting, now: State<Instant>, onCl
     val content: @Composable () -> Unit = remember(sighting) {
         { SightingMarker(sighting, now.value) { click.value(sighting) } }
     }
-    val options = remember(sighting.location) {
-        viewAnnotationOptions { annotatedFeature(com.mapbox.maps.AnnotatedFeature(sighting.location.asPoint())); allowOverlap(false) }
+    val density = LocalDensity.current.density
+    val options = remember(sighting.location, density) {
+        viewAnnotationOptions {
+            annotatedFeature(com.mapbox.maps.AnnotatedFeature(sighting.location.asPoint()))
+            allowOverlap(false)
+            // Keep the location dot visible when a recent sighting is near the latest fix.
+            variableAnchors(listOf(ViewAnnotationAnchorConfig.Builder()
+                .anchor(ViewAnnotationAnchor.TOP).offsetY(-20.0 * density).build()))
+        }
     }
-    ViewAnnotation(options = options, content = content)
+    val composition = rememberCompositionContext()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val savedStateOwner = LocalSavedStateRegistryOwner.current
+    DisposableMapEffect(options, lifecycleOwner, savedStateOwner, density, composition) { mapView ->
+        // Mapbox measures annotations before attaching them. Supply owners before that
+        // first measure; inheriting them from the eventual parent is too late for Compose.
+        val view = ComposeView(mapView.context).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setViewTreeLifecycleOwner(lifecycleOwner)
+            setViewTreeSavedStateRegistryOwner(savedStateOwner)
+            setParentCompositionContext(composition)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                Box(Modifier.wrapContentSize(unbounded = true).onSizeChanged { size ->
+                    mapView.viewAnnotationManager.updateViewAnnotation(this, options.toBuilder()
+                        .width(size.width.toDouble()).height(size.height.toDouble()).build())
+                }) { content() }
+            }
+        }
+        // Nonzero bootstrap bounds let Mapbox attach the view. The first Compose
+        // layout reports the actual size, including font scaling, through onSizeChanged.
+        mapView.viewAnnotationManager.addViewAnnotation(view, options.toBuilder()
+            .width(48.0 * density).height(64.0 * density).build())
+        onDispose {
+            mapView.viewAnnotationManager.removeViewAnnotation(view)
+            view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            view.disposeComposition()
+        }
+    }
 }
 
 @Composable

@@ -45,7 +45,7 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
                         )
                     }
                     if (shortWindow && LocalDemoControls.current?.state != null) {
-                        DemoModeBanner(Modifier.weight(1f), compact = true, showScenario = wideWindow)
+                        DemoModeBanner(if (wideWindow) Modifier.weight(1f) else Modifier.width(160.dp), compact = true, showScenario = wideWindow)
                     } else {
                         DemoModeButton()
                     }

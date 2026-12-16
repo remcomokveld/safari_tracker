@@ -1,6 +1,8 @@
 package dev.mokveld.safari.map
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ZoomOutMap
@@ -148,9 +150,9 @@ fun SafariMap(
             val coordinates = track.coordinates
             if (coordinates.isNotEmpty()) {
                 val padding = EdgeInsets(
-                    minOf(72.0 * density, mapSize.height * 0.18),
+                    minOf(64.0 * density, mapSize.height * 0.22),
                     minOf(32.0 * density, mapSize.width * 0.12),
-                    minOf(144.0 * density, mapSize.height * 0.35),
+                    minOf(144.0 * density, mapSize.height * 0.45),
                     minOf(32.0 * density, mapSize.width * 0.12),
                 )
                 val camera = viewport.cameraForCoordinates(
@@ -168,6 +170,7 @@ fun SafariMap(
             modifier = Modifier.fillMaxSize(),
             mapViewportState = viewport,
             scaleBar = {},
+            compass = {},
             style = { MapStyle(style = Style.SATELLITE_STREETS) },
         ) {
             DisposableMapEffect(parkCamera) { mapView ->
@@ -230,35 +233,40 @@ fun SafariMap(
                 key(sighting) { SightingMapAnnotation(sighting, now) { selected = it } }
             }
         }
-        Row(Modifier.align(Alignment.TopStart).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SightingRange.entries.forEach { range ->
-                FilterChip(
-                    selected = range.name == rangeName,
-                    onClick = { rangeName = range.name },
+        Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(SightingRange.entries, key = { it.name }) { range ->
+                    FilterChip(
+                        selected = range.name == rangeName,
+                        onClick = { rangeName = range.name },
+                        shape = CircleShape,
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        label = { Text(stringResource(when (range) {
+                            SightingRange.RECENT -> R.string.map_last_two_hours
+                            SightingRange.TODAY -> R.string.map_today
+                            SightingRange.ALL -> R.string.map_all
+                        })) },
+                    )
+                }
+            }
+            if (track.coordinates.isNotEmpty()) {
+                SmallFloatingActionButton(
+                    onClick = { fitRequest++ },
+                    modifier = Modifier.padding(end = 16.dp),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
                     shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                    label = { Text(stringResource(when (range) {
-                        SightingRange.RECENT -> R.string.map_last_two_hours
-                        SightingRange.TODAY -> R.string.map_today
-                        SightingRange.ALL -> R.string.map_all
-                    })) },
-                )
+                ) { Icon(Icons.Default.ZoomOutMap, contentDescription = stringResource(R.string.map_fit_drive)) }
             }
         }
-        if (track.coordinates.isNotEmpty()) {
-            SmallFloatingActionButton(
-                onClick = { fitRequest++ },
-                modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 100.dp),
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                shape = CircleShape,
-            ) { Icon(Icons.Default.ZoomOutMap, contentDescription = stringResource(R.string.map_fit_drive)) }
-        }
-
     }
     selected?.let { SightingDetails(it) { selected = null } }
 }
