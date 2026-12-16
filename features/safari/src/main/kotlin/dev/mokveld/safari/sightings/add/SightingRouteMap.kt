@@ -15,6 +15,12 @@ import com.mapbox.maps.EdgeInsets
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.mapbox.geojson.Feature
 import com.mapbox.geojson.FeatureCollection
 import com.mapbox.geojson.LineString
@@ -37,7 +43,7 @@ import kotlin.math.log2
 import kotlin.math.max
 
 @Composable
-internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stops: List<RouteStop> = timeline.stops) {
+internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stops: List<RouteStop> = timeline.stops, height: Dp = 200.dp) {
     val routeJson = remember(timeline) {
         FeatureCollection.fromFeatures(timeline.segments.filter { it.size >= 2 }.map { segment ->
             Feature.fromGeometry(LineString.fromLngLats(segment.map { it.location.asPoint() }))
@@ -68,9 +74,10 @@ internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stop
             zoom((log2(360 / max(east - west, (north - south) * 2).coerceAtLeast(0.001)) - 2).coerceIn(3.0, 16.0))
         }
     }
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current.density
-    LaunchedEffect(timeline.waypoints.firstOrNull()?.time, timeline.waypoints.lastOrNull()?.time) {
-        if (timeline.waypoints.isNotEmpty()) {
+    LaunchedEffect(timeline.waypoints, mapSize, density) {
+        if (timeline.waypoints.isNotEmpty() && mapSize.width > 0 && mapSize.height > 0) {
             viewport.setCameraOptions(viewport.cameraForCoordinates(
                 coordinates = timeline.waypoints.map { it.location.asPoint() },
                 camera = CameraOptions.Builder().bearing(0.0).pitch(0.0).build(),
@@ -96,7 +103,7 @@ internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stop
     } }
     val label = stringResource(R.string.sighting_route_map)
     MapboxMap(
-        modifier = Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.medium).semantics { contentDescription = label },
+        modifier = Modifier.fillMaxWidth().height(height).onSizeChanged { mapSize = it }.clip(MaterialTheme.shapes.medium).semantics { contentDescription = label },
         mapViewportState = viewport,
         scaleBar = {},
         style = { MapStyle(style = Style.OUTDOORS) },

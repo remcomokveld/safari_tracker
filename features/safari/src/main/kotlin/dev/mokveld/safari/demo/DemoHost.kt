@@ -131,18 +131,18 @@ internal fun DemoModeButton() {
 }
 
 @Composable
-internal fun DemoModeBanner(modifier: Modifier = Modifier, compact: Boolean = false) {
+internal fun DemoModeBanner(modifier: Modifier = Modifier, compact: Boolean = false, showScenario: Boolean = true) {
     val controls = LocalDemoControls.current ?: return
     if (controls.state == null) return
-    DemoBannerContent(controls.state.scenario, controls.choose, controls.exit, modifier, compact)
+    DemoBannerContent(controls.state.scenario, controls.choose, controls.exit, modifier, compact, showScenario)
 }
 
 @Composable
-private fun DemoBannerContent(scenario: DemoScenario?, choose: () -> Unit, exit: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+private fun DemoBannerContent(scenario: DemoScenario?, choose: () -> Unit, exit: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, showScenario: Boolean = true) {
     if (compact) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.demo_label) + (scenario?.let { " · " + stringResource(it.title) } ?: ""), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.demo_label) + (scenario?.takeIf { showScenario }?.let { " · " + stringResource(it.title) } ?: ""), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = choose) { Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.demo_change)) }
                 IconButton(onClick = exit) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.demo_exit)) }
             }

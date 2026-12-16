@@ -152,158 +152,173 @@ fun AddSightingScreen(close: () -> Unit) {
     val point = remember(timeline, selectedTime) { selectedTime?.let(timeline::waypointAt) }
     val animal = animals.firstOrNull { it.isoId == selectedAnimalId }
 
-    Scaffold(
-        topBar = { DemoModeBanner(Modifier.statusBarsPadding()) },
-        bottomBar = {
-            Surface(tonalElevation = 2.dp) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)) {
-                    if (saveFailed) {
-                        Text(stringResource(R.string.sighting_save_failed), color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = animal != null && point != null && safari != null && draftReady && !saving,
-                        onClick = {
-                            val sighting = Sighting(checkNotNull(point).time, point.location, checkNotNull(animal))
-                            saving = true
-                            saveFailed = false
-                            scope.launch {
-                                try {
-                                    repository.saveDraft(SightingDraft(checkNotNull(draftKey), checkNotNull(operationId), selectedAnimalId, selectedTimeMillis, lookbackMinutes))
-                                    repository.flush()
-                                    safariState.addSighting(sighting, checkNotNull(operationId))
-                                    finalizing = true
-                                    repository.clearDraft(checkNotNull(draftKey), checkNotNull(operationId))
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    saveFailed = true
-                                    return@launch
-                                } finally {
-                                    saving = false
-                                }
-                                Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
-                                close()
-                            }
-                        },
-                    ) {
-                        Text(stringResource(if (saving) R.string.sighting_saving else R.string.sighting_save))
-                    }
-                }
-            }
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.sighting_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                    TextButton(onClick = closeRecording, enabled = !saving) { Text(stringResource(R.string.sighting_close)) }
-                }
-            }
-            if (draftLoadFailed) {
-                item {
-                    Column(Modifier.padding(horizontal = 20.dp)) {
-                        Text(stringResource(R.string.sighting_restore_failed), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { draftLoadAttempt++ }) { Text(stringResource(R.string.sighting_retry)) }
-                    }
-                }
-            }
-            item {
-                Text(stringResource(R.string.sighting_animal), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleSmall)
-            }
-            item {
-                when {
-                    loading -> Text(stringResource(R.string.sighting_loading_animals), Modifier.padding(horizontal = 20.dp))
-                    loadFailed -> Column(Modifier.padding(horizontal = 20.dp)) {
-                        Text(stringResource(R.string.sighting_animals_failed))
-                        TextButton(onClick = { loadAttempt++ }) { Text(stringResource(R.string.sighting_retry)) }
-                    }
-                    else -> AnimalPicker(animals, selectedAnimalId, enabled = editable) { selectedAnimalId = it.isoId }
-                }
-            }
-            if (safari == null || selectedTime == null || first == null || last == null || window == null) {
-                item {
-                    Text(
-                        stringResource(if (safari == null) R.string.sighting_no_session else R.string.sighting_no_route),
-                        Modifier.padding(horizontal = 20.dp),
-                    )
-                }
-            } else {
-                item {
-                    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(stringResource(R.string.sighting_time, selectedTime.displayTime()), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.sighting_where), style = MaterialTheme.typography.titleSmall)
-                        SightingRouteMap(window.route, point, window.stops)
-                        val duration = (last - first).inWholeMilliseconds.toFloat()
-                        if (duration > 0f) {
-                            val timelineLabel = stringResource(R.string.sighting_timeline)
-                            Slider(
-                                value = (selectedTime - first).inWholeMilliseconds.toFloat().coerceIn(0f, duration),
-                                onValueChange = { selectedTimeMillis = first.toEpochMilliseconds() + it.roundToLong() },
-                                valueRange = 0f..duration,
-                                enabled = editable,
-                                modifier = Modifier.semantics { contentDescription = timelineLabel; stateDescription = selectedTime.displayTime() },
-                            )
-                            StopTimeline(window)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(first.displayTime(), style = MaterialTheme.typography.labelSmall)
-                                Text(last.displayTime(), style = MaterialTheme.typography.labelSmall)
-                            }
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        val shortWindow = maxHeight < 480.dp
+        Scaffold(
+            topBar = { DemoModeBanner(Modifier.statusBarsPadding(), compact = true) },
+            bottomBar = {
+                Surface(tonalElevation = 2.dp) {
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = if (shortWindow) 4.dp else 16.dp)) {
+                        if (saveFailed) {
+                            Text(stringResource(R.string.sighting_save_failed), color = MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.height(8.dp))
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            if (window.hasEarlier) {
-                                TextButton(onClick = { lookbackMinutes += 30 }, enabled = editable) {
-                                    Text(stringResource(R.string.sighting_show_earlier))
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = animal != null && point != null && safari != null && draftReady && !saving,
+                            onClick = {
+                                val sighting = Sighting(checkNotNull(point).time, point.location, checkNotNull(animal))
+                                saving = true
+                                saveFailed = false
+                                scope.launch {
+                                    try {
+                                        repository.saveDraft(SightingDraft(checkNotNull(draftKey), checkNotNull(operationId), selectedAnimalId, selectedTimeMillis, lookbackMinutes))
+                                        repository.flush()
+                                        safariState.addSighting(sighting, checkNotNull(operationId))
+                                        finalizing = true
+                                        repository.clearDraft(checkNotNull(draftKey), checkNotNull(operationId))
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        saveFailed = true
+                                        return@launch
+                                    } finally {
+                                        saving = false
+                                    }
+                                    Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
+                                    close()
                                 }
-                            }
-                            if (lookbackMinutes > 30 || last - first > 30.minutes) {
-                                TextButton(onClick = { lookbackMinutes = 30; selectedTimeMillis = null }, enabled = editable) {
-                                    Text(stringResource(R.string.sighting_recent_window))
-                                }
-                            }
+                            },
+                        ) {
+                            Text(stringResource(if (saving) R.string.sighting_saving else R.string.sighting_save))
                         }
-                        Text(stringResource(R.string.sighting_stop_legend), style = MaterialTheme.typography.bodySmall)
-                        if (point == null) {
-                            Text(stringResource(R.string.sighting_gap), color = MaterialTheme.colorScheme.error)
-                        } else {
-                            val exact = timeline.waypoints.any { it.time == selectedTime }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(stringResource(if (exact) R.string.sighting_recorded_location else R.string.sighting_route_location), style = MaterialTheme.typography.bodySmall)
-                                Text(
-                                    stringResource(R.string.sighting_coordinates, point.location.lat, point.location.long),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    }
+                }
+            },
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(vertical = if (shortWindow) 8.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (shortWindow) 8.dp else 16.dp),
+            ) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.sighting_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = closeRecording, enabled = !saving) { Text(stringResource(R.string.sighting_close)) }
+                    }
+                }
+                if (draftLoadFailed) {
+                    item {
+                        Column(Modifier.padding(horizontal = 20.dp)) {
+                            Text(stringResource(R.string.sighting_restore_failed), color = MaterialTheme.colorScheme.error)
+                            TextButton(onClick = { draftLoadAttempt++ }) { Text(stringResource(R.string.sighting_retry)) }
+                        }
+                    }
+                }
+                item {
+                    Text(stringResource(R.string.sighting_animal), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleSmall)
+                }
+                item {
+                    when {
+                        loading -> Text(stringResource(R.string.sighting_loading_animals), Modifier.padding(horizontal = 20.dp))
+                        loadFailed -> Column(Modifier.padding(horizontal = 20.dp)) {
+                            Text(stringResource(R.string.sighting_animals_failed))
+                            TextButton(onClick = { loadAttempt++ }) { Text(stringResource(R.string.sighting_retry)) }
+                        }
+                        else -> AnimalPicker(animals, selectedAnimalId, enabled = editable) { selectedAnimalId = it.isoId }
+                    }
+                }
+                if (safari == null || selectedTime == null || first == null || last == null || window == null) {
+                    item {
+                        Text(
+                            stringResource(if (safari == null) R.string.sighting_no_session else R.string.sighting_no_route),
+                            Modifier.padding(horizontal = 20.dp),
+                        )
+                    }
+                } else {
+                    item {
+                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(stringResource(R.string.sighting_time, selectedTime.displayTime()), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.sighting_where), style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                    item(key = "route-map") {
+                        Box(Modifier.padding(horizontal = 20.dp)) {
+                            SightingRouteMap(window.route, point, window.stops, height = if (shortWindow) 128.dp else 200.dp)
+                        }
+                    }
+                    item(key = "timeline") {
+                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val duration = (last - first).inWholeMilliseconds.toFloat()
+                            if (duration > 0f) {
+                                val timelineLabel = stringResource(R.string.sighting_timeline)
+                                Slider(
+                                    value = (selectedTime - first).inWholeMilliseconds.toFloat().coerceIn(0f, duration),
+                                    onValueChange = { selectedTimeMillis = first.toEpochMilliseconds() + it.roundToLong() },
+                                    valueRange = 0f..duration,
+                                    enabled = editable,
+                                    modifier = Modifier.semantics { contentDescription = timelineLabel; stateDescription = selectedTime.displayTime() },
                                 )
+                                StopTimeline(window)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(first.displayTime(), style = MaterialTheme.typography.labelSmall)
+                                    Text(last.displayTime(), style = MaterialTheme.typography.labelSmall)
+                                }
                             }
-                        }
-                        val previous = window.stops.lastOrNull { it.end < selectedTime }
-                        val next = window.stops.firstOrNull { it.start.time > selectedTime }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { previous?.let(selectStop) }, enabled = previous != null && editable, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.sighting_previous_stop))
-                            }
-                            OutlinedButton(onClick = { next?.let(selectStop) }, enabled = next != null && editable, modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.sighting_next_stop))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                if (window.hasEarlier) {
+                                    TextButton(onClick = { lookbackMinutes += 30 }, enabled = editable) {
+                                        Text(stringResource(R.string.sighting_show_earlier))
+                                    }
+                                }
+                                if (lookbackMinutes > 30 || last - first > 30.minutes) {
+                                    TextButton(onClick = { lookbackMinutes = 30; selectedTimeMillis = null }, enabled = editable) {
+                                        Text(stringResource(R.string.sighting_recent_window))
+                                    }
+                                }
                             }
                         }
                     }
-                }
-                if (window.stops.isEmpty()) {
-                    item { Text(stringResource(R.string.sighting_no_stops), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall) }
-                }
-                items(window.stops, key = { it.start.time.toEpochMilliseconds() }) { stop ->
-                    FilterChip(
-                        selected = selectedTime >= stop.start.time && selectedTime <= stop.end,
-                        enabled = editable,
-                        onClick = { selectStop(stop) },
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        label = { Text(stringResource(R.string.sighting_stop, stop.start.time.displayTime(), stop.end.displayTime(), (stop.end - stop.start.time).inWholeMinutes)) },
-                    )
+                    item(key = "location-and-stops") {
+                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.sighting_stop_legend), style = MaterialTheme.typography.bodySmall)
+                            if (point == null) {
+                                Text(stringResource(R.string.sighting_gap), color = MaterialTheme.colorScheme.error)
+                            } else {
+                                val exact = timeline.waypoints.any { it.time == selectedTime }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(stringResource(if (exact) R.string.sighting_recorded_location else R.string.sighting_route_location), style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        stringResource(R.string.sighting_coordinates, point.location.lat, point.location.long),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            val previous = window.stops.lastOrNull { it.end < selectedTime }
+                            val next = window.stops.firstOrNull { it.start.time > selectedTime }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { previous?.let(selectStop) }, enabled = previous != null && editable, modifier = Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.sighting_previous_stop))
+                                }
+                                OutlinedButton(onClick = { next?.let(selectStop) }, enabled = next != null && editable, modifier = Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.sighting_next_stop))
+                                }
+                            }
+                        }
+                    }
+                    if (window.stops.isEmpty()) {
+                        item { Text(stringResource(R.string.sighting_no_stops), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall) }
+                    }
+                    items(window.stops, key = { it.start.time.toEpochMilliseconds() }) { stop ->
+                        FilterChip(
+                            selected = selectedTime >= stop.start.time && selectedTime <= stop.end,
+                            enabled = editable,
+                            onClick = { selectStop(stop) },
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            label = { Text(stringResource(R.string.sighting_stop, stop.start.time.displayTime(), stop.end.displayTime(), (stop.end - stop.start.time).inWholeMinutes)) },
+                        )
+                    }
                 }
             }
         }
