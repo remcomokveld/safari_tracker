@@ -4,6 +4,7 @@
 - Make small, coherent Git commits at validated checkpoints during ongoing work. Do not leave an entire work session uncommitted.
 - Treat process death during a drive as normal. Persist recorded data and unfinished sighting input in durable storage; activity configuration handling and Compose memory are not persistence mechanisms.
 - Verify recovery by reopening storage and testing interrupted/retried operations. Keep demo data isolated from real sightings.
+- Read `WORKSTREAMS.md` for active feature ownership and integration agreements when coordinating work across chats.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph
