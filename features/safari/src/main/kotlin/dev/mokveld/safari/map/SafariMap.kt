@@ -105,10 +105,22 @@ fun SafariMap(
             locationSource.data = GeoJSONData(track.latestJson)
         }
         val krugerOutline = rememberJsonObject("kruger_national_park.json")
-        val parkCoordinates = remember(krugerOutline) {
+        val parkPolygons = remember(krugerOutline) {
             FeatureCollection.fromJson(krugerOutline).features().orEmpty()
                 .mapNotNull { it.geometry() as? Polygon }
-                .flatMap { it.coordinates().flatten() }
+        }
+        val parkCoordinates = remember(parkPolygons) { parkPolygons.flatMap { it.coordinates().flatten() } }
+        val outsideParkMask = remember(parkPolygons) {
+            // A world polygon with the park cut out dims the surroundings without
+            // tinting the satellite imagery inside the boundary. Keep it below drive layers.
+            val world = listOf(
+                Point.fromLngLat(-180.0, -85.051129),
+                Point.fromLngLat(180.0, -85.051129),
+                Point.fromLngLat(180.0, 85.051129),
+                Point.fromLngLat(-180.0, 85.051129),
+                Point.fromLngLat(-180.0, -85.051129),
+            )
+            Polygon.fromLngLats(listOf(world) + parkPolygons.map { it.coordinates().first().asReversed() }).toJson()
         }
         val viewport = rememberMapViewportState {
             setCameraOptions { center(state.center); zoom(state.currentZoom) }
@@ -221,8 +233,12 @@ fun SafariMap(
                 }
             }
             FillLayer(
-                sourceState = rememberGeoJsonSourceState { data = GeoJSONData(krugerOutline) },
-                fillLayerState = remember { FillLayerState().apply { fillOpacity = DoubleValue(0.08) } },
+                sourceState = rememberGeoJsonSourceState { data = GeoJSONData(outsideParkMask) },
+                layerId = "outside-park-scrim",
+                fillLayerState = remember { FillLayerState().apply {
+                    fillColor = ColorValue(Color.Black)
+                    fillOpacity = DoubleValue(0.4)
+                } },
             )
             LineLayer(sourceState = routeSource, layerId = "drive-track-casing", lineLayerState = casingState)
             LineLayer(sourceState = routeSource, layerId = "drive-track", lineLayerState = routeState)
