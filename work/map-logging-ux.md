@@ -55,3 +55,9 @@ The installed Compose preview CLI rendered and the agent inspected `SightingMark
 ## Integration notes
 
 Changes are confined to six Compose/map Kotlin files and documentation. No database, sync, repository, server, sharing UI, or persistence-contract changes are required. Existing ADRs 0005, 0006, and 0008 contain implementation/verification updates; no new ADR number or cross-workstream architectural decision is needed. Integrate the source commits in order and rerun the combined workstream checks. Recheck the annotation adapter when upgrading Mapbox or Compose, as it handles the reproduced library lifecycle incompatibility.
+
+## Subsequent target clarification
+
+The user also intends the app to work well on AAOS, and possibly Android Auto. This milestone verified phone-emulator landscape and compact rendering only; it did not establish AAOS or Android Auto support. Treat AAOS as a product target in subsequent UI work. The overseeing chat should coordinate parked versus in-motion behavior, category eligibility and distribution, then record the automotive architecture decision. Do not assume that the current Compose activity can be projected through Android Auto.
+
+Official references checked on 2026-12-16: [Android for Cars overview](https://developer.android.com/training/cars), [Car App Library](https://developer.android.com/design/ui/cars/guides/foundations/cal), and [project setup for shared Android Auto/AAOS services](https://developer.android.com/training/cars/apps/library/set-up-project).

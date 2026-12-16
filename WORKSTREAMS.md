@@ -11,6 +11,12 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 Photos, resumable transfers, confirmations, and personal statistics follow these milestones. They remain recorded in the ADRs; the first community milestone handles sighting metadata only.
 
+## Automotive targets
+
+The product also targets Android Automotive OS (AAOS), with Android Auto under consideration. Landscape and compact-window support is foundational work, not automotive validation. Future presentation milestones must consider car displays and vehicle UX restrictions explicitly.
+
+Coordinate the intended parked/in-motion feature set, supported car-app category and distribution route before selecting the automotive architecture. Android Auto is a projected, host-rendered experience and cannot reuse the Compose activity directly. A shared Car App Library presentation may serve both platforms where the category and flows qualify. These architecture choices remain open; no ADR number is allocated here.
+
 ## Working agreements
 
 - Read `AGENTS.md` and relevant ADRs before starting. Inspect the current checkout rather than assuming another chat's state is present.
