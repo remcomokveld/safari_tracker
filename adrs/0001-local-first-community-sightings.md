@@ -2,7 +2,7 @@
 
 - Date: 2026-12-15
 - Status: Accepted
-- Implementation: Local saving exists for active safaris; saved sightings remain visible on the map after a safari ends. Server and synchronization are planned.
+- Implementation: Local saving exists for active safaris; saved sightings remain visible on the map after a safari ends. Development metadata server, durable outgoing queue and incremental offline cache are implemented in ADR 0009; community-map presentation integration remains planned.
 
 ## Context
 

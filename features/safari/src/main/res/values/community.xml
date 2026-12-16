@@ -1,0 +1,4 @@
+<resources>
+    <!-- Production sync remains disabled until an authenticated service is agreed. -->
+    <string name="community_base_url" translatable="false"></string>
+</resources>

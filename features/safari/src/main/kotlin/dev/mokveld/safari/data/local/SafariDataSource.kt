@@ -37,6 +37,7 @@ class SafariDataSource(
 ) {
     private val clock by lazyClock
     private val database = createSafariDatabase(driverFactory)
+    val communitySync = dev.mokveld.safari.community.CommunitySync(database)
     private val animals = scope.async { animalDataSource.loadAnimals() }
 
     private val sessionLock = Mutex()
@@ -105,13 +106,21 @@ class SafariDataSource(
         val session = checkNotNull(getActiveSession()) {
             "Sightings can only be added while a Safari is active"
         }
-        database.safariQueries.addSighting(
-            safariId = session.id,
-            time = sighting.time,
-            location = sighting.location,
-            animalId = sighting.animal.isoId,
-            operationId = operationId,
-        )
+        database.transaction {
+            val inserted = database.safariQueries.addSighting(
+                safariId = session.id,
+                time = sighting.time,
+                location = sighting.location,
+                animalId = sighting.animal.isoId,
+                operationId = operationId,
+            )
+            if (inserted > 0 && dev.mokveld.safari.community.PublicSpecies.contains(sighting.animal.isoId)) {
+                database.communityQueries.queue(
+                    UUID.randomUUID().toString(), sighting.animal.isoId,
+                    sighting.time.toEpochMilliseconds(), sighting.location.lat, sighting.location.long,
+                )
+            }
+        }
     }
 
     fun getSightings(safariId: SafariId): Flow<List<Sighting>> {

@@ -1,0 +1,169 @@
+package dev.mokveld.safari.community
+
+import app.cash.sqldelight.async.coroutines.awaitCreate
+import app.cash.sqldelight.async.coroutines.awaitMigrate
+import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import dev.mokveld.foundation.common.database.SqlDriverFactory
+import dev.mokveld.safari.TestGraph
+import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.data.runTest
+import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.data.local.SafariDataSource
+import dev.mokveld.safari.data.local.SafariDatabase
+import dev.zacsweers.metro.createGraph
+import kotlinx.coroutines.flow.first
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+class CommunitySyncTest {
+    @TempDir lateinit var directory: File
+
+    private class Remote : CommunityTransport {
+        val records = linkedMapOf<String, PublicSighting>()
+        var loseAcknowledgement = true
+        val requestedCursors = mutableListOf<Long>()
+        override suspend fun publish(sighting: PublicSighting) {
+            val previous = records.putIfAbsent(sighting.id, sighting)
+            check(previous == null || previous == sighting)
+            if (loseAcknowledgement) {
+                loseAcknowledgement = false
+                error("Connection lost after server commit")
+            }
+        }
+        override suspend fun download(after: Long): CommunityPage {
+            requestedCursors += after
+            val all = records.values.mapIndexed { index, value ->
+                CommunityRecord(value.id, index + 1L, value.speciesId, value.observedAtMillis, value.latitude, value.longitude, 99999)
+            }
+            val page = all.filter { it.sequence > after }
+            return CommunityPage(page, page.lastOrNull()?.sequence ?: after)
+        }
+    }
+
+    @Test
+    fun `real saves queue only seven public species and survive reopen and lost acknowledgement`() =
+        createGraph<TestGraph>().runTest {
+            val url = "jdbc:sqlite:${File(directory, "safari.sqlite").absolutePath}"
+            val animals = safari.animalDataSource
+            val time = Instant.parse("2026-12-15T10:00:00Z")
+            val point = Waypoint(time, -24.99, 31.59)
+            var driver = JdbcSqliteDriver(url)
+            SafariDatabase.Schema.awaitCreate(driver)
+            fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, animals, lazy { Clock.System }, scope.backgroundScope)
+            val first = source()
+            first.startSafari(point)
+            val catalog = animals.loadAnimals()
+            assertEquals(7, catalog.count { PublicSpecies.contains(it.isoId) })
+            for (animal in catalog) {
+                val sighting = Sighting(time, point.location, animal)
+                first.addSighting(sighting, animal.isoId)
+                first.addSighting(sighting, animal.isoId)
+            }
+            assertEquals(7, first.communitySync.pendingWork().first().size)
+            driver.close()
+            driver = JdbcSqliteDriver(url)
+            try {
+                val reopened = source()
+                assertEquals(catalog.size, reopened.getAllSightings().first().size)
+                assertTrue(reopened.hasActiveSafari())
+                assertEquals(7, reopened.communitySync.pendingWork().first().size)
+                val remote = Remote()
+                try {
+                    reopened.communitySync.sync(remote)
+                    fail<Unit>("Expected uncertain acknowledgement")
+                } catch (_: IllegalStateException) { }
+                assertEquals(7, remote.records.size)
+                assertEquals(1, reopened.communitySync.pendingWork().first().size)
+                driver.close()
+                driver = JdbcSqliteDriver(url)
+                val recovered = source()
+                recovered.communitySync.sync(remote)
+                assertEquals(7, remote.records.size, "Retry must use the same public ID")
+                assertTrue(recovered.communitySync.pendingWork().first().isEmpty())
+                assertEquals(listOf(0L, 7L), remote.requestedCursors)
+                val cached = recovered.communitySync.cachedFeed().first()
+                assertEquals(7, cached.size)
+                assertTrue(cached.all { it.observedAtMillis == time.toEpochMilliseconds() && it.receivedAtMillis == 99999L })
+                driver.close()
+                driver = JdbcSqliteDriver(url)
+                assertEquals(cached, source().communitySync.cachedFeed().first())
+                assertEquals(7, source().communitySync.refreshState().cursor)
+            } finally { driver.close() }
+        }
+
+    @Test
+    fun `migration preserves history without publishing legacy sightings`() = createGraph<TestGraph>().runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            SafariDatabase.Schema.awaitCreate(driver)
+            driver.execute(null, "DROP TABLE communityOutbox", 0)
+            driver.execute(null, "DROP TABLE communitySighting", 0)
+            driver.execute(null, "DROP TABLE communityRefresh", 0)
+            driver.execute(null, "INSERT INTO sighting VALUES ('old', '2026-12-15T10:00:00Z', '-24.99:31.59', 'ZAF-KNP-MAM-070', NULL)", 0)
+            SafariDatabase.Schema.awaitMigrate(driver, 3, 4)
+            val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+            assertEquals(1, source.getAllSightings().first().size)
+            assertTrue(source.communitySync.pendingWork().first().isEmpty())
+            assertEquals(0, source.communitySync.refreshState().cursor)
+        } finally { driver.close() }
+    }
+
+    @Test
+    fun `invalid downloaded page does not advance cursor or partially cache`() = createGraph<TestGraph>().runTest {
+        val sync = safari.safariDataSource.communitySync
+        val transport = object : CommunityTransport {
+            override suspend fun publish(sighting: PublicSighting) = Unit
+            override suspend fun download(after: Long) = CommunityPage(listOf(
+                CommunityRecord("one", 1, "ZAF-KNP-MAM-077", 1, 0.0, 0.0, 2),
+                CommunityRecord("rhino", 2, "ZAF-KNP-MAM-021", 1, 0.0, 0.0, 2),
+            ), 2)
+        }
+        try { sync.sync(transport); fail<Unit>("Expected private species rejection") } catch (_: IllegalArgumentException) { }
+        assertTrue(sync.cachedFeed().first().isEmpty())
+        assertEquals(0, sync.refreshState().cursor)
+    }
+    @Test
+    fun `Kotlin transport syncs against the local Python HTTP server`() = createGraph<TestGraph>().runTest {
+        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
+        val serverDir = listOf(File("server"), File("../../server")).first { File(it, "community.py").exists() }.canonicalFile
+        val script = "import sys; sys.path.insert(0, sys.argv[1]); from community import Store,handler; from http.server import ThreadingHTTPServer; s=ThreadingHTTPServer(('127.0.0.1',0),handler(Store(sys.argv[2]))); print(s.server_port,flush=True); s.serve_forever()"
+        val process = ProcessBuilder("python3", "-u", "-c", script, serverDir.path, File(directory, "http.sqlite").path).start()
+        try {
+            val port = process.inputStream.bufferedReader().readLine().toInt()
+            val transport = HttpCommunityTransport("http://127.0.0.1:$port")
+            val source = safari.safariDataSource
+            val point = Waypoint(Instant.parse("2026-12-15T10:00:00Z"), -24.99, 31.59)
+            source.startSafari(point)
+            val lion = safari.animalDataSource.loadAnimals().first { it.isoId == "ZAF-KNP-MAM-077" }
+            source.addSighting(Sighting(point.time, point.location, lion), "http-test")
+            source.communitySync.sync(transport)
+            assertTrue(source.communitySync.pendingWork().first().isEmpty())
+            val cached = source.communitySync.cachedFeed().first().single()
+            assertEquals(point.time.toEpochMilliseconds(), cached.observedAtMillis)
+            val same = PublicSighting(cached.id, cached.speciesId, cached.observedAtMillis, cached.latitude, cached.longitude)
+            transport.publish(same)
+            assertEquals(1, transport.download(0).items.size)
+            assertTrue(transport.download(cached.sequence).items.isEmpty())
+        } finally {
+            process.destroy()
+            if (!process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) process.destroyForcibly()
+        }
+    }
+
+    @Test
+    fun `demo logging never queues real outgoing work`() = createGraph<TestGraph>().runTest {
+        val demo = dev.mokveld.safari.demo.DemoSafariState()
+        val time = Instant.parse("2026-12-15T10:00:00Z")
+        val animals = safari.animalDataSource.loadAnimals()
+        val points = listOf(Waypoint(time, -24.99, 31.59))
+        demo.load(dev.mokveld.safari.demo.DemoScenario.EMPTY_DRIVE, animals, points, time)
+        demo.addSighting(Sighting(time, points.first().location, animals.first { PublicSpecies.contains(it.isoId) }))
+        assertTrue(safari.safariDataSource.communitySync.pendingWork().first().isEmpty())
+        assertTrue(safari.safariDataSource.getAllSightings().first().isEmpty())
+    }
+
+}

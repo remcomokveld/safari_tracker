@@ -2,7 +2,7 @@
 
 - Date: 2026-12-15
 - Status: Accepted
-- Implementation: Policy agreed; no server publishing is implemented.
+- Implementation: The seven-species catalog is enforced on the client and development server for metadata publishing (ADR 0009).
 
 ## Context
 
