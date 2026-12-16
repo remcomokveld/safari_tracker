@@ -31,3 +31,7 @@ This refines [ADR 0007](0007-isolated-on-device-demo-mode.md): temporary demo ed
 ## Open questions
 
 Future photo-transfer queues, background synchronization, and server acknowledgements must meet the same durability and retry requirements. Their protocols remain planned work.
+
+## Verification notes — 2026-12-16
+
+The adaptive map/logging milestone retains the existing persistence implementation. Native demo checks recovered a selected Lion, an edited 20:53 absolute observation time, and the expanded 20:18–21:18 range after a force-stop and fresh launch. Saving that recovered draft and launching again produced four demo sightings and one applied operation. The feature unit suite also passed its storage reopening, interrupted-save, and retry checks. See `work/map-logging-ux.md` for coverage and integration notes.

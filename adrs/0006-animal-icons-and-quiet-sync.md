@@ -25,3 +25,9 @@ Icons need accessible animal names and must remain distinguishable without colou
 ## Open questions
 
 The complete icon set, marker clustering, catalogue search for less common animals, and final sync-activity presentation remain undecided.
+
+## Implementation notes — 2026-12-16
+
+Short home windows combine the park title and compact demo controls into one row. The map consumes safe drawing insets, leaves a separate attribution strip below floating drive actions, and places Fit drive beside a horizontally scrollable filter list. Drive fitting reserves more vertical room for overlays on short maps. The existing full-park minimum zoom and center constraints remain unchanged.
+
+Native verification exposed a marker crash: Mapbox's Compose annotation host was measured before a view-tree lifecycle owner existed. Sighting annotations now supply lifecycle and saved-state owners before attachment, inherit the parent composition, report their measured size, and explicitly dispose their compositions when removed. Labels sit below their coordinates with clearance for the latest-location dot. This is a presentation compatibility fix, with no storage or synchronization interface change.

@@ -25,3 +25,7 @@ Current implementation defaults are a 50-metre radius from the stop's first samp
 ## Open questions
 
 Tune thresholds using actual park tracks. Historical trips, manual fallback location entry, time ranges for encounters, and GPS accuracy weighting remain undecided.
+
+## Implementation notes — 2026-12-16
+
+The capture form uses separate list items for the route map, timeline/range controls, and location/stop controls. Short windows use a 128 dp route preview and tighter spacing, with Save remaining outside the scrolling content. The route preview refits when its measured size or density changes. Animal, absolute time, and lookback range continue to use the existing durable draft contract; resizing does not select a different draft or reset input.

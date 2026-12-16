@@ -1,0 +1,57 @@
+# Adaptive map and logging milestone
+
+Ready for overseeing-chat review on `codex/adaptive-map-logging`, based on `5bcd5f8`. No push, deployment, merge, or main integration was performed.
+
+## Commits
+
+- `abc5dff` — adapt home chrome and sighting form to short windows.
+- `381a44d` — keep overlays clear and fix native marker lifecycle attachment.
+- The following documentation checkpoint records validation and existing ADR implementation notes.
+
+## Behavior
+
+Home uses one header row when available height is below 480 dp. In narrow windows the demo label becomes “Demo”; scenario/exit controls retain their touch targets. Safe drawing insets apply to the whole home surface. Attribution has a dedicated clear strip beneath the floating Log and quieter Finish actions. Filters scroll horizontally, with Fit drive alongside them. There is no scale bar or permanent home bottom panel.
+
+Capture keeps one continuous scrolling form with separate route-map, timeline/range, and location/stop items. Short windows use a 128 dp route preview and tighter spacing. Animal selection, Show earlier, and the recent-range shortcut remain reachable by scrolling; Save stays visible. Draft identity and durable input handling are unchanged. Route fitting now reacts to measured size and density changes, rather than only route endpoint changes.
+
+Opening the recorded-drive demo reproduced a pre-existing Mapbox/Compose view-annotation crash: `Composed into the View which doesn't propagate ViewTreeLifecycleOwner`. The presentation adapter now supplies owners before attachment, uses nonzero initial bounds until Compose reports actual size, inherits composition locals, and removes/disposes annotations explicitly. Marker placement keeps the latest-location dot clear on short maps. Collision hiding remains the existing behavior; this milestone does not introduce clustering.
+
+## Native rendering check
+
+Ran the actual debug APK on the existing `Medium_Phone` emulator, API 37.1, density 420:
+
+| Surface | Size | Result |
+| --- | --- | --- |
+| Home and capture | 1080 × 2400 px, approximately 411 × 914 dp | Full drive, latest dot, icons, form selection, timeline, saving inspected |
+| Home and capture | 2400 × 1080 px, approximately 914 × 411 dp | Compact header, clear attribution/actions, scrollable route/timeline inspected |
+| Home and capture | 840 × 1050 px, 320 × 400 dp | Header, filters/Fit drive, floating actions, animal picker, Show earlier and Save inspected |
+
+The compact case used a temporary display-size override, not Android multiwindow. Display size, density, accelerometer rotation and user rotation were verified restored to their original values: physical 1080 × 2400, density 420, accelerometer rotation 0, user rotation 0. No app data was cleared. Real drives were not edited; all recording checks used isolated demo state. The emulator ends on the original Before a drive demo scenario.
+
+Native captures are local review artifacts in `/private/tmp/safari-map-ux/`:
+
+- `final-home-portrait.png`, `final-home-landscape.png`, `final-home-compact.png`
+- `form-portrait.png`, `form-landscape-top.png`, `form-landscape-timeline.png`
+- `final-form-compact-top.png`, `final-form-compact-timeline.png`
+- `draft-edited-before.png`, `draft-edited-after.png`
+- `final-overview-portrait.png`, `final-overview-landscape.png`
+
+These PNGs are not checked into Git. They are available in the current shared machine's temporary directory for review. The form captures precede the final home-marker placement change; the capture form source did not change afterward.
+
+## Camera check
+
+The existing full-park minimum zoom, no-panning behavior at minimum, and bounding-box center clamp after zooming in were inspected and retained. Portrait/landscape resizing recalculated the overview minimum; temporary diagnostics reported approximately 6.725 and 4.891 respectively. A swipe at the portrait overview minimum produced a pixel-identical central map region (1080 × 1460 px). Native double-tap zoom and subsequent panning worked. Fit drive restored the full track. The recording preview's missing size dependency was fixed; drive fitting also reserves more room for short-window actions. No new camera constraint model was introduced.
+
+## Recovery check
+
+Selected Lion, expanded the recent range to 20:18–21:18, and moved observation time to 20:53. A force-stop and fresh launch restored all three values, including the same route coordinates. Saving that recovered draft and restarting again returned to home. Read-only inspection of the isolated demo snapshot confirmed four sightings (three seeded plus the new observation) and exactly one applied operation. The existing real-storage tests cover reopening SQLite, interrupted/retried writes and deduplication.
+
+## Automated checks and previews
+
+`./gradlew :features:safari:testDebugUnitTest :app:assembleDebug` passed: 40 feature tests, zero failures/errors. `git diff --check` passed. Existing compiler warnings remain, including Mapbox composable-target/delicate-API warnings; no dependency or build configuration was changed.
+
+The installed Compose preview CLI rendered and the agent inspected `SightingMarkersPreview`, `DemoModeBannerPreview`, and `ShortWindowDemoBannerPreview`. Final marker and short-banner PNGs are under `features/safari/build/compose-previews/renders/`. Native screens above provide the full-screen evidence; component previews do not verify Mapbox runtime lifecycle behavior.
+
+## Integration notes
+
+Changes are confined to six Compose/map Kotlin files and documentation. No database, sync, repository, server, sharing UI, or persistence-contract changes are required. Existing ADRs 0005, 0006, and 0008 contain implementation/verification updates; no new ADR number or cross-workstream architectural decision is needed. Integrate the source commits in order and rerun the combined workstream checks. Recheck the annotation adapter when upgrading Mapbox or Compose, as it handles the reproduced library lifecycle incompatibility.
