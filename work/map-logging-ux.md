@@ -1,12 +1,14 @@
 # Adaptive map and logging milestone
 
-Ready for overseeing-chat review on `codex/adaptive-map-logging`, based on `5bcd5f8`. No push, deployment, merge, or main integration was performed.
+Integrated locally into `main` on 2026-12-17 at the user’s request, by fast-forward from `5bcd5f8` through feature head `80d1a41`. No push or deployment was performed. The community-sync branch was not included.
 
 ## Commits
 
 - `abc5dff` — adapt home chrome and sighting form to short windows.
 - `381a44d` — keep overlays clear and fix native marker lifecycle attachment.
-- The following documentation checkpoint records validation and existing ADR implementation notes.
+- `5a6c149` — record validation and existing ADR implementation notes.
+- `2975414` — record AAOS as a target and Android Auto as a possible follow-up.
+- `80d1a41` — dim map surroundings outside Kruger.
 
 ## Behavior
 
@@ -67,3 +69,7 @@ Official references checked on 2026-12-16: [Android for Cars overview](https://d
 Added the user's requested visual focus treatment: a world polygon with Kruger cut out, rendered as a 40% black fill below route/location layers. The existing boundary asset has one counterclockwise outer ring; the mask reverses it for the hole. The faint interior park fill was removed. No camera, gesture, persistence, or automotive integration behavior changed.
 
 `:app:assembleDebug` and `git diff --check` passed. Inspected actual native Mapbox rendering at portrait, landscape, and 320 × 400 dp compact sizes. Captures are `/private/tmp/safari-map-ux/scrim-portrait.png`, `scrim-landscape.png`, and `scrim-compact.png`. Display size and rotation were restored automatically; no app data was cleared. This is a visual-only follow-up, so no additional unit tests were introduced.
+
+## Main integration — 2026-12-17
+
+Reviewed the feature diff and confirmed the main checkout was clean and a direct ancestor. Fast-forwarded main through `80d1a41` without conflicts. Ran `./gradlew :features:safari:testDebugUnitTest :app:assembleDebug` in the main checkout: successful build, 40 tests, zero failures/errors. Updated WORKSTREAMS to mark the milestone integrated. The previous native rendering/recovery evidence remains applicable because integration did not change source code. No remote update or community-sync integration was performed.

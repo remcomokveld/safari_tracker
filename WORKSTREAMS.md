@@ -7,9 +7,12 @@ This repository's ADRs are the shared source of product and architecture decisio
 | Workstream | First milestone | Ownership |
 | --- | --- | --- |
 | Community sightings | A local development server and durable metadata synchronization, with fixed species visibility, idempotent publishing, and incremental downloads | Server, API contract, synchronization, local data and migrations |
-| Map and logging UX | Make home and sighting capture comfortable in landscape and compact windows, preserving map framing and durable input | Compose presentation, map interaction, UI resources and previews |
 
 Photos, resumable transfers, confirmations, and personal statistics follow these milestones. They remain recorded in the ADRs; the first community milestone handles sighting metadata only.
+
+## Integrated milestones
+
+- 2026-12-17: Map and logging UX integrated locally into `main` by fast-forward through `80d1a41`. Includes adaptive home/capture layouts, marker lifecycle handling, outside-Kruger scrim, and AAOS/Android Auto planning notes. The debug build and 40 feature tests passed on main. Automotive runtime support remains future work; community synchronization remains a separate active workstream. See `work/map-logging-ux.md`.
 
 ## Automotive targets
 
