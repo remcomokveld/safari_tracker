@@ -7,6 +7,7 @@ android {
 }
 
 dependencies {
+    implementation(androidx.work.workRuntime)
     implementation(libs.logcat)
     implementation(androidx.activity.activityCompose)
     implementation(androidx.startup.startupRuntime)

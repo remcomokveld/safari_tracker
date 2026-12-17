@@ -20,7 +20,7 @@ class CommunitySync(private val database: SafariDatabase) {
     fun pendingWork() = queries.pending().asFlow().mapToList(Dispatchers.IO)
     suspend fun refreshState() = queries.refreshState().awaitAsOne()
 
-    /** One bounded pass; JobScheduler retries pending work after failure or process death. */
+    /** One bounded pass; WorkManager retries pending work after failure or process death. */
     suspend fun sync(transport: CommunityTransport) = lock.withLock {
         var failure: Exception? = null
         for (row in queries.pending().awaitAsList()) {

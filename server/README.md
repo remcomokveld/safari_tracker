@@ -8,7 +8,7 @@ python3 server/community.py --database /tmp/safari-community.sqlite --port 8787
 
 Keep this SQLite file between runs. The server listens on `127.0.0.1:8787` only. This server has no accounts or authentication and must stay local. Use test sightings, not sensitive real records.
 
-Build and run the Android debug app on an emulator. Debug resources configure `http://10.0.2.2:8787`; new eligible real-mode sightings queue locally and upload when Android schedules network work. Demo sightings never upload. To test on USB hardware, use `adb reverse tcp:8787 tcp:8787` and a local debug resource override to `http://127.0.0.1:8787`. Release has an empty endpoint. Never clear application data for testing. Do not change/reset server databases underneath an existing cache; v1 assumes a stable server history.
+Build and run the Android debug app on an emulator. Debug resources configure `http://10.0.2.2:8787`; new eligible real-mode sightings queue locally and upload when WorkManager schedules network work. Demo sightings never upload. To test on USB hardware, use `adb reverse tcp:8787 tcp:8787` and a local debug resource override to `http://127.0.0.1:8787`. Release has an empty endpoint. Never clear application data for testing. Do not change/reset server databases underneath an existing cache; v1 assumes a stable server history.
 
 ```sh
 python3 -m unittest discover -s server -v
@@ -25,4 +25,4 @@ Public catalog: lion `077`, leopard `070`, elephant `007`, buffalo `004`, cheeta
 
 Offline presentation interface: `SafariGraph.safariDataSource.communitySync.cachedFeed()` returns a SQLDelight-backed Flow of cached rows, ordered by observation time. `refreshState()` exposes `cursor` and nullable `refreshedAtMillis`. Presentation integration and merging authors' own sightings are future work; no Compose changes are included here. ADR 0009 records deployment and protocol limitations.
 
-Validation checkpoint (2026-12-16): 46 feature JVM tests passed, including all six community tests with the local HTTP test enabled; three Python server tests passed. Debug and release APK assembly passed. The packaged release resources contain an empty community endpoint. Storage tests reopen files after uncertain acknowledgements and after forced outgoing/cache insert failures, verifying transaction rollback and retry recovery. Android job timing, reboot and actual process-kill behavior have not been exercised on a device.
+Validation checkpoint (2026-12-16): 46 feature JVM tests passed, including all six community tests with the local HTTP test enabled; three Python server tests passed. Debug and release APK assembly passed. The packaged release resources contain an empty community endpoint. Storage tests reopen files after uncertain acknowledgements and after forced outgoing/cache insert failures, verifying transaction rollback and retry recovery. Android WorkManager timing, reboot and actual process-kill behavior have not been exercised on a device.

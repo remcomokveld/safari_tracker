@@ -14,6 +14,7 @@ contractDependencies {
 }
 
 dependencies {
+    implementation(androidx.work.workRuntime)
     implementation(androidx.activity.activityCompose)
     implementation(androidx.lifecycle.lifecycleProcess)
     implementation(androidx.lifecycle.lifecycleService)
