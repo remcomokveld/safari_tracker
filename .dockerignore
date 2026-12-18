@@ -1,0 +1,21 @@
+# Allow only the standalone JVM build and its sources into the build context.
+**
+!gradlew
+!gradle/
+!gradle/wrapper/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+!gradle/libs.versions.toml
+!server-build/
+!server-build/**
+!community/
+!community/**
+!server/
+!server/**
+**/build
+**/.gradle
+**/.kotlin
+**/.git
+**/.env*
+**/local.properties
+**/*.sqlite*

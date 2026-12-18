@@ -72,3 +72,60 @@ Catalogue validation checkpoint: 50 feature tests and nine server tests pass wit
 | `CATALOGUE_PATH` | Unset | Optional validated catalogue JSON; otherwise use the bundled baseline |
 
 The existing positional arguments `[database-path] [port] [catalogue-json-path]` override corresponding environment values. Invalid settings fail before the listener starts. `GET /health` returns `ok` after startup; it is a liveness check, not a continuous database-write check.
+
+
+## Docker image
+
+Build from the repository root (Docker BuildKit is required):
+
+```sh
+docker build -f server/Dockerfile -t safari-community:dev .
+```
+
+The multi-stage build runs server tests and creates the Gradle application distribution using JDK 17. The runtime contains only the application distribution and a Java 17 JRE, running as UID/GID `10001:10001`. Android sources, SDK configuration, Mapbox credentials, local databases and Gradle caches are excluded from the build context.
+
+Run with a named volume and a port published only to this computer:
+
+```sh
+docker run --rm --name safari-community --memory=512m \
+  -p 127.0.0.1:8787:8080 \
+  --mount type=volume,src=safari-community-data,dst=/data \
+  safari-community:dev
+```
+
+In another terminal:
+
+```sh
+curl --fail http://127.0.0.1:8787/health
+```
+
+The image sets `BIND_HOST=0.0.0.0`, `PORT=8080` and `DATABASE_PATH=/data/community.sqlite`. `-e PORT=9090` overrides the port; adjust the container-side port mapping accordingly. `JAVA_OPTS` controls the launcher JVM; the image defaults to a 60% heap ceiling with exit on out-of-memory. The example supplies a 512 MiB container limit.
+
+Keep the named volume when removing or replacing a container. Do not use a container's writable layer for durable SQLite data. Use one server instance per database volume. Bind-mounted data directories must be writable by UID 10001; a new named volume uses the image's prepared `/data` ownership. Backups and restore procedures remain necessary before a production rollout.
+
+For a custom catalogue, additionally mount a readable JSON file read-only and set its path:
+
+```sh
+docker run --rm --name safari-community --memory=512m \
+  -p 127.0.0.1:8787:8080 \
+  --mount type=volume,src=safari-community-data,dst=/data \
+  --mount type=bind,src=/absolute/path/park-catalogue.json,dst=/config/catalogue.json,readonly \
+  -e CATALOGUE_PATH=/config/catalogue.json \
+  safari-community:dev
+```
+
+The file must be readable by the non-root runtime. Catalogue validation still runs before startup. Restart the container to load a changed catalogue file.
+
+Run the repeatable image smoke test after building:
+
+```sh
+bash server/scripts/docker-smoke.sh safari-community:dev
+```
+
+It uses its own temporary volume and container, checks non-root execution, HTTP health, duplicate retries, persistence across container replacement, a different `PORT`, a read-only catalogue override and unchanged-revision responses. Its isolated test resources are removed automatically; application data is untouched.
+
+The Dockerfile supports selecting a target architecture through Docker Buildx. For an amd64 hosting target built on an ARM development machine, use `docker buildx build --platform linux/amd64 --load -f server/Dockerfile -t safari-community:dev .` and rerun the smoke test against that image. Native architecture is used by the normal build command.
+
+This image prepares the service for hosting; it does not add authentication, TLS termination or production availability. The examples remain local-only. MapLibre tile hosting is deferred to the separate map workstream.
+
+Docker validation checkpoint: the image was built and tested on `linux/arm64`. All 13 server tests passed with real HTTP tests enabled in the standalone JVM and main builds, and the Android debug build passed. The actual image smoke test passed non-root execution, persistent-volume recovery after container replacement, duplicate retries, an overridden port and a read-only catalogue mount. Temporary test containers and volumes were removed. The local image is tagged `safari-community:dev`; no image was pushed and no external deployment was performed.

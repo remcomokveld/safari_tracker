@@ -10,7 +10,7 @@ ADRs 0001, 0002, 0004 and 0008 require local-first saving, species-based visibil
 
 ## Decision
 
-Use Kotlin/JVM and Ktor for the development server and HTTP client, with SQLite for server persistence and SQLDelight for Android storage. The pure JVM `community` module shares protocol models, the public-species catalog and Ktor client between server and Android; the `server` application module uses Ktor Netty and JDBC SQLite. The development server binds only to loopback. It is not a production backend.
+Use Kotlin/JVM and Ktor for the development server and HTTP client, with SQLite for server persistence and SQLDelight for Android storage. The pure JVM `community` module shares protocol models, the public-species catalog and Ktor client between server and Android; the `server` application module uses Ktor Netty and JDBC SQLite. The development server defaults to loopback for local runs; the container explicitly binds to its configured network interface. It is not a production backend.
 
 The initial community schema adds a transactional outgoing metadata snapshot, a community cache and a download cursor/last successful refresh record. New real sightings and their outgoing snapshot commit in one transaction. Only the seven explicit public catalog IDs are eligible on both client and server. Neither names nor a visibility flag can override the catalog. Rhino and all other personal species never enter outgoing work. Demo snapshots use their separate existing store and never enter this path. Existing sightings remain intact and are not backfilled into public records by the initial community schema.
 
@@ -43,3 +43,11 @@ Use AndroidX Startup and WorkManager for initialization and persistent schedulin
 ## Reference catalogue
 
 [ADR 0010](0010-versioned-park-catalogue.md) adds versioned park/species reference data and an independent refresh within the same quiet worker. It retains the explicit publishing-policy limit and does not change metadata retry or feed-cursor semantics.
+
+## Container packaging
+
+A standalone JVM Gradle entry point under `server-build` reuses the server/community modules and the shared version catalogue without configuring Android, SDK paths or Mapbox credentials. The multi-stage Docker image builds and tests on JDK 17, then runs the application distribution on a non-root Java 17 JRE. Runtime settings are supplied by `BIND_HOST`, `PORT`, `DATABASE_PATH` and optional `CATALOGUE_PATH`; existing positional development arguments remain supported.
+
+The container stores SQLite under `/data`, which must be mounted persistently. It remains a single-instance SQLite deployment. `/health` is a liveness endpoint after startup, not a continuous database-write probe. Local examples publish ports to loopback. Packaging does not establish production authentication, TLS, database availability, backups or tile delivery. Tile hosting waits for the MapLibre workstream.
+
+The Docker image was built and smoke-tested on Linux/ARM64. Verification covers non-root execution, SQLite volume persistence across container replacement, duplicate retry acknowledgements, environment port overrides, catalogue read-only mounts and liveness responses. All 13 server tests and the main Android debug build pass. No registry push or external deployment is included.
