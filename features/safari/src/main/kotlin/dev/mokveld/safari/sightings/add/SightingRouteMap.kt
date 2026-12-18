@@ -1,115 +1,68 @@
 package dev.mokveld.safari.sightings.add
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import com.mapbox.maps.CameraOptions
-import com.mapbox.maps.EdgeInsets
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import com.mapbox.geojson.Feature
-import com.mapbox.geojson.FeatureCollection
-import com.mapbox.geojson.LineString
-import com.mapbox.geojson.Point
-import com.mapbox.maps.Style
-import com.mapbox.maps.extension.compose.MapboxMap
-import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
-import com.mapbox.maps.extension.compose.style.ColorValue
-import com.mapbox.maps.extension.compose.style.DoubleValue
-import com.mapbox.maps.extension.compose.style.MapStyle
-import com.mapbox.maps.extension.compose.style.layers.generated.CircleLayer
-import com.mapbox.maps.extension.compose.style.layers.generated.CircleLayerState
-import com.mapbox.maps.extension.compose.style.layers.generated.LineLayer
-import com.mapbox.maps.extension.compose.style.layers.generated.LineLayerState
-import com.mapbox.maps.extension.compose.style.sources.GeoJSONData
-import com.mapbox.maps.extension.compose.style.sources.generated.rememberGeoJsonSourceState
+import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.Waypoint
-import kotlin.math.log2
-import kotlin.math.max
+import dev.mokveld.safari.map.*
+import org.maplibre.compose.camera.CameraConstraints
+import org.maplibre.compose.camera.PitchLimit
+import org.maplibre.compose.expression.dsl.const
+import org.maplibre.compose.interaction.GestureOptions
+import org.maplibre.compose.layer.CircleLayer
+import org.maplibre.compose.layer.LineLayer
+import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.rememberMapState
+import org.maplibre.compose.source.GeoJsonData
+import org.maplibre.compose.source.rememberGeoJsonSource
+import org.maplibre.compose.style.BaseStyle
 
 @Composable
 internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stops: List<RouteStop> = timeline.stops, height: Dp = 200.dp) {
-    val routeJson = remember(timeline) {
-        FeatureCollection.fromFeatures(timeline.segments.filter { it.size >= 2 }.map { segment ->
-            Feature.fromGeometry(LineString.fromLngLats(segment.map { it.location.asPoint() }))
-        }).toJson()
-    }
-    val stopJson = remember(stops) {
-        FeatureCollection.fromFeatures(stops.map { Feature.fromGeometry(it.start.location.asPoint()) }).toJson()
-    }
-    val selectedJson = remember(selected) {
-        FeatureCollection.fromFeatures(listOfNotNull(selected?.let { Feature.fromGeometry(it.location.asPoint()) })).toJson()
-    }
-    val routeSource = rememberGeoJsonSourceState { data = GeoJSONData(routeJson) }
-    val stopSource = rememberGeoJsonSourceState { data = GeoJSONData(stopJson) }
-    val selectedSource = rememberGeoJsonSourceState { data = GeoJSONData(selectedJson) }
-    LaunchedEffect(routeJson, stopJson, selectedJson) {
-        routeSource.data = GeoJSONData(routeJson)
-        stopSource.data = GeoJSONData(stopJson)
-        selectedSource.data = GeoJSONData(selectedJson)
-    }
-    val viewport = rememberMapViewportState {
-        val points = timeline.waypoints.map { it.location }
-        val west = points.minOf { it.long }
-        val east = points.maxOf { it.long }
-        val south = points.minOf { it.lat }
-        val north = points.maxOf { it.lat }
-        setCameraOptions {
-            center(Point.fromLngLat((west + east) / 2, (south + north) / 2))
-            zoom((log2(360 / max(east - west, (north - south) * 2).coerceAtLeast(0.001)) - 2).coerceIn(3.0, 16.0))
-        }
-    }
-    var mapSize by remember { mutableStateOf(IntSize.Zero) }
-    val density = LocalDensity.current.density
-    LaunchedEffect(timeline.waypoints, mapSize, density) {
-        if (timeline.waypoints.isNotEmpty() && mapSize.width > 0 && mapSize.height > 0) {
-            viewport.setCameraOptions(viewport.cameraForCoordinates(
-                coordinates = timeline.waypoints.map { it.location.asPoint() },
-                camera = CameraOptions.Builder().bearing(0.0).pitch(0.0).build(),
-                coordinatesPadding = EdgeInsets(20.0 * density, 20.0 * density, 20.0 * density, 20.0 * density),
-                maxZoom = 16.0,
-            ))
-        }
-    }
+    val context = LocalContext.current.applicationContext
+    val maps = remember(context) { PrototypeOfflineMaps.get(context) }
+    val routeJson = remember(timeline) { geometryCollection(timeline.segments.filter { it.size >= 2 }.map { segment -> lineGeometry(segment.map { it.location }) }) }
+    val stopJson = remember(stops) { geometryCollection(stops.map { pointGeometry(it.start.location) }) }
+    val selectedJson = remember(selected) { geometryCollection(listOfNotNull(selected?.let { pointGeometry(it.location) })) }
     val color = MaterialTheme.colorScheme.primary
     val background = MaterialTheme.colorScheme.surface
-    val routeState = remember(color) { LineLayerState().apply { lineColor = ColorValue(color); lineWidth = DoubleValue(3.0) } }
-    val stopState = remember(color, background) { CircleLayerState().apply {
-        circleRadius = DoubleValue(6.0)
-        circleColor = ColorValue(background)
-        circleStrokeColor = ColorValue(color)
-        circleStrokeWidth = DoubleValue(2.0)
-    } }
-    val selectedState = remember(color, background) { CircleLayerState().apply {
-        circleRadius = DoubleValue(9.0)
-        circleColor = ColorValue(color)
-        circleStrokeColor = ColorValue(background)
-        circleStrokeWidth = DoubleValue(3.0)
-    } }
+    val map = rememberMapState(runtime = maps.runtime, baseStyle = BaseStyle.Uri(maps.styleUrl)) {
+        val route = rememberGeoJsonSource(GeoJsonData.JsonString(routeJson))
+        val stop = rememberGeoJsonSource(GeoJsonData.JsonString(stopJson))
+        val selection = rememberGeoJsonSource(GeoJsonData.JsonString(selectedJson))
+        LineLayer(id = "sighting-route", source = route) { this.color = const(color); width = const(3.dp) }
+        CircleLayer(id = "sighting-stops", source = stop) {
+            radius = const(6.dp); this.color = const(background); strokeColor = const(color); strokeWidth = const(2.dp)
+        }
+        CircleLayer(id = "sighting-selected", source = selection) {
+            radius = const(9.dp); this.color = const(color); strokeColor = const(background); strokeWidth = const(3.dp)
+        }
+    }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current.density
+    LaunchedEffect(timeline.waypoints, size, density) {
+        if (size.width <= 0 || size.height <= 0) return@LaunchedEffect
+        val region = if (timeline.waypoints.isEmpty()) PrototypePark else routeMapRegion(timeline.waypoints.map { it.location })
+        withFrameNanos { }
+        map.moveCamera(fitMapRegion(region, size.width / density.toDouble(), size.height / density.toDouble(), 20.0, 20.0).toCameraUpdate())
+    }
     val label = stringResource(R.string.sighting_route_map)
-    MapboxMap(
-        modifier = Modifier.fillMaxWidth().height(height).onSizeChanged { mapSize = it }.clip(MaterialTheme.shapes.medium).semantics { contentDescription = label },
-        mapViewportState = viewport,
-        scaleBar = {},
-        style = { MapStyle(style = Style.OUTDOORS) },
-    ) {
-        LineLayer(sourceState = routeSource, layerId = "sighting-route", lineLayerState = routeState)
-        CircleLayer(sourceState = stopSource, layerId = "sighting-stops", circleLayerState = stopState)
-        CircleLayer(sourceState = selectedSource, layerId = "sighting-selected", circleLayerState = selectedState)
+    Column(Modifier.fillMaxWidth().height(height).clip(MaterialTheme.shapes.medium).semantics { contentDescription = label }) {
+        MaplibreMap(Modifier.fillMaxWidth().weight(1f).onSizeChanged { size = it }, state = map,
+            cameraConstraints = CameraConstraints { maxZoom = 16.0; maxPitch = PitchLimit.Fixed(0.0) },
+            gestureOptions = GestureOptions { rotate { enabled = false }; pitch { enabled = false } }, overlay = {})
+        MapAttribution(satellite = false)
     }
 }

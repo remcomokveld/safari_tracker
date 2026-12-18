@@ -36,7 +36,6 @@ internal fun MapPreviewScreen(close: () -> Unit) {
     var loaded by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
-    var maplibre by rememberSaveable { mutableStateOf(true) }
     var satellite by rememberSaveable { mutableStateOf(false) }
     var satelliteFailed by remember { mutableStateOf(false) }
     var satelliteRetry by remember { mutableIntStateOf(0) }
@@ -77,8 +76,8 @@ internal fun MapPreviewScreen(close: () -> Unit) {
             Text("Map preview", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             TextButton(onClick = close) { Text("Close") }
         }
-        MapPreviewToolbar(maplibre, drive, { maplibre = it; satellite = false }, { drive = it }, satellite) {
-            satellite = true; maplibre = true; satelliteFailed = false
+        MapPreviewToolbar(drive, { drive = it }, satellite, { satellite = false }) {
+            satellite = true; satelliteFailed = false
             MapConnectivity.mode = ConnectivityMode.Automatic
         }
 
@@ -93,10 +92,9 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                 satellite -> key(satelliteRetry) {
                     ParkMapCanvas(state, imagery.runtime, imagery.styleUrl, fitRequest, { selected = it }, { satelliteFailed = true })
                 }
-                maplibre -> ParkMapCanvas(state, offline.runtime, offline.styleUrl, fitRequest, { selected = it })
-                else -> context(sample) { SafariMap(Modifier.fillMaxSize(), state) }
+                else -> ParkMapCanvas(state, offline.runtime, offline.styleUrl, fitRequest, { selected = it })
             }
-            if (loaded && maplibre && (!satellite || imagery.configured)) {
+            if (loaded && (!satellite || imagery.configured)) {
                 FilledTonalButton(onClick = { fitRequest++ }, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
                     Text(if (drive) "Fit drive" else "Fit park")
                 }
@@ -114,13 +112,13 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                     withLink(LinkAnnotation.Url("https://www.maptiler.com/copyright/")) { append("© MapTiler") }
                     append(" · ")
                     withLink(LinkAnnotation.Url("https://www.openstreetmap.org/copyright")) { append("© OpenStreetMap contributors") }
-                } else if (maplibre) buildAnnotatedString {
+                } else buildAnnotatedString {
                     withLink(LinkAnnotation.Url("https://www.openstreetmap.org/copyright")) { append("© OpenStreetMap contributors") }
                     append(" · ")
                     withLink(LinkAnnotation.Url("https://openmaptiles.org/")) { append("© OpenMapTiles") }
                     append(" · ")
                     withLink(LinkAnnotation.Url("https://openfreemap.org/")) { append("OpenFreeMap") }
-                } else androidx.compose.ui.text.AnnotatedString("Read-only sample drive"),
+                },
                 style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f),
             )
             if (satellite) TextButton(onClick = { satelliteDownloads = true }) { Text("Offline maps") }
@@ -136,11 +134,10 @@ internal fun MapPreviewScreen(close: () -> Unit) {
 }
 
 @Composable
-internal fun MapPreviewToolbar(maplibre: Boolean, drive: Boolean, engine: (Boolean) -> Unit, view: (Boolean) -> Unit, satellite: Boolean = false, selectSatellite: () -> Unit = {}) {
+internal fun MapPreviewToolbar(drive: Boolean, view: (Boolean) -> Unit, satellite: Boolean, selectVector: () -> Unit, selectSatellite: () -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { FilterChip(selected = maplibre && !satellite, onClick = { engine(true) }, label = { Text("MapLibre") }) }
+        item { FilterChip(selected = !satellite, onClick = selectVector, label = { Text("Map") }) }
         item { FilterChip(selected = satellite, onClick = selectSatellite, label = { Text("Satellite") }) }
-        item { FilterChip(selected = !maplibre, onClick = { engine(false) }, label = { Text("Mapbox") }) }
         item { FilterChip(selected = !drive, onClick = { view(false) }, label = { Text("Whole park") }) }
         item { FilterChip(selected = drive, onClick = { view(true) }, label = { Text("Sample drive") }) }
     }
@@ -150,6 +147,6 @@ internal fun MapPreviewToolbar(maplibre: Boolean, drive: Boolean, engine: (Boole
 @Composable
 private fun MapPreviewToolbarPreview() {
     dev.mokveld.safari.overview.SafariTheme {
-        Surface { MapPreviewToolbar(true, true, {}, {}, satellite = true) }
+        Surface { MapPreviewToolbar(true, {}, true, {}, {}) }
     }
 }

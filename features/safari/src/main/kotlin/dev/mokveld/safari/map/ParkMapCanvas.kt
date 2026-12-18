@@ -91,15 +91,27 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
     val viewport = map.viewport
     val visibleSightings = if (viewport == null) emptyList() else {
         val occupied = mutableListOf<Rect>()
-        state.sightings.sortedByDescending { it.time }.filter { sighting ->
-            val point = viewport.screenLocationFromPosition(Position(longitude = sighting.location.long, latitude = sighting.location.lat)) ?: return@filter false
+        val latestPosition = track.coordinates.lastOrNull()?.let {
+            viewport.screenLocationFromPosition(Position(longitude = it.long, latitude = it.lat))
+        }
+        val locationRect = latestPosition?.let { Rect(it.x.value - 24, it.y.value - 24, it.x.value + 24, it.y.value + 24) }
+        state.sightings.sortedByDescending { it.time }.mapNotNull { sighting ->
+            val point = viewport.screenLocationFromPosition(Position(longitude = sighting.location.long, latitude = sighting.location.lat)) ?: return@mapNotNull null
             val measured = markerSizes[sighting]
             val width = measured?.width?.div(density) ?: 48f
             val height = measured?.height?.div(density) ?: 58f
-            val rect = Rect(point.x.value - width / 2 - 4, point.y.value + 16,
-                point.x.value + width / 2 + 4, point.y.value + 24 + height)
+            var offset = 20f
+            fun bounds() = Rect(point.x.value - width / 2 - 4, point.y.value + offset - 4,
+                point.x.value + width / 2 + 4, point.y.value + offset + height + 4)
+            if (locationRect != null && bounds().overlaps(locationRect)) {
+                offset = maxOf(offset, locationRect.bottom + 8 - point.y.value)
+            }
+            val rect = bounds()
             val fits = rect.left >= 0 && rect.top >= topOverlay && rect.right <= size.width / density && rect.bottom <= size.height / density - bottomOverlay
-            (fits && occupied.none { it.overlaps(rect) }).also { if (it) occupied += rect }
+            if (fits && occupied.none { it.overlaps(rect) }) {
+                occupied += rect
+                sighting to offset
+            } else null
         }
     }
     MaplibreMap(
@@ -107,12 +119,14 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
         cameraConstraints = CameraConstraints { minZoom = minimum; maxZoom = 16.0; maxPitch = PitchLimit.Fixed(0.0) },
         gestureOptions = GestureOptions { pan { enabled = !atMinimum }; rotate { enabled = false }; pitch { enabled = false } },
         overlay = {
-            visibleSightings.forEach { sighting ->
+            visibleSightings.forEach { (sighting, offset) ->
                 key(sighting) {
-                    Box(Modifier.placedAt(Position(longitude = sighting.location.long, latitude = sighting.location.lat), Alignment.TopCenter).padding(top = 20.dp).onSizeChanged {
-                        if (markerSizes[sighting] != it) markerSizes = markerSizes + (sighting to it)
-                    }) {
-                        SightingMarker(sighting, now) { select(sighting) }
+                    Box(Modifier.placedAt(Position(longitude = sighting.location.long, latitude = sighting.location.lat), Alignment.TopCenter).padding(top = offset.dp)) {
+                        Box(Modifier.onSizeChanged {
+                            if (markerSizes[sighting] != it) markerSizes = markerSizes + (sighting to it)
+                        }) {
+                            SightingMarker(sighting, now) { select(sighting) }
+                        }
                     }
                 }
             }

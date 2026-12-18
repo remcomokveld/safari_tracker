@@ -97,7 +97,7 @@ fun DemoHost(
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.demo_explanation))
                         OutlinedButton(onClick = { choosing = false; mapPreview = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Compare MapLibre and Mapbox")
+                            Text("Map and offline preview")
                         }
                         when {
                             loadFailed -> {

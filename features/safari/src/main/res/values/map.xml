@@ -20,4 +20,5 @@
     <string name="drive_wishlist">Wishlist</string>
     <string name="drive_location_reason">Use your location to record your route.</string>
     <string name="drive_enable_location">Enable location</string>
+    <string name="map_unavailable">Map unavailable. Check connection or saved maps.</string>
 </resources>

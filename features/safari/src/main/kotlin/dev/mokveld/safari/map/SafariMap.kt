@@ -12,7 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,8 +51,8 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
         MapFilters(rangeName, { rangeName = it }, state.currentDriveWaypoints.isNotEmpty(), { fitRequest++ })
         if (failed) Surface(Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 16.dp, end = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Map unavailable. Check connection or saved maps.", Modifier.weight(1f).padding(8.dp), style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { failed = false; retry++ }) { Text("Retry") }
+                Text(stringResource(R.string.map_unavailable), Modifier.weight(1f).padding(8.dp), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { failed = false; retry++ }) { Text(stringResource(R.string.sighting_retry)) }
             }
         }
     }

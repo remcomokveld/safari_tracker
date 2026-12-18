@@ -33,8 +33,6 @@ dependencies {
     implementation(androidx.core.core)
     implementation(libs.logcat)
     implementation(androidx.composeMaterial.materialIconsExtended)
-    implementation(libs.mapbox.android)
-    implementation(libs.mapbox.compose)
     implementation(libs.maplibre.compose)
     implementation(libs.maptiler.sdk)
     implementation(libs.play.services.location)
