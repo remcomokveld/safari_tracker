@@ -11,9 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.mapbox.geojson.FeatureCollection
-import com.mapbox.geojson.Point
-import com.mapbox.geojson.Polygon
 import dev.mokveld.safari.data.Sighting
 import kotlin.math.abs
 import kotlin.time.Clock
@@ -35,24 +32,21 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
-internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}) {
+internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}, topOverlay: Float = 0f, bottomOverlay: Float = 0f, now: kotlin.time.Instant = Clock.System.now(), refitOnSighting: Sighting? = null) {
     val context = LocalContext.current
     val track = remember(state.currentDriveWaypoints) { DriveTrack(state.currentDriveWaypoints) }
     val parkJson = remember { context.assets.open("kruger_national_park.json").bufferedReader().use { it.readText() } }
-    val mask = remember(parkJson) {
-        val park = FeatureCollection.fromJson(parkJson).features().orEmpty().mapNotNull { it.geometry() as? Polygon }
-        val world = listOf(Point.fromLngLat(-180.0, -85.051129), Point.fromLngLat(180.0, -85.051129),
-            Point.fromLngLat(180.0, 85.051129), Point.fromLngLat(-180.0, 85.051129), Point.fromLngLat(-180.0, -85.051129))
-        Polygon.fromLngLats(listOf(world) + park.map { it.coordinates().first().asReversed() }).toJson()
-    }
-    val routeColor = Color(0xFF285B40)
+    val mask = remember(parkJson) { outsideParkMask(parkJson) }
+    val routeColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val map = rememberMapState(runtime = runtime, baseStyle = BaseStyle.Uri(styleUrl),
         initialCameraPosition = CameraPosition(center = Position(longitude = 31.46, latitude = -23.93), zoom = 6.0)) {
         val scrim = rememberGeoJsonSource(GeoJsonData.JsonString(mask))
-        FillLayer(id = "outside-park", source = scrim) { color = const(Color.Black); opacity = const(0.25f) }
+        FillLayer(id = "outside-park", source = scrim) { color = const(Color.Black); opacity = const(0.4f) }
         val route = rememberGeoJsonSource(GeoJsonData.JsonString(track.lineJson))
         LineLayer(id = "track-casing", source = route) { color = const(Color.White); width = const(7.dp) }
         LineLayer(id = "track", source = route) { color = const(routeColor); width = const(4.dp) }
+        val anchors = rememberGeoJsonSource(GeoJsonData.JsonString(track.anchorsJson))
+        CircleLayer(id = "track-anchors", source = anchors) { color = const(routeColor); radius = const(2.dp) }
         val latest = rememberGeoJsonSource(GeoJsonData.JsonString(track.latestJson))
         CircleLayer(id = "location-halo", source = latest) { color = const(Color(0x331976D2)); radius = const(20.dp) }
         CircleLayer(id = "location", source = latest) {
@@ -67,16 +61,16 @@ internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styl
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current.density
-    val parkCamera = remember(size, density) {
+    val parkCamera = remember(size, density, topOverlay, bottomOverlay) {
         if (size.width == 0 || size.height == 0) null
-        else prototypeFit(PrototypePark, size.width / density.toDouble(), size.height / density.toDouble())
+        else fitMapRegion(PrototypePark, size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0)
     }
     var markerSizes by remember { mutableStateOf<Map<Sighting, IntSize>>(emptyMap()) }
     val drive = state.currentDriveWaypoints.isNotEmpty()
-    LaunchedEffect(size, density, drive, fitRequest) {
+    LaunchedEffect(size, density, topOverlay, bottomOverlay, drive, state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, refitOnSighting, fitRequest) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
         val park = parkCamera ?: return@LaunchedEffect
-        val target = if (drive) prototypeFit(prototypeDriveRegion(state.currentDriveWaypoints), size.width / density.toDouble(), size.height / density.toDouble()) else park
+        val target = if (drive) fitMapRegion(routeMapRegion(track.coordinates), size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0, maxZoom = 15.0) else park
         // Let the resized view apply its new minimum before submitting the fitted camera.
         // Otherwise the previous portrait minimum can clamp a landscape overview fit.
         withFrameNanos { }
@@ -95,16 +89,16 @@ internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styl
         }
     }
     val viewport = map.viewport
-    val visibleSightings = if (!drive || viewport == null) emptyList() else {
+    val visibleSightings = if (viewport == null) emptyList() else {
         val occupied = mutableListOf<Rect>()
-        state.sightings.filter { sighting ->
+        state.sightings.sortedByDescending { it.time }.filter { sighting ->
             val point = viewport.screenLocationFromPosition(Position(longitude = sighting.location.long, latitude = sighting.location.lat)) ?: return@filter false
             val measured = markerSizes[sighting]
             val width = measured?.width?.div(density) ?: 48f
             val height = measured?.height?.div(density) ?: 58f
             val rect = Rect(point.x.value - width / 2 - 4, point.y.value + 16,
                 point.x.value + width / 2 + 4, point.y.value + 24 + height)
-            val fits = rect.left >= 0 && rect.top >= 0 && rect.right <= size.width / density && rect.bottom <= size.height / density
+            val fits = rect.left >= 0 && rect.top >= topOverlay && rect.right <= size.width / density && rect.bottom <= size.height / density - bottomOverlay
             (fits && occupied.none { it.overlaps(rect) }).also { if (it) occupied += rect }
         }
     }
@@ -118,7 +112,7 @@ internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styl
                     Box(Modifier.placedAt(Position(longitude = sighting.location.long, latitude = sighting.location.lat), Alignment.TopCenter).padding(top = 20.dp).onSizeChanged {
                         if (markerSizes[sighting] != it) markerSizes = markerSizes + (sighting to it)
                     }) {
-                        SightingMarker(sighting, Clock.System.now()) { select(sighting) }
+                        SightingMarker(sighting, now) { select(sighting) }
                     }
                 }
             }

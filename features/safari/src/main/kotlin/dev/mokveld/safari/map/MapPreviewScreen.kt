@@ -91,9 +91,9 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                 !loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 satellite && !imagery.configured -> Text("Add your MapTiler key to local.properties and rebuild to try satellite.", Modifier.align(Alignment.Center).padding(24.dp))
                 satellite -> key(satelliteRetry) {
-                    MapLibrePreviewMap(state, imagery.runtime, imagery.styleUrl, fitRequest, { selected = it }, { satelliteFailed = true })
+                    ParkMapCanvas(state, imagery.runtime, imagery.styleUrl, fitRequest, { selected = it }, { satelliteFailed = true })
                 }
-                maplibre -> MapLibrePreviewMap(state, offline.runtime, offline.styleUrl, fitRequest, { selected = it })
+                maplibre -> ParkMapCanvas(state, offline.runtime, offline.styleUrl, fitRequest, { selected = it })
                 else -> context(sample) { SafariMap(Modifier.fillMaxSize(), state) }
             }
             if (loaded && maplibre && (!satellite || imagery.configured)) {
