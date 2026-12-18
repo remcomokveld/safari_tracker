@@ -16,6 +16,7 @@ import dev.mokveld.safari.overview.LocalSafariGraph
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
+import dev.mokveld.safari.map.MapPreviewScreen
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.local.ExampleRouteDataSource
 import dev.mokveld.safari.data.Animal
@@ -42,6 +43,7 @@ fun DemoHost(
     var restored by remember { mutableStateOf(false) }
     var scenarioName by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var mapPreview by rememberSaveable { mutableStateOf(false) }
     var animals by remember { mutableStateOf<List<Animal>>(emptyList()) }
     var route by remember { mutableStateOf<List<Waypoint>>(emptyList()) }
     var loadFailed by remember { mutableStateOf(false) }
@@ -85,7 +87,8 @@ fun DemoHost(
         return
     }
     CompositionLocalProvider(LocalSightingScope provides (if (enabled) "demo" else "real"), LocalSafariState provides (if (enabled) demo else realState), LocalDemoControls provides controls) {
-        key(scenarioName) { content() }
+        if (mapPreview) MapPreviewScreen { mapPreview = false }
+        else key(scenarioName) { content() }
         if (choosing) {
             AlertDialog(
                 onDismissRequest = { choosing = false },
@@ -93,6 +96,9 @@ fun DemoHost(
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.demo_explanation))
+                        OutlinedButton(onClick = { choosing = false; mapPreview = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Compare MapLibre and Mapbox")
+                        }
                         when {
                             loadFailed -> {
                                 Text(stringResource(R.string.demo_load_failed))

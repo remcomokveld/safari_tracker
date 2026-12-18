@@ -18,7 +18,8 @@ internal data class PrototypeMapRegion(
     }
     val bounds get() = BoundingBox(west = west, south = south, east = east, north = north)
     // Count every tile intersecting the bounding box, conservatively including boundary tiles.
-    fun tileCount(): Int = (0..maxOfflineZoom).sumOf { zoom ->
+    fun tileCount(): Int = countTiles(maxOfflineZoom)
+    private fun countTiles(maxZoom: Int): Int = (0..maxZoom).sumOf { zoom ->
         val n = 2.0.pow(zoom)
         val x0 = floor((west + 180) / 360 * n).toInt()
         val x1 = floor((east + 180) / 360 * n).toInt()
@@ -28,7 +29,7 @@ internal data class PrototypeMapRegion(
     }
 }
 
-internal val PrototypePark = PrototypeMapRegion("kruger-overview-v1", "Kruger overview", 30.8877657, -25.5301585, 32.033588, -22.32839, 12)
+internal val PrototypePark = PrototypeMapRegion("kruger-overview-v1", "Kruger overview", 30.8877657, -25.5301585, 32.033588, -22.32839, 11)
 
 internal fun prototypeDriveRegion(points: List<Waypoint>): PrototypeMapRegion {
     require(points.isNotEmpty())

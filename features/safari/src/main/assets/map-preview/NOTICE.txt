@@ -1,0 +1,16 @@
+Safari Tracker prototype style
+
+Derived from OpenFreeMap Liberty, retrieved 2026-12-18:
+https://tiles.openfreemap.org/styles/liberty
+https://github.com/hyperknot/openfreemap-styles
+https://github.com/maputnik/osm-liberty
+
+Changes: removed the shaded-relief raster source/layer and consolidated text-font
+references to Noto Sans Regular to bound offline pack resources. The vector map
+data, labels, roads, POIs, colors and sprite references otherwise retain Liberty.
+
+Map data: copyright OpenStreetMap contributors (ODbL).
+Tile schema/design: OpenMapTiles. Tile delivery and style adaptation: OpenFreeMap.
+Style attribution/license references are retained in LICENSE.txt.
+
+This is a comparison prototype; no renderer replacement is decided.
