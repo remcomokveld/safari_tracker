@@ -4,11 +4,14 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import dev.mokveld.features.safari.R
 import dev.mokveld.location.LocationService
 import dev.mokveld.safari.SafariId
@@ -24,10 +27,18 @@ import kotlinx.coroutines.withContext
 class FinishSafariActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val id = intent.getStringExtra(SESSION_ID)?.let(::SafariId) ?: run { finish(); return }
         val graph = (application as SafariGraph.Owner).safariGraph
         setContent {
             SafariTheme {
+                val dark = isSystemInDarkTheme()
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
                 var activeId by remember { mutableStateOf<SafariId?>(null) }
                 var loaded by remember { mutableStateOf(false) }
                 // A null initial Compose value is distinct from the first durable storage result.

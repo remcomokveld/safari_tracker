@@ -17,12 +17,13 @@ import kotlin.time.Duration.Companion.seconds
 class DevelopmentReplayService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var replay: Job? = null
+    private var replaySessionId: dev.mokveld.safari.SafariId? = null
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("development_replay", "Development route replay", NotificationManager.IMPORTANCE_LOW))
-        val notification = dev.mokveld.safari.notifications.safariNotification(this, "development_replay", replay = true)
+        val notification = dev.mokveld.safari.notifications.safariNotification(this, "development_replay", replay = true, sessionId = replaySessionId)
         ServiceCompat.startForeground(this, 1002, notification,
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
         if (replay?.isActive != true) replay = scope.launch {
@@ -31,6 +32,9 @@ class DevelopmentReplayService : Service() {
             if (session == null) { stopSelf(); return@launch }
             val first = graph.safariDataSource.getWaypoints(session.id).first().firstOrNull()
             if (!graph.experienceRepository.recoverDevelopmentReplay(session.startTime, first?.location == developmentIdleWaypoint().location)) { stopSelf(); return@launch }
+            // Repeated start commands (including returning from confirmation) retain this action
+            // while the existing replay job continues; they must not replace it with a placeholder.
+            replaySessionId = session.id
             manager.notify(1002, dev.mokveld.safari.notifications.safariNotification(this@DevelopmentReplayService, "development_replay", replay = true, sessionId = session.id))
             val route = graph.exampleRouteDataSource.loadWaypoints()
             while (isActive) {
