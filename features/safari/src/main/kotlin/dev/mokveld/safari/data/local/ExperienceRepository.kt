@@ -76,7 +76,7 @@ class ExperienceRepository(
     fun saveDraft(draft: SightingDraft) {
         enqueue {
             drafts.updateData { current ->
-                Drafts((current?.entries.orEmpty() + (draft.key to draft)))
+                (current ?: Drafts()).copy(entries = current?.entries.orEmpty() + (draft.key to draft))
             }
         }
     }
@@ -90,10 +90,19 @@ class ExperienceRepository(
         flush()
         awaitWrite {
             drafts.updateData { current ->
-                if (current?.entries?.get(key)?.operationId == operationId) Drafts(current.entries - key)
+                if (current?.entries?.get(key)?.operationId == operationId) current.copy(entries = current.entries - key)
                 else current
             }
         }
+    }
+
+    suspend fun setDevelopmentReplayDrive(startedAt: Instant) {
+        awaitWrite { drafts.updateData { (it ?: Drafts()).copy(developmentReplayDrive = startedAt) } }
+    }
+
+    suspend fun developmentReplayDrive(): Instant? {
+        flush()
+        return drafts.data.first()?.developmentReplayDrive
     }
 
     fun saveDemo(snapshot: DemoSnapshot?) { enqueue { demo.updateData { snapshot } } }
@@ -118,7 +127,7 @@ class ExperienceRepository(
     }
 
     @Serializable
-    private data class Drafts(val entries: Map<String, SightingDraft> = emptyMap())
+    private data class Drafts(val entries: Map<String, SightingDraft> = emptyMap(), val developmentReplayDrive: Instant? = null)
     private object DraftsSpec : DataStoreProvider.Spec<Drafts> {
         override val fileName = "sighting-drafts"
         override val serializer = Drafts.serializer()

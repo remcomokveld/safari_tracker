@@ -118,4 +118,24 @@ class ExperienceRepositoryTest {
         } finally { secondScope.coroutineContext.job.cancelAndJoin() }
     }
 
+    @Test
+    fun `replay anchor survives reopen and draft writes without changing legacy demo storage`() = runTest {
+        val started = Instant.parse("2026-12-18T10:00:00Z")
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val first = repository(firstScope)
+        first.setDevelopmentReplayDrive(started)
+        first.saveDraft(SightingDraft("real:$started", "normal-operation", "lion"))
+        first.flush()
+        firstScope.coroutineContext.job.cancelAndJoin()
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val reopened = repository(secondScope)
+            assertEquals(started, reopened.developmentReplayDrive())
+            assertEquals("lion", reopened.loadDraft("real:$started")?.animalId)
+            reopened.clearDraft("real:$started", "normal-operation")
+            assertEquals(started, reopened.developmentReplayDrive())
+            assertNull(reopened.loadDemo())
+        } finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
 }

@@ -50,7 +50,7 @@ private fun PreparationContent(state: PreparationState, busy: Boolean, error: St
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (state.ready) "Kruger maps are ready" else "Required before your first real safari", style = MaterialTheme.typography.titleMedium)
-                Text("Whole Kruger, south to north. Vector roads, paths, water and place labels through zoom 14, with enlarged detail up to zoom 16. Satellite is optional and is not part of this preparation.", style = MaterialTheme.typography.bodyMedium)
+                Text("Roads, paths, water and place labels throughout Kruger, including camp-scale detail. Satellite is optional and is not part of this preparation.", style = MaterialTheme.typography.bodyMedium)
                 Text("Prepare all 8 sections while connected. Each download is started separately and uses less than 50 MB; allow up to 400 MB in total. Keep the app open while downloading. Interrupted sections can be resumed here.", style = MaterialTheme.typography.bodySmall)
                 if (state.opening) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Opening saved maps…") }
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = retry, enabled = !busy) { Text("Retry opening maps") } }
@@ -78,10 +78,9 @@ private fun PreparationContent(state: PreparationState, busy: Boolean, error: St
                         }
                     }
                 }
-                TextButton(onClick = practice) { Text("Try an isolated practice drive") }
-                Text("Practice uses sample data and never publishes sightings.", style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(16.dp))
             }
+            if (!dev.mokveld.features.safari.BuildConfig.DEBUG) TextButton(onClick = practice, modifier = Modifier.fillMaxWidth()) { Text("Try an isolated practice drive") }
         }
     }
 }

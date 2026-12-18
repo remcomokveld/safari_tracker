@@ -39,14 +39,20 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
+    override fun onStart() {
+        super.onStart()
+        dev.mokveld.safari.development.resumeDevelopmentDrive(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
-        val safariState = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
-        val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
-        lifecycleScope.launch {
-            repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) }
+        val prepared = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
+        val safariState = dev.mokveld.safari.development.developmentSafariState(this, prepared)
+        if (!BuildConfig.DEBUG) {
+            val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
+            lifecycleScope.launch { repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) } }
         }
 
         setContent {

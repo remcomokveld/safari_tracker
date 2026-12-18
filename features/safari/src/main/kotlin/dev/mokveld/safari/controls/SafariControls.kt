@@ -115,13 +115,20 @@ fun SafariControls(
             onStopOrDispose { refresh.cancel() }
         }
         if (!preparation.ready) {
-            Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(16.dp)) {
-                Text("Prepare Kruger maps before starting a safari", style = MaterialTheme.typography.titleSmall)
-                Text("Browse now or try a practice drive while maps download.", style = MaterialTheme.typography.bodySmall)
+            val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+            Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(12.dp)) {
+                if (!short) {
+                    Text("Prepare Kruger maps before starting a safari", style = MaterialTheme.typography.titleSmall)
+                    Text(if (dev.mokveld.features.safari.BuildConfig.DEBUG) "Browse while preparing the offline maps." else "Browse now or try a practice drive while maps download.", style = MaterialTheme.typography.bodySmall)
+                }
                 Button(onClick = prepareMaps) { Text("Prepare maps") }
             }
             return
         }
+    }
+    if (dev.mokveld.features.safari.BuildConfig.DEBUG) {
+        DriveActions(safari, dev.mokveld.safari.development.developmentIdleWaypoint(), false, openAddSightingDialog, modifier)
+        return
     }
     val permissionState = rememberLocationPermissionState()
     var locating by rememberSaveable { mutableStateOf(false) }

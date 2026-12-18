@@ -41,7 +41,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
         private set
     private val blocked = mutableSetOf<String>()
 
-    init { scope.launch { open() } }
+    private var openingJob: Job = scope.launch { open() }
 
     private suspend fun open() {
         try {
@@ -152,8 +152,15 @@ class RequiredOfflineMaps private constructor(application: Application) {
     }
 
     internal suspend fun retryStorage() {
-        if (resources == null) { snapshot.value = PreparationState(); scope.launch { open() } }
-        else refresh()
+        mutex.withLock {
+            if (snapshot.value.error != null || resources == null) {
+                openingJob.cancelAndJoin()
+                resources?.runtime?.close()
+                resources = null
+                snapshot.value = PreparationState()
+                openingJob = scope.launch { open() }
+            } else refresh()
+        }
     }
 
     internal suspend fun remove(id: String) = mutex.withLock {
