@@ -4,6 +4,10 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Active milestones
 
+### Durable map downloads
+
+The user approved moving the Download all queue to WorkManager after the application-owned queue shipped as `6ba31e5` (qualification notes `d220452`). Continue in the existing map/logging feature chat, from that validated source. WorkManager must persist explicit download requests across process death, retry connectivity interruptions, and retain sequential native-pack reuse and completed-section skipping. Pause all must cancel the durable request without deleting saved progress or silently restarting it. Cold worker startup must initialize map storage independently of the activity. Keep normal drive/draft storage and provider limits unchanged. Reserve ADR 0013 for this architecture; implementation, recovery tests and platform execution limits belong in the feature branch. Return committed changes and verification for overseeing review; APKs remain ARM-only and delivered privately through Google Drive.
+
 | Workstream | Milestone | Ownership |
 | --- | --- | --- |
 | Mandatory offline preparation and development simulation | Implement ADRs 0011/0012 in the existing map/logging feature chat. Qualify a complete Kruger vector baseline for home/capture; add preparation and readiness checks. Replace debug scenario selection with an idle Skukuza location and persistent foreground-service route playback after Start safari. | Map/offline storage, preparation UI, home/start controls, debug location/service and application wiring; no community protocol or hosted-service changes |
