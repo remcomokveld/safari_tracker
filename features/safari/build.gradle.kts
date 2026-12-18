@@ -22,6 +22,7 @@ dependencies {
     implementation(androidx.composeMaterial.materialIconsExtended)
     implementation(libs.mapbox.android)
     implementation(libs.mapbox.compose)
+    implementation(libs.maplibre.compose)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.sqldelight.sqliteDriver)

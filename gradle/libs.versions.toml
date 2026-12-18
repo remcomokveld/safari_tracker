@@ -3,6 +3,7 @@ agp = "9.5.3"
 logcat = "0.4"
 metro = "1.6.1"
 mapbox = "11.37.0"
+maplibreCompose = "0.22.0"
 comGoogleDevtoolsKspGradlePlugin = "2.3.15"
 kotlin = "2.5.0"
 junitBom = "6.1.3"
@@ -15,6 +16,7 @@ androidDesugar = "2.1.5"
 dispatchersNA = "1.0.0-alpha04"
 
 [libraries]
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibreCompose" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 logcat = { module = "com.squareup.logcat:logcat", version.ref = "logcat" }
 mapbox-android = { module = "com.mapbox.maps:android-ndk27", version.ref = "mapbox" }
