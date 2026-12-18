@@ -3,6 +3,14 @@ package dev.mokveld.safari.map
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import dev.mokveld.features.safari.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -98,6 +106,7 @@ internal fun MapTilerPackScreen(points: List<Waypoint>, close: () -> Unit) {
     val progress = pack?.progressFlow?.collectAsState()?.value
     var viewing by rememberSaveable { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
+    var viewError by remember { mutableStateOf<String?>(null) }
     val usable = state == MTOfflinePackState.COMPLETED && pack?.isExpired == false
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -106,10 +115,13 @@ internal fun MapTilerPackScreen(points: List<Waypoint>, close: () -> Unit) {
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (viewing && usable) key(pack!!.id, retry) {
-                MapTilerPackView(pack!!, onFailure = { viewing = false })
+                MapTilerPackView(pack!!, onFailure = { viewing = false; viewError = "Could not open satellite pack. Try View pack again." })
             } else Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Skukuza sample-drive area", style = MaterialTheme.typography.titleMedium)
                 Text("Download the satellite pack, then open it here to test without signal.")
+            }
+            if (viewing && usable) Surface(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+                SatellitePackAttribution()
             }
         }
         Column(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -123,14 +135,14 @@ internal fun MapTilerPackScreen(points: List<Waypoint>, close: () -> Unit) {
                     else -> "${state?.name?.lowercase()?.replaceFirstChar { it.uppercase() }} · ${progress?.downloadedResources ?: 0}/${progress?.totalResources ?: 0} resources"
                 },
                 expires = pack?.expiresAt?.let { "Expires ${DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneId.systemDefault()).format(it)}" },
-                error = model.error,
+                error = model.error ?: viewError,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state == MTOfflinePackState.DOWNLOADING) TextButton(onClick = model::pause) { Text("Pause") }
                 else if (!usable) TextButton(enabled = model.loaded && !model.busy && points.isNotEmpty(), onClick = { model.download(points) }) {
                     Text(if (pack == null) "Download" else "Retry / resume")
                 }
-                if (usable) TextButton(onClick = { viewing = true; retry++ }) { Text("View pack") }
+                if (usable) TextButton(onClick = { viewError = null; viewing = true; retry++ }) { Text("View pack") }
                 if (pack != null) TextButton(enabled = !model.busy && state != MTOfflinePackState.DOWNLOADING, onClick = { viewing = false; model.remove() }) { Text("Remove") }
             }
             Text("Hybrid satellite · zoom 0–13 · maximum 1,000 resources. Uses MapTiler’s renderer and pack storage.", style = MaterialTheme.typography.bodySmall)
@@ -147,7 +159,7 @@ private fun MapTilerPackView(pack: MTOfflinePack, onFailure: () -> Unit) {
     val options = remember { MTMapOptions(
         center = LngLat((region.minLon + region.maxLon) / 2, (region.minLat + region.maxLat) / 2), zoom = 11.0,
         minZoom = 9.0, maxZoom = 13.0, scaleControlIsVisible = false,
-        maptilerLogoIsVisible = true, attributionControlIsVisible = true,
+        maptilerLogoIsVisible = false, attributionControlIsVisible = false,
         isSessionLogicEnabled = false, dragRotateIsEnabled = false, shouldDragToPitch = false,
     ) }
     // Queue the pack before map initialization; waiting for ON_READY deadlocks on a cold offline start.
@@ -170,7 +182,7 @@ private fun SatellitePackStatus(status: String, expires: String?, error: String?
 @Composable
 private fun SatellitePackStatusPreview() {
     dev.mokveld.safari.overview.SafariTheme {
-        Surface { Column(Modifier.padding(16.dp)) { SatellitePackStatus("Paused · 80/120 resources", "Expires in 30 days", null) } }
+        Surface { Column(Modifier.padding(16.dp)) { SatellitePackStatus("Paused · 80/120 resources", "Expires in 30 days", null); SatellitePackAttribution() } }
     }
 }
 
@@ -181,4 +193,18 @@ internal fun satellitePackFailure(failure: Exception): String = when (failure) {
     is MTOfflineError.InsufficientStorage -> "Not enough device storage for this pack."
     is MTOfflineError.RateLimitExceeded -> "MapTiler request limit reached. Retry later."
     else -> "Satellite download failed. Check connection and account access, then retry."
+}
+
+@Composable
+private fun SatellitePackAttribution() {
+    val uri = LocalUriHandler.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.maptiler_logo), "MapTiler",
+            Modifier.size(width = 80.dp, height = 48.dp).clickable { uri.openUri("https://www.maptiler.com/") }.padding(end = 8.dp))
+        Text(buildAnnotatedString {
+            withLink(LinkAnnotation.Url("https://www.maptiler.com/copyright/")) { append("© MapTiler") }
+            append(" · ")
+            withLink(LinkAnnotation.Url("https://www.openstreetmap.org/copyright")) { append("© OpenStreetMap contributors") }
+        }, style = MaterialTheme.typography.labelSmall)
+    }
 }
