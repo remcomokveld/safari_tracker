@@ -69,7 +69,7 @@ internal fun MapLibreSatelliteSheet(maps: PrototypeSatelliteMaps, points: List<W
                 }) { Text("Remove") }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text("Hybrid satellite · zoom 0–13 · trial limit 64 MiB or 1,000 tiles.", style = MaterialTheme.typography.bodySmall)
+            Text("Hybrid satellite · zoom 0–13 · Latin, Greek and Cyrillic labels. Trial limit 64 MiB or 1,000 tiles.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Use downloaded maps only", Modifier.weight(1f))

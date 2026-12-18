@@ -22,6 +22,7 @@ internal class PrototypeSatelliteMaps private constructor(context: Context) {
         val directory = File(context.filesDir, "map-preview").apply { check(mkdirs() || isDirectory) }
         cacheFile = Path(File(directory, "satellite.db").absolutePath)
         maximumCacheSizeBytes = 10L * 1024 * 1024
+        resourceProvider = SatelliteGlyphSubset
         userAgent = "SafariTracker-SatellitePreview/1.0 (dev.mokveld.safari)"
     }
     val storage = runtime.offlineStorage
