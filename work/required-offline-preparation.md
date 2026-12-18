@@ -1,5 +1,8 @@
 # Required offline preparation and default development replay
 
+> The later user-requested Download all / Resume all follow-up supersedes the initial eight-separate-button start UX described below. It explicitly starts all listed sections sequentially while retaining every region and budget guard. See [Download all implementation](download-all-offline.md). Historical qualification measurements below are unchanged.
+
+
 Branch `codex/required-offline-preparation`, based on local main `c0fbd84`, preserving local-only main decisions. `codex/minimal-sighting-details` remains intact and separate. No push, deployment or main integration.
 
 ## Checkpoints
