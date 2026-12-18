@@ -2,6 +2,7 @@ package dev.mokveld.safari.notifications
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import dev.mokveld.features.safari.R
 import dev.mokveld.location.LocationService
@@ -52,7 +55,10 @@ class FinishSafariActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 if (loaded && activeId == id) AlertDialog(
                     onDismissRequest = { if (!finishing) finish() },
-                    title = { Text(stringResource(R.string.drive_finish_confirmation)) },
+                    title = {
+                        ConfirmationWindow()
+                        Text(stringResource(R.string.drive_finish_confirmation))
+                    },
                     text = { Text(stringResource(if (failed) R.string.drive_finish_failed else R.string.drive_finish_explanation)) },
                     dismissButton = { TextButton(enabled = !finishing, onClick = { finish() }) { Text(stringResource(R.string.drive_keep_recording)) } },
                     confirmButton = {
@@ -82,4 +88,21 @@ class FinishSafariActivity : ComponentActivity() {
     }
 
     companion object { const val SESSION_ID = "dev.mokveld.safari.FINISH_SESSION_ID" }
+}
+
+@Composable
+private fun ConfirmationWindow() {
+    val view = LocalView.current
+    val dark = isSystemInDarkTheme()
+    SideEffect {
+        // Compose's dialog owns a separate window from the transparent host activity.
+        (view.parent as? DialogWindowProvider)?.window?.let { dialog ->
+            WindowCompat.getInsetsController(dialog, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+            dialog.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            dialog.attributes = dialog.attributes.apply { dimAmount = 0.32f }
+        }
+    }
 }

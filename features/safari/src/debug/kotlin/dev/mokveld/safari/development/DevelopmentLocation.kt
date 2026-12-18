@@ -3,6 +3,7 @@ package dev.mokveld.safari.development
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.overview.SafariGraph
@@ -47,7 +48,16 @@ fun resumeDevelopmentDrive(activity: ComponentActivity) {
         if (session != null) {
             val first = graph.safariDataSource.getWaypoints(session.id).first().firstOrNull()
             if (graph.experienceRepository.recoverDevelopmentReplay(session.startTime, first?.location == developmentIdleWaypoint().location)) {
-                activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+                // Opening storage can finish after the user backgrounds this activity. Android
+                // permits this recovery start only while visible; keep the journal untouched.
+                activity.lifecycle.withResumed {
+                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        try { activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java)) }
+                        catch (_: android.app.ForegroundServiceStartNotAllowedException) {
+                            android.util.Log.i("SafariReplay", "Replay recovery deferred until the next visible launch")
+                        }
+                    } else activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+                }
             }
         }
     }
