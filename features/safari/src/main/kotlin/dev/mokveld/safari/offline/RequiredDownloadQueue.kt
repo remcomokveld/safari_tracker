@@ -10,6 +10,8 @@ internal data class DownloadQueueState(
     val stopping: Boolean = false,
     val paused: Boolean = false,
     val error: String? = null,
+    val waiting: Boolean = false,
+    val loading: Boolean = false,
 )
 
 /** App-owned commands. Pack storage, not this transient queue, is the resume journal. */
@@ -23,35 +25,39 @@ internal class RequiredDownloadQueue(
     val state = snapshot.asStateFlow()
     private var worker: Job? = null
 
+    /** WorkManager owns the coroutine lifetime; the repository supplies the SDK execution lease. */
+    suspend fun execute(ids: List<String>, currentSection: suspend (String) -> Unit = {}) {
+        var current: String? = null
+        try {
+            for (id in ids.distinct()) {
+                currentCoroutineContext().ensureActive()
+                if (id in completedIds()) continue
+                current = id
+                currentSection(id)
+                downloadAndAwait(id)
+                currentCoroutineContext().ensureActive()
+                withContext(NonCancellable) { pauseAndAwait(id) }
+                current = null
+            }
+        } finally {
+            current?.let { id -> withContext(NonCancellable) { pauseAndAwait(id) } }
+        }
+    }
+
     /** Keeps ownership through cancellation cleanup, including a pending local pack creation. */
     @Synchronized fun start(ids: List<String>): Boolean {
         if (worker != null) return false
         snapshot.value = DownloadQueueState(active = true)
         val job = scope.launch(start = CoroutineStart.LAZY) {
-            var current: String? = null
             try {
-                for (id in ids.distinct()) {
-                    ensureActive()
-                    if (id in completedIds()) continue
-                    current = id
+                execute(ids) { id ->
                     snapshot.value = snapshot.value.copy(currentId = id)
-                    downloadAndAwait(id)
-                    ensureActive()
-                    withContext(NonCancellable) { pauseAndAwait(id) }
-                    current = null
                 }
             } catch (cancelled: CancellationException) {
                 snapshot.value = snapshot.value.copy(paused = true)
                 throw cancelled
             } catch (failure: Exception) {
                 snapshot.value = snapshot.value.copy(error = failure.message ?: "Download interrupted. Check connection and storage, then resume.")
-            } finally {
-                current?.let { id ->
-                    withContext(NonCancellable) {
-                        try { pauseAndAwait(id) }
-                        catch (failure: Exception) { snapshot.value = snapshot.value.copy(error = failure.message ?: "Could not pause saved maps. Retry opening maps.") }
-                    }
-                }
             }
         }
         worker = job

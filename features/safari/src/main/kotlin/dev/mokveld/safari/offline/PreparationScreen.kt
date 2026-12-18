@@ -23,6 +23,10 @@ internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val notifications = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { /* Permission denial does not cancel the already durable download request. */ }
     fun act(action: suspend () -> Unit) {
         busy = true; error = null
         scope.launch {
@@ -32,9 +36,15 @@ internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
             finally { busy = false }
         }
     }
+    fun requestDownload(id: String? = null) {
+        act { if (id == null) maps.downloadAll() else maps.download(id) }
+        if (android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     PreparationContent(state, downloads, busy, error, close, practice,
-        downloadAll = { act { maps.downloadAll() } }, pauseAll = maps::pauseAll,
-        download = { act { maps.download(it) } }, pause = maps::pause,
+        downloadAll = { requestDownload() }, pauseAll = maps::pauseAll,
+        download = { requestDownload(it) }, pause = maps::pause,
         remove = { removing = it }, retry = { act { maps.retryStorage() } })
     removing?.let { id ->
         AlertDialog(onDismissRequest = { removing = null }, title = { Text("Remove this section?") },
@@ -62,9 +72,9 @@ private fun PreparationContent(state: PreparationState, downloads: DownloadQueue
                 val current = RequiredMapPlan.sections.indexOfFirst { it.id == downloads.currentId }.takeIf { it >= 0 }?.plus(1)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (downloading) {
-                        OutlinedButton(onClick = pauseAll, enabled = !downloads.stopping) { Text(if (downloads.stopping) "Pausing…" else "Pause all") }
+                        OutlinedButton(onClick = pauseAll, enabled = !downloads.stopping && !downloads.loading) { Text(if (downloads.stopping) "Pausing…" else "Pause all") }
                     } else {
-                        Button(onClick = downloadAll, enabled = !busy && !state.opening && state.error == null && saved < RequiredMapPlan.sections.size) {
+                        Button(onClick = downloadAll, enabled = !busy && !state.opening && !downloads.loading && state.error == null && saved < RequiredMapPlan.sections.size) {
                             Text(when {
                                 saved == RequiredMapPlan.sections.size -> "All sections saved"
                                 state.packs.isNotEmpty() || downloads.paused -> "Resume all"
@@ -75,6 +85,8 @@ private fun PreparationContent(state: PreparationState, downloads: DownloadQueue
                 }
                 Text("$saved of ${RequiredMapPlan.sections.size} sections saved" + when {
                     downloads.stopping -> " · Pausing downloads"
+                    downloads.loading -> " · Opening download request"
+                    downloads.waiting -> " · Waiting for connection or Android"
                     current != null -> " · Downloading section $current"
                     downloads.paused && saved < RequiredMapPlan.sections.size -> " · Paused"
                     else -> ""
@@ -82,7 +94,7 @@ private fun PreparationContent(state: PreparationState, downloads: DownloadQueue
                 LinearProgressIndicator(progress = { saved.toFloat() / RequiredMapPlan.sections.size }, modifier = Modifier.fillMaxWidth())
                 if (!state.ready) downloads.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Text("Roads, paths, water and place labels throughout Kruger, including camp-scale detail. Satellite is optional and is not part of this preparation.", style = MaterialTheme.typography.bodyMedium)
-                Text("Download all eight sections, one at a time. Saved sections are kept and interrupted downloads resume. Each section uses less than 50 MB; allow up to 400 MB in total. You can browse while downloading. If downloads stop, return here to resume.", style = MaterialTheme.typography.bodySmall)
+                Text("Download all eight sections, one at a time. Saved sections are kept and interrupted downloads resume. Each section uses less than 50 MB; allow up to 400 MB in total. Downloads can continue in the background; Android may delay them. Pause all stops the request until you choose Resume all.", style = MaterialTheme.typography.bodySmall)
                 if (state.opening) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Opening saved maps…") }
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = retry, enabled = !busy && !downloading) { Text("Retry opening maps") } }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -100,10 +112,10 @@ private fun PreparationContent(state: PreparationState, downloads: DownloadQueue
                             if (pack?.downloading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (pack?.downloading == true) TextButton(onClick = { pause(section.id) }, enabled = !downloads.stopping) { Text(if (downloads.active) "Pause all" else "Pause") }
-                                else if (pack?.usable != true) Button(onClick = { download(section.id) }, enabled = !busy && !downloading && !state.opening && state.error == null) {
+                                else if (pack?.usable != true) Button(onClick = { download(section.id) }, enabled = !busy && !downloading && !downloads.loading && !state.opening && state.error == null) {
                                     Text(if (pack == null) "Download section ${RequiredMapPlan.sections.indexOf(section) + 1}" else "Resume section")
                                 }
-                                if (pack != null) TextButton(onClick = { remove(section.id) }, enabled = !busy && !downloading) { Text("Remove") }
+                                if (pack != null) TextButton(onClick = { remove(section.id) }, enabled = !busy && !downloading && !downloads.loading) { Text("Remove") }
                             }
                         }
                     }
