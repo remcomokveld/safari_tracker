@@ -32,6 +32,8 @@ fun Application.communityModule(store: CommunityStore, catalogue: ParkCatalogue 
     catalogue.validate(BundledParkCatalogue.value)
     install(ContentNegotiation) { json() }
     routing {
+        // Liveness only. Database/catalogue initialization must succeed before serving requests.
+        get("/health") { call.respondText("ok") }
         get("/v1/parks/ZAF-KNP/catalogue") {
             val requested = call.request.queryParameters["afterRevision"]
             val revision = requested?.toLongOrNull()
@@ -84,13 +86,11 @@ class LocalCommunityServer(database: Path, port: Int = 8787, catalogue: ParkCata
 }
 
 fun main(args: Array<String>) {
-    require(args.size <= 3) { "Usage: server [database-path] [port] [catalogue-json-path]" }
-    val database = Path.of(args.getOrElse(0) { "community.sqlite" })
-    val port = args.getOrNull(1)?.toInt() ?: 8787
-    require(port in 1..65535)
-    val catalogue = args.getOrNull(2)?.let { Json.decodeFromString<ParkCatalogue>(Files.readString(Path.of(it))) }
+    val config = ServerConfiguration.from(args)
+    val catalogue = config.catalogue?.let { Json.decodeFromString<ParkCatalogue>(Files.readString(it)) }
         ?.validate(BundledParkCatalogue.value) ?: BundledParkCatalogue.value
-    embeddedServer(Netty, host = "127.0.0.1", port = port) {
-        communityModule(CommunityStore(database), catalogue)
+    val store = CommunityStore(config.database)
+    embeddedServer(Netty, host = config.bindHost, port = config.port) {
+        communityModule(store, catalogue)
     }.start(wait = true)
 }

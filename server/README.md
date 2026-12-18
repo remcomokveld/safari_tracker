@@ -8,7 +8,15 @@ From the repository root, using the project's Gradle/JDK setup:
 ./gradlew :server:run --args="/tmp/safari-community.sqlite 8787"
 ```
 
-Keep this SQLite file between runs. The server listens on `127.0.0.1:8787` only. This server has no accounts or authentication and must stay local. Use test sightings, not sensitive real records.
+A standalone JVM build is available without the Android SDK or Mapbox credentials:
+
+```sh
+./gradlew -p server-build :server:test :server:installDist
+```
+
+It reuses the same `community` and `server` modules and version catalogue, with JDK 17. The generated launcher is `server/build/install/server/bin/server`.
+
+Keep this SQLite file between runs. Local runs default to `127.0.0.1:8787`. This server has no accounts or authentication and must stay local. Use test sightings, not sensitive real records.
 
 Build and run the Android debug app on an emulator. Debug resources configure `http://10.0.2.2:8787`; new eligible real-mode sightings queue locally and upload when WorkManager schedules network work. Demo sightings never upload. To test on USB hardware, use `adb reverse tcp:8787 tcp:8787` and a local debug resource override to `http://127.0.0.1:8787`. Release has an empty endpoint. Never clear application data for testing. Do not change/reset server databases underneath an existing cache; v1 assumes a stable server history. This unreleased community schema is defined directly with ISO text timestamps; no compatibility migration from the earlier numeric development schema is included.
 
@@ -52,3 +60,15 @@ The configured snapshot is validated at startup. Restart the development server 
 The title, map outline/centre, point-in-polygon eligibility and featured picker ordering use the cached snapshot. Demonstrations use the bundled snapshot. ADR 0010 records the contract and limitations.
 
 Catalogue validation checkpoint: 50 feature tests and nine server tests pass with socket integration enabled, plus debug/release APK assembly. Compose title and picker previews were rendered and inspected. The APK contains the shared baseline; the original species and boundary data are preserved. Native Mapbox/device scheduling checks remain outside this validation.
+
+
+## Runtime configuration
+
+| Variable | Local default | Purpose |
+| --- | --- | --- |
+| `BIND_HOST` | `127.0.0.1` | Interface on which Ktor listens |
+| `PORT` | `8787` | HTTP port, 1–65535 |
+| `DATABASE_PATH` | `community.sqlite` | SQLite path; missing parent directories are created |
+| `CATALOGUE_PATH` | Unset | Optional validated catalogue JSON; otherwise use the bundled baseline |
+
+The existing positional arguments `[database-path] [port] [catalogue-json-path]` override corresponding environment values. Invalid settings fail before the listener starts. `GET /health` returns `ok` after startup; it is a liveness check, not a continuous database-write check.

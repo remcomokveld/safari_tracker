@@ -5,6 +5,7 @@ import dev.mokveld.safari.community.CommunityRecord
 import dev.mokveld.safari.community.PublicSighting
 import dev.mokveld.safari.community.PublicSpecies
 import java.nio.file.Path
+import java.nio.file.Files
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -18,6 +19,7 @@ class CommunityStore(path: Path, private val clock: Clock = Clock.System) {
     private val url = "jdbc:sqlite:${path.toAbsolutePath()}"
 
     init {
+        Files.createDirectories(path.toAbsolutePath().parent)
         connection().use { db ->
             db.createStatement().use { it.execute("""
                 CREATE TABLE IF NOT EXISTS sightings (
