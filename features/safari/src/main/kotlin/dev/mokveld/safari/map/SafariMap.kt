@@ -41,13 +41,22 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
     }
     val visible = remember(state, sightings) { object : SafariMapState by state { override val sightings = sightings } }
     val context = LocalContext.current.applicationContext
+    val preparation = dev.mokveld.safari.offline.RequiredOfflineMaps.get(androidx.compose.ui.platform.LocalContext.current)
+    val preparedState by preparation.state.collectAsState()
+    val demo = dev.mokveld.safari.demo.LocalDemoControls.current?.state != null
     val satellite = remember(context) { PrototypeSatelliteMaps.get(context) }
     val vector = remember(context) { PrototypeOfflineMaps.get(context) }
     Box(modifier) {
         key(retry) {
-            ParkMapCanvas(visible, if (satellite.configured) satellite.runtime else vector.runtime,
-                if (satellite.configured) satellite.styleUrl else vector.styleUrl, fitRequest, { selected = it }, { failed = true },
-                topOverlay = 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.sightings.firstOrNull(), parkJson = catalogue.boundary.toString())
+            val resources = preparation.resources
+            if (demo || resources != null) {
+                ParkMapCanvas(visible, if (demo) { if (satellite.configured) satellite.runtime else vector.runtime } else resources!!.runtime,
+                    if (demo) { if (satellite.configured) satellite.styleUrl else vector.styleUrl } else resources!!.styleUrl,
+                    fitRequest, { selected = it }, { failed = true },
+                    topOverlay = 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.sightings.firstOrNull(), parkJson = catalogue.boundary.toString())
+            } else {
+                Text(if (preparedState.opening) "Opening map…" else "Map storage unavailable. Open Offline maps to retry.", Modifier.align(Alignment.Center).padding(24.dp))
+            }
         }
         MapFilters(rangeName, { rangeName = it }, state.currentDriveWaypoints.isNotEmpty(), { fitRequest++ })
         if (failed) Surface(Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 16.dp, end = 16.dp)) {
