@@ -96,13 +96,15 @@ fun SafariControls(
 ) {
     val demo = LocalDemoControls.current?.state
     val activeSafari by safari.activeSafari.collectAsState()
-    if (demo != null) {
+    if (demo != null && demo.scenario != dev.mokveld.safari.demo.DemoScenario.LIVE_GPS) {
         DriveActions(safari, demo.currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
         return
     }
     val permissionState = rememberLocationPermissionState()
     if (permissionState.isGranted) {
-        val currentWaypoint by rememberCurrentWayPointAsState()
+        val realWaypoint by rememberCurrentWayPointAsState()
+        val demoWaypoint = demo?.liveWaypoint?.collectAsState()?.value
+        val currentWaypoint = if (demo != null) demoWaypoint else realWaypoint
         if (activeSafari != null || currentWaypoint?.isInKruger() == true) {
             DriveActions(safari, currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
         } else {

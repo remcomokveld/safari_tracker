@@ -13,6 +13,7 @@ val LocalSafariGraph = staticCompositionLocalOf<SafariGraph> { error("") }
 
 @GraphExtension
 interface SafariGraph {
+    val demoController: dev.mokveld.safari.demo.DemoController
     val safariState: SafariState
     val animalDataSource: AnimalDataSource
     val exampleRouteDataSource: ExampleRouteDataSource

@@ -84,4 +84,38 @@ class ExperienceRepositoryTest {
             assertTrue(restored.isSightingSaved("draft-operation"))
         } finally { secondScope.coroutineContext.job.cancelAndJoin() }
     }
+    @Test
+    fun `live demo GPS origin survives reopening and exit cannot resurrect it`() = runTest {
+        val time = Instant.parse("2026-12-15T10:00:00Z")
+        val raw = Waypoint(time, 52.0, 5.0)
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val first = repository(firstScope)
+        val controller = dev.mokveld.safari.demo.DemoController(first)
+        controller.restore()
+        controller.select(DemoScenario.LIVE_GPS, emptyList(), listOf(raw), time)
+        controller.onLocationUpdate(raw)
+        controller.state.start(checkNotNull(controller.state.currentWaypoint))
+        controller.onLocationUpdate(Waypoint(time + 1.minutes, 52.001, 5.002))
+        val expected = controller.state.snapshot()
+        first.flush()
+        firstScope.coroutineContext.job.cancelAndJoin()
+
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val second = repository(secondScope)
+            val recovered = dev.mokveld.safari.demo.DemoController(second)
+            assertEquals(expected, recovered.restore())
+            assertTrue(recovered.isRecording.value)
+            recovered.onLocationUpdate(Waypoint(time + 2.minutes, 52.002, 5.003))
+            val points = checkNotNull(recovered.state.activeSafari.value).waypoints
+            assertEquals(3, points.size)
+            assertEquals(0.002, points.last().location.lat - points.first().location.lat, 0.000001)
+            assertEquals(raw, recovered.state.snapshot().gpsOrigin)
+            recovered.exit()
+            recovered.onLocationUpdate(Waypoint(time + 3.minutes, 52.003, 5.004))
+            assertFalse(recovered.isRecording.value)
+            assertNull(second.loadDemo())
+        } finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
 }
