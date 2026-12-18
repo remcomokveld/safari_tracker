@@ -33,3 +33,9 @@ Short home windows combine the park title and compact demo controls into one row
 Native verification exposed a marker crash: Mapbox's Compose annotation host was measured before a view-tree lifecycle owner existed. Sighting annotations now supply lifecycle and saved-state owners before attachment, inherit the parent composition, report their measured size, and explicitly dispose their compositions when removed. Labels sit below their coordinates with clearance for the latest-location dot. This is a presentation compatibility fix, with no storage or synchronization interface change.
 
 The home map dims the area outside the Kruger boundary with a 40% black scrim, leaving the park's imagery clear. The inverse boundary fill sits below drive geometry and location layers, so tracks, the latest position, sighting markers, and map controls retain their prominence. This replaces the previous faint fill inside the park. Camera constraints are unchanged.
+
+## Implementation notes — MapLibre evaluation
+
+A separate read-only demo comparison evaluates MapLibre Compose with OpenFreeMap vector tiles based on OpenStreetMap. The normal app continues using Mapbox. This is an experiment, not a renderer replacement decision. It reuses the sample route and animal icon vocabulary, draws the outside-park scrim, recalculates camera fitting on resize, and keeps center-only park constraints after zooming.
+
+The prototype owns a separate durable map-download database and two bounded packs: park overview through zoom 11 and sample-drive detail through zoom 14. Its bundled vector-only Liberty style uses a single font stack to stay within provider download limits. Real sightings and drafts are not accessed. See `work/maplibre-prototype.md` for validation and remaining decisions. AAOS and Android Auto support are not established by this experiment.

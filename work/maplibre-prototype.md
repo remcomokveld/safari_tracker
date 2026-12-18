@@ -1,0 +1,31 @@
+# MapLibre comparison prototype
+
+Branch: `codex/maplibre-prototype`. Open Demo → Compare MapLibre and Mapbox. Switch between the same whole-park/sample-drive views. Normal home and logging continue using Mapbox. The preview creates isolated sample state with no persistence callback or journal access.
+
+## Implementation
+
+- MapLibre Compose 0.22.0 alongside Mapbox; no SDK replacement yet.
+- OpenFreeMap vector tiles based on OpenStreetMap/OpenMapTiles; bundled Liberty vector subset, with raster background removed and one font stack. Attribution links and upstream license notices are included.
+- Existing full route/gaps, latest-location dot, animal markers/details and inverse Kruger scrim. Overlapping preview markers are suppressed; zooming reveals more. No clustering decision is made.
+- Size-dependent minimum zoom, locked park center at minimum, center bounded to park after zoom; native viewport-bounds constraints deliberately avoided because those zoom the entire viewport into the box. Resizing submits the fit after the new minimum is applied.
+- Separate durable `filesDir/map-preview/maps.db`; stable pack metadata, interrupted downloads resume without duplicates. No journal, sync, database migration, repository or server changes.
+- Park overview: maximum zoom 11, conservative 258-tile bound. Sample-drive detail: maximum zoom 14, 297-tile bound. SDK resource counts include fonts/sprites, not just tiles. Downloads pause at 40 MiB or 2,800 tiles; OpenFreeMap permits 50 MB/3,000 tiles per pack. Unique app User-Agent and default native download concurrency.
+- Downloaded-only switch clears only the prototype ambient cache and forces this MapLibre runtime offline. Pack definitions/content remain. It does not change Mapbox connectivity.
+
+## Validation
+
+- Debug assembly and all 44 safari feature unit tests passed. Four new tests cover invalid download ranges, tile budget, all-corner viewport fits and reduced landscape minimum.
+- Actual emulator native rendering: portrait 1080×2400, landscape 2400×1080 and compact 840×1050 at density 420; Compose toolbar preview at 320 dp also rendered. Animal cards no longer overlap at short sizes. Whole-park portrait map pixels remained identical after a pan gesture at minimum zoom; full park refitted in landscape. Mapbox and MapLibre sample-drive renders inspected.
+- Downloaded overview reached Ready at 24,579 KB and detail at 23,325 KB. Interrupted detail download by force-stop; reopened at 200/559 resources, 17,183 KB, Paused; Resume completed it. Overview remained Ready.
+- Enabled downloaded-only mode, turned airplane mode on and Wi-Fi/mobile data off, force-stopped/reopened app. Park, sample drive and zoomed detail rendered with labels and icons; both packs still Ready.
+- App installed with `adb install -r`; no app data cleared. Emulator size, rotation and connectivity restored.
+
+Evidence is in `/private/tmp/safari-maplibre/`: `final-park-portrait.png`, `park-after-pan.png`, `final-park-landscape.png`, `final-drive-landscape.png`, `final-drive-compact.png`, `mapbox-drive.png`, `cold-offline-park.png`, `cold-offline-drive.png`, `cold-offline-detail.png`, `download-recovery.xml`, `packs-ready.xml`, `cold-offline-packs.xml`, `final-build.log`, `preview.log`. These temporary artifacts are local, not committed.
+
+## Integration and remaining decisions
+
+Commits: `8448599` regions/dependency/tests; `7682527` comparison/offline packs/assets; `41153ea` resize and marker fixes. Parent `6a4a2dc` contains the requested system-bar contrast fix and must be included if integrating onto main. No push or main integration performed for this prototype.
+
+MapLibre Compose is beta. This prototype uses a light vector style and keeps both engines, increasing APK size; it is not a complete migration or automotive implementation. Camp/road/river labels were observed, but gates/waterholes and park-wide POI completeness still need a coverage audit. Full-park high-detail offline downloads are outside these bounded packs. A replacement decision must coordinate style/coverage, offline UX and production tile hosting/provider terms, SDK stability, and parked/in-motion automotive requirements. No new ADR number is consumed.
+
+Provider offline policy: https://openfreemap.org/ . MapLibre APIs: https://maplibre.org/maplibre-compose/ . Upstream style/license references and exact modifications are recorded in `features/safari/src/main/assets/map-preview/NOTICE.txt`.
