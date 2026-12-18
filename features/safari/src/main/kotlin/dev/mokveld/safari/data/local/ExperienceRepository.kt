@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
+import kotlin.time.Duration.Companion.minutes
 
 @Serializable
 data class SightingDraft(
@@ -96,8 +97,26 @@ class ExperienceRepository(
         }
     }
 
+    suspend fun setDevelopmentReplayPending(requestedAt: Instant?) {
+        awaitWrite { drafts.updateData { (it ?: Drafts()).copy(developmentReplayPending = requestedAt) } }
+    }
+
     suspend fun setDevelopmentReplayDrive(startedAt: Instant) {
-        awaitWrite { drafts.updateData { (it ?: Drafts()).copy(developmentReplayDrive = startedAt) } }
+        awaitWrite { drafts.updateData { (it ?: Drafts()).copy(developmentReplayDrive = startedAt, developmentReplayPending = null) } }
+    }
+
+    /** Recover a crash between normal SQL session creation and committing its replay marker. */
+    suspend fun recoverDevelopmentReplay(startedAt: Instant, startsAtCamp: Boolean): Boolean {
+        flush()
+        val current = drafts.data.first()
+        if (current?.developmentReplayDrive == startedAt) return true
+        val pending = current?.developmentReplayPending ?: return false
+        if (!startsAtCamp || startedAt < pending || startedAt - pending > 1.minutes) return false
+        awaitWrite { drafts.updateData { saved ->
+            if (saved?.developmentReplayPending == pending) saved.copy(developmentReplayDrive = startedAt, developmentReplayPending = null)
+            else saved
+        } }
+        return developmentReplayDrive() == startedAt
     }
 
     suspend fun developmentReplayDrive(): Instant? {
@@ -127,7 +146,7 @@ class ExperienceRepository(
     }
 
     @Serializable
-    private data class Drafts(val entries: Map<String, SightingDraft> = emptyMap(), val developmentReplayDrive: Instant? = null)
+    private data class Drafts(val entries: Map<String, SightingDraft> = emptyMap(), val developmentReplayDrive: Instant? = null, val developmentReplayPending: Instant? = null)
     private object DraftsSpec : DataStoreProvider.Spec<Drafts> {
         override val fileName = "sighting-drafts"
         override val serializer = Drafts.serializer()

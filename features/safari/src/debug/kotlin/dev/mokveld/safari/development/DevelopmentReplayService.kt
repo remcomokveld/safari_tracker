@@ -37,7 +37,9 @@ class DevelopmentReplayService : Service() {
         if (replay?.isActive != true) replay = scope.launch {
             val graph = (application as SafariGraph.Owner).safariGraph
             val session = graph.safariDataSource.getActiveSessionStream().first()
-            if (session == null || graph.experienceRepository.developmentReplayDrive() != session.startTime) { stopSelf(); return@launch }
+            if (session == null) { stopSelf(); return@launch }
+            val first = graph.safariDataSource.getWaypoints(session.id).first().firstOrNull()
+            if (!graph.experienceRepository.recoverDevelopmentReplay(session.startTime, first?.location == developmentIdleWaypoint().location)) { stopSelf(); return@launch }
             val route = graph.exampleRouteDataSource.loadWaypoints()
             while (isActive) {
                 val active = graph.safariDataSource.getActiveSessionStream().first()

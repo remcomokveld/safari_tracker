@@ -8,6 +8,8 @@ import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.overview.SafariGraph
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
 fun developmentSafariState(activity: ComponentActivity, normal: SafariState): SafariState {
@@ -16,10 +18,20 @@ fun developmentSafariState(activity: ComponentActivity, normal: SafariState): Sa
         override suspend fun start(waypoint: Waypoint) {
             // Never reinterpret a pre-existing real drive as a replay.
             if (graph.safariDataSource.hasActiveSafari()) return
-            normal.start(waypoint)
-            val session = graph.safariDataSource.getActiveSessionStream().first { it != null }!!
-            graph.experienceRepository.setDevelopmentReplayDrive(session.startTime)
-            activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+            // SQL activation replaces the idle Compose branch and cancels its scope. Finish this
+            // bounded durable transition even when that branch is disposed.
+            withContext(NonCancellable) {
+                graph.experienceRepository.setDevelopmentReplayPending(Clock.System.now())
+                try { normal.start(waypoint) }
+                catch (failure: Exception) {
+                    // A known failed start has no replay intent to recover. Process death leaves it durable.
+                    graph.experienceRepository.setDevelopmentReplayPending(null)
+                    throw failure
+                }
+                val session = graph.safariDataSource.getActiveSessionStream().first { it != null }!!
+                graph.experienceRepository.setDevelopmentReplayDrive(session.startTime)
+                activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+            }
         }
         override fun finish() {
             activity.stopService(Intent(activity, DevelopmentReplayService::class.java))
@@ -32,8 +44,11 @@ fun resumeDevelopmentDrive(activity: ComponentActivity) {
     activity.lifecycleScope.launch {
         val graph = (activity.application as SafariGraph.Owner).safariGraph
         val session = graph.safariDataSource.getActiveSessionStream().first()
-        if (session != null && graph.experienceRepository.developmentReplayDrive() == session.startTime) {
-            activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+        if (session != null) {
+            val first = graph.safariDataSource.getWaypoints(session.id).first().firstOrNull()
+            if (graph.experienceRepository.recoverDevelopmentReplay(session.startTime, first?.location == developmentIdleWaypoint().location)) {
+                activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+            }
         }
     }
 }

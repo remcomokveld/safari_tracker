@@ -13,6 +13,7 @@ import kotlinx.io.files.Path
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.offline.*
+import kotlin.time.Duration.Companion.seconds
 
 internal data class PreparationState(
     val opening: Boolean = true,
@@ -40,6 +41,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
     internal val state = snapshot.asStateFlow()
     internal var resources: PreparedMapResources? = null
         private set
+    private var openedResources: PreparedMapResources? = null
     private val blocked = mutableSetOf<String>()
 
     private var openingJob: Job = scope.launch { open() }
@@ -60,12 +62,17 @@ class RequiredOfflineMaps private constructor(application: Application) {
                     maximumCacheSizeBytes = 5L * 1024 * 1024
                 }, android.net.Uri.fromFile(style).toString())
             }
+            openedResources = created
             resources = created
             created.runtime.offlineStorage.state.collectLatest { storageState ->
                 when (storageState) {
                     is OfflineStorageState.Loading -> snapshot.value = PreparationState()
-                    is OfflineStorageState.Failed -> snapshot.value = PreparationState(opening = false, error = "Saved maps could not be opened. Free device storage, then retry.")
+                    is OfflineStorageState.Failed -> {
+                        resources = null
+                        snapshot.value = PreparationState(opening = false, error = "Saved maps could not be opened. Free device storage, then retry.")
+                    }
                     is OfflineStorageState.Ready -> {
+                        resources = created
                         val owned = storageState.packs.filter { pack -> RequiredMapPlan.sections.any { it.id == pack.metadata.value?.decodeToString() } }
                         if (owned.isEmpty()) publish(emptyList())
                         else combine(owned.map { pack -> pack.downloadProgress.map { progress ->
@@ -82,6 +89,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
+            resources = null
             snapshot.value = PreparationState(opening = false, error = "Map storage is unavailable. Free device storage and retry. Your drive and sightings are safe.")
         }
     }
@@ -117,7 +125,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
 
     /** A drive start rechecks actual pack status and files, never a saved setup Boolean. */
     suspend fun verifyReady(): Boolean {
-        state.first { !it.opening }
+        if (withTimeoutOrNull(10.seconds) { state.first { !it.opening } } == null) return false
         refresh()
         return state.value.ready
     }
@@ -162,7 +170,8 @@ class RequiredOfflineMaps private constructor(application: Application) {
         mutex.withLock {
             if (snapshot.value.error != null || resources == null) {
                 openingJob.cancelAndJoin()
-                resources?.runtime?.close()
+                openedResources?.runtime?.close()
+                openedResources = null
                 resources = null
                 snapshot.value = PreparationState()
                 openingJob = scope.launch { open() }
