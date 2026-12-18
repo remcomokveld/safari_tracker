@@ -41,6 +41,7 @@ internal fun MapPreviewScreen(close: () -> Unit) {
     var satelliteFailed by remember { mutableStateOf(false) }
     var satelliteRetry by remember { mutableIntStateOf(0) }
     var drive by rememberSaveable { mutableStateOf(false) }
+    var satelliteDownloads by rememberSaveable { mutableStateOf(false) }
     var satellitePacks by rememberSaveable { mutableStateOf(false) }
     var offlineSheet by rememberSaveable { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Sighting?>(null) }
@@ -122,10 +123,14 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                 } else androidx.compose.ui.text.AnnotatedString("Read-only sample drive"),
                 style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f),
             )
-            if (satellite) TextButton(onClick = { satellitePacks = true }) { Text("Offline trial") }
+            if (satellite) TextButton(onClick = { satelliteDownloads = true }) { Text("Offline maps") }
             else TextButton(onClick = { offlineSheet = true }) { Text("Offline maps") }
         }
     }
+    if (satelliteDownloads) MapLibreSatelliteSheet(imagery, session?.waypoints.orEmpty(),
+        close = { satelliteDownloads = false },
+        view = { drive = true; fitRequest++; satelliteDownloads = false },
+        sdkTrial = { satelliteDownloads = false; satellitePacks = true })
     if (offlineSheet) PrototypeOfflineSheet(offline, session?.waypoints.orEmpty()) { offlineSheet = false }
     selected?.let { SightingDetails(it) { selected = null } }
 }
@@ -134,7 +139,7 @@ internal fun MapPreviewScreen(close: () -> Unit) {
 internal fun MapPreviewToolbar(maplibre: Boolean, drive: Boolean, engine: (Boolean) -> Unit, view: (Boolean) -> Unit, satellite: Boolean = false, selectSatellite: () -> Unit = {}) {
     LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item { FilterChip(selected = maplibre && !satellite, onClick = { engine(true) }, label = { Text("MapLibre") }) }
-        item { FilterChip(selected = satellite, onClick = selectSatellite, label = { Text("Satellite (online)") }) }
+        item { FilterChip(selected = satellite, onClick = selectSatellite, label = { Text("Satellite") }) }
         item { FilterChip(selected = !maplibre, onClick = { engine(false) }, label = { Text("Mapbox") }) }
         item { FilterChip(selected = !drive, onClick = { view(false) }, label = { Text("Whole park") }) }
         item { FilterChip(selected = drive, onClick = { view(true) }, label = { Text("Sample drive") }) }
