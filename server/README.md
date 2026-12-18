@@ -65,6 +65,8 @@ The smoke script creates an isolated token, container and volume. It verifies un
 
 ## Limits and runtime settings
 
+For non-local invite-only testing, see [Railway configuration and provisioning](../.railway/README.md). Its first-start hash bootstrap persists credentials on the data volume and preserves later revocations. The default local image remains non-root; the Railway entrypoint prepares a root-owned mount before dropping JVM privileges.
+
 Ktor applies separate per-tester buckets of **200 upload requests/minute** and **120 download requests/minute**, plus a coarse **2,000 requests/minute** admission bucket before authentication (health costs zero). The 200-request burst allows the existing 100-sighting offline batch and retries. Exhaustion returns 429 with `Retry-After`. Identity comes from a verified token, never a client-supplied identity or forwarded-IP header. Rate state is in memory and resets on restart; distributed quotas and edge DDoS protection remain later work. These controls limit access/spam; truthful sighting reporting and moderation are separate concerns.
 
 | Variable | Local default | Image default |
@@ -74,6 +76,7 @@ Ktor applies separate per-tester buckets of **200 upload requests/minute** and *
 | `DATABASE_PATH` | `community.sqlite` | `/data/community.sqlite` |
 | `TESTER_TOKENS_PATH` | `testers.json` | `/config/testers.json` |
 | `CATALOGUE_PATH` | Bundled baseline | Bundled baseline |
+| `TESTER_BOOTSTRAP_JSON` | Unset | Unset; optional hash-only first-start seed |
 
 Positional `[database-path] [port] [catalogue-json-path]` arguments override those corresponding environment values. Invalid settings fail before serving. Missing database parent directories are created. `/health` is a liveness check, not a continuous database-write probe.
 

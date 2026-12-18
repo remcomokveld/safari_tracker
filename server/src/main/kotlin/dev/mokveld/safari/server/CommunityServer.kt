@@ -146,6 +146,7 @@ fun main(args: Array<String>) {
     val config = ServerConfiguration.from(args)
     val catalogue = config.catalogue?.let { Json.decodeFromString<ParkCatalogue>(Files.readString(it)) }
         ?.validate(BundledParkCatalogue.value) ?: BundledParkCatalogue.value
+    TesterAccessBootstrap.initialize(config.testerTokens, System.getenv("TESTER_BOOTSTRAP_JSON"))
     val access = TesterAccess.fromFile(config.testerTokens)
     val store = CommunityStore(config.database)
     embeddedServer(Netty, host = config.bindHost, port = config.port) {
