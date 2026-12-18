@@ -122,9 +122,11 @@ class LocationService : LifecycleService() {
             notificationJob = lifecycleScope.launch {
                 val source = (application as SafariGraph.Owner).safariGraph.safariDataSource
                 source.getActiveSessionStream().collect { session ->
-                    if (isTracking) getSystemService(NotificationManager::class.java).notify(
+                    if (isTracking) ServiceCompat.startForeground(
+                        this@LocationService,
                         NOTIFICATION_ID,
                         dev.mokveld.safari.notifications.safariNotification(this@LocationService, CHANNEL_ID, replay = false, sessionId = session?.id),
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
                     )
                 }
             }

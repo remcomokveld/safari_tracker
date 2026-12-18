@@ -35,7 +35,9 @@ class DevelopmentReplayService : Service() {
             // Repeated start commands (including returning from confirmation) retain this action
             // while the existing replay job continues; they must not replace it with a placeholder.
             replaySessionId = session.id
-            manager.notify(1002, dev.mokveld.safari.notifications.safariNotification(this@DevelopmentReplayService, "development_replay", replay = true, sessionId = session.id))
+            ServiceCompat.startForeground(this@DevelopmentReplayService, 1002,
+                dev.mokveld.safari.notifications.safariNotification(this@DevelopmentReplayService, "development_replay", replay = true, sessionId = session.id),
+                if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
             val route = graph.exampleRouteDataSource.loadWaypoints()
             while (isActive) {
                 val active = graph.safariDataSource.getActiveSessionStream().first()
