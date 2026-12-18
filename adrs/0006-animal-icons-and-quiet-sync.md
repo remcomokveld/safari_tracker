@@ -43,3 +43,11 @@ The prototype owns a separate durable map-download database and two bounded pack
 The renderer evaluation also includes a separate MapTiler SDK Offline Pack API trial. A bounded satellite pack survives pause/restart/resume and renders through MapTiler's SDK after a cold airplane-mode start. This uses a WebView-backed renderer and SDK-managed local pack server. It is a basemap-only evaluation; normal rendering and agreed home camera behavior remain unchanged. A full renderer replacement is still an open architecture decision.
 
 The evaluation now also verifies MapTiler satellite downloads through MapLibre's own offline storage, retaining the native route and animal overlays. Full glyph downloads exceeded the trial size budget; the satellite runtime limits label scripts to Latin/Greek/Cyrillic through the supported resource-provider API. Cold airplane-mode rendering passed with the bounded pack. This remains an isolated renderer evaluation, not a main renderer migration.
+
+## Implementation notes — accepted MapLibre migration
+
+Following the renderer comparison, the user chose to remove Mapbox. The Android home and sighting-route maps now use native MapLibre Compose. Home uses MapTiler satellite when a client key is configured and OpenFreeMap vector tiles otherwise; the route selector uses vector tiles. Mapbox SDK dependencies, authenticated Maven access, token resource, annotations, and coordinate conversion helpers are removed. The preceding evaluation notes describe historical checkpoints.
+
+The full-park minimum zoom, pan lock at that level, center bounds after zooming, resize fitting, outside-park scrim, full drive track, prominent latest position, filters, and animal details remain. Attribution sits outside floating controls. Native rendering and recovery checks are recorded in `work/remove-mapbox.md`. Stored waypoint fields, database schemas, repositories, and synchronization contracts are unchanged.
+
+Existing bounded native offline packs are reused by the main maps. Satellite label downloads retain the evaluated Latin/Greek/Cyrillic script limit. Arbitrary-area offline download UX, automotive runtime support, and distribution remain separate decisions. The migration is on a feature branch pending coordinated integration.
