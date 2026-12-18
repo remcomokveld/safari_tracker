@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -60,13 +61,19 @@ internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styl
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current.density
-    var parkCamera by remember { mutableStateOf<CameraPosition?>(null) }
+    val parkCamera = remember(size, density) {
+        if (size.width == 0 || size.height == 0) null
+        else prototypeFit(PrototypePark, size.width / density.toDouble(), size.height / density.toDouble())
+    }
+    var markerSizes by remember { mutableStateOf<Map<Sighting, IntSize>>(emptyMap()) }
     val drive = state.currentDriveWaypoints.isNotEmpty()
     LaunchedEffect(size, density, drive, fitRequest) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
-        val park = prototypeFit(PrototypePark, size.width / density.toDouble(), size.height / density.toDouble())
-        parkCamera = park
+        val park = parkCamera ?: return@LaunchedEffect
         val target = if (drive) prototypeFit(prototypeDriveRegion(state.currentDriveWaypoints), size.width / density.toDouble(), size.height / density.toDouble()) else park
+        // Let the resized view apply its new minimum before submitting the fitted camera.
+        // Otherwise the previous portrait minimum can clamp a landscape overview fit.
+        withFrameNanos { }
         map.moveCamera(target.copy(zoom = maxOf(target.zoom, park.zoom)).toCameraUpdate())
     }
     val current = map.cameraPosition
@@ -81,14 +88,30 @@ internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styl
             map.moveCamera(CameraUpdate(center = center))
         }
     }
+    val viewport = map.viewport
+    val visibleSightings = if (!drive || viewport == null) emptyList() else {
+        val occupied = mutableListOf<Rect>()
+        state.sightings.filter { sighting ->
+            val point = viewport.screenLocationFromPosition(Position(longitude = sighting.location.long, latitude = sighting.location.lat)) ?: return@filter false
+            val measured = markerSizes[sighting]
+            val width = measured?.width?.div(density) ?: 48f
+            val height = measured?.height?.div(density) ?: 58f
+            val rect = Rect(point.x.value - width / 2 - 4, point.y.value + 16,
+                point.x.value + width / 2 + 4, point.y.value + 24 + height)
+            val fits = rect.left >= 0 && rect.top >= 0 && rect.right <= size.width / density && rect.bottom <= size.height / density
+            (fits && occupied.none { it.overlaps(rect) }).also { if (it) occupied += rect }
+        }
+    }
     MaplibreMap(
         modifier = Modifier.fillMaxSize().onSizeChanged { size = it }, state = map,
         cameraConstraints = CameraConstraints { minZoom = minimum; maxZoom = 16.0; maxPitch = PitchLimit.Fixed(0.0) },
         gestureOptions = GestureOptions { pan { enabled = !atMinimum }; rotate { enabled = false }; pitch { enabled = false } },
         overlay = {
-            if (drive) state.sightings.forEach { sighting ->
+            visibleSightings.forEach { sighting ->
                 key(sighting) {
-                    Box(Modifier.placedAt(Position(longitude = sighting.location.long, latitude = sighting.location.lat), Alignment.TopCenter).padding(top = 20.dp)) {
+                    Box(Modifier.placedAt(Position(longitude = sighting.location.long, latitude = sighting.location.lat), Alignment.TopCenter).padding(top = 20.dp).onSizeChanged {
+                        if (markerSizes[sighting] != it) markerSizes = markerSizes + (sighting to it)
+                    }) {
                         SightingMarker(sighting, Clock.System.now()) { select(sighting) }
                     }
                 }
