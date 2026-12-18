@@ -1,7 +1,6 @@
 package dev.mokveld.safari.data.local
 
-import com.mapbox.geojson.FeatureCollection
-import com.mapbox.geojson.Point
+import kotlinx.serialization.json.*
 import dev.mokveld.foundation.common.resources.ResourceReader
 import dev.mokveld.safari.data.Waypoint
 import dev.zacsweers.metro.Inject
@@ -13,13 +12,18 @@ import kotlin.time.Instant
 @Inject
 class ExampleRouteDataSource(private val resourceReader: ResourceReader) {
     suspend fun loadWaypoints(): List<Waypoint> = withContext(currentDispatchers().io) {
-        FeatureCollection.fromJson(resourceReader.read("waypoints.geojson")).features().orEmpty()
-            .map { feature ->
-                val point = feature.geometry() as? Point ?: error("Example route must contain GPS points")
-                Waypoint(Instant.parse(feature.getStringProperty("time")), point.latitude(), point.longitude())
-            }
-            .sortedBy { it.time }
-            .distinctBy { it.time }
-            .also { require(it.isNotEmpty()) { "Example route is empty" } }
+        parseExampleRoute(resourceReader.read("waypoints.geojson"))
     }
+}
+
+/** GeoJSON parsing is independent of the map renderer; recorded coordinates/timestamps are preserved. */
+internal fun parseExampleRoute(json: String): List<Waypoint> {
+    return Json.parseToJsonElement(json).jsonObject["features"]?.jsonArray.orEmpty().map { element ->
+        val feature = element.jsonObject
+        val geometry = feature.getValue("geometry").jsonObject
+        require(geometry["type"]?.jsonPrimitive?.content == "Point") { "Example route must contain GPS points" }
+        val coordinate = geometry.getValue("coordinates").jsonArray
+        Waypoint(Instant.parse(feature.getValue("properties").jsonObject.getValue("time").jsonPrimitive.content),
+            coordinate[1].jsonPrimitive.double, coordinate[0].jsonPrimitive.double)
+    }.sortedBy { it.time }.distinctBy { it.time }.also { require(it.isNotEmpty()) { "Example route is empty" } }
 }

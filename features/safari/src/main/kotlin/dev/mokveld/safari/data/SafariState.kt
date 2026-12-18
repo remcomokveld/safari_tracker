@@ -44,11 +44,7 @@ data class Waypoint(
     ) : this(time, Point(lat = lat, long = long))
 
     @Serializable
-    data class Point(val lat: Double, val long: Double) {
-        fun asPoint(): com.mapbox.geojson.Point {
-            return com.mapbox.geojson.Point.fromLngLat(long, lat)
-        }
-    }
+    data class Point(val lat: Double, val long: Double)
 }
 
 fun Location.asWayPoint() =

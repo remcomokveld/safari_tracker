@@ -39,6 +39,7 @@ data class DemoSnapshot(
     val active: DemoSessionSnapshot?,
     val sightings: List<Sighting>,
     val appliedOperations: List<String> = emptyList(),
+    val gpsOrigin: Waypoint? = null,
 )
 
 /** Ordered writes outlive screens; a read barrier waits for all preceding UI edits. */

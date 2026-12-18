@@ -107,4 +107,46 @@ class DemoSafariStateTest {
         assertTrue(route.all { it.location in recorded.map { point -> point.location } })
     }
 
+    @Test
+    fun `live GPS anchors once and records only newer real movement into demo`() = runTest {
+        val demo = DemoSafariState()
+        demo.load(DemoScenario.LIVE_GPS, animals, recorded, now)
+        assertNull(demo.currentWaypoint)
+        assertNull(demo.activeSafari.value)
+        val raw = Waypoint(now, 52.0, 5.0)
+        demo.onLocationUpdate(raw)
+        val anchor = checkNotNull(demo.currentWaypoint)
+        assertEquals(LIVE_GPS_LATITUDE, anchor.location.lat, 0.000001)
+        assertEquals(LIVE_GPS_LONGITUDE, anchor.location.long, 0.000001)
+        demo.start(anchor)
+        val moved = Waypoint(now + 1.minutes, 52.001, 5.002)
+        demo.onLocationUpdate(moved)
+        demo.onLocationUpdate(moved)
+        demo.onLocationUpdate(raw)
+        val points = checkNotNull(demo.activeSafari.value).waypoints
+        assertEquals(2, points.size)
+        assertEquals(0.001, points.last().location.lat - anchor.location.lat, 0.000001)
+        assertEquals(0.002, points.last().location.long - anchor.location.long, 0.000001)
+        assertEquals(moved.time, points.last().time)
+        demo.finish()
+        demo.onLocationUpdate(Waypoint(now + 2.minutes, 52.002, 5.003))
+        assertNull(demo.activeSafari.value)
+    }
+
+    @Test
+    fun `GPS fixes cannot mutate sample scenarios and switching live GPS reanchors`() {
+        val demo = DemoSafariState()
+        demo.load(DemoScenario.SIGHTINGS_AND_STOPS, animals, recorded, now)
+        val snapshot = demo.snapshot()
+        demo.onLocationUpdate(Waypoint(now + 1.minutes, 52.0, 5.0))
+        assertEquals(snapshot, demo.snapshot())
+        demo.load(DemoScenario.LIVE_GPS, animals, recorded, now)
+        demo.onLocationUpdate(Waypoint(now, Double.NaN, 5.0))
+        assertNull(demo.currentWaypoint)
+        demo.onLocationUpdate(Waypoint(now, 52.0, 5.0))
+        demo.load(DemoScenario.LIVE_GPS, animals, recorded, now)
+        demo.onLocationUpdate(Waypoint(now + 1.minutes, -33.0, 18.0))
+        assertEquals(LIVE_GPS_LATITUDE, checkNotNull(demo.currentWaypoint).location.lat, 0.000001)
+    }
+
 }

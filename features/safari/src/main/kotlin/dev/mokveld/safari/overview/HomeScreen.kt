@@ -17,6 +17,10 @@ import dev.mokveld.safari.demo.DemoModeButton
 import dev.mokveld.safari.demo.LocalDemoControls
 import dev.mokveld.safari.demo.LocalSafariState
 import dev.mokveld.safari.map.SafariMap
+import dev.mokveld.safari.map.MapAttribution
+import androidx.compose.runtime.*
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import dev.mokveld.safari.sightings.add.OpenAddSightingDialog
 import dev.mokveld.safari.wishlist.OpenWishList
 
@@ -24,6 +28,8 @@ import dev.mokveld.safari.wishlist.OpenWishList
 fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightingDialog) {
     val catalogue = currentParkCatalogue()
     val safariState = LocalSafariState.current
+    var controlsHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val shortWindow = maxHeight < 480.dp
         val wideWindow = maxWidth >= 600.dp
@@ -49,15 +55,15 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
             if (!shortWindow) DemoModeBanner(compact = true)
             context(safariState) {
                 Box(Modifier.weight(1f)) {
-                    SafariMap(Modifier.fillMaxSize())
+                    SafariMap(Modifier.fillMaxSize(), bottomOverlay = with(density) { controlsHeight.toDp() } + 8.dp)
                     SafariControls(
                         openWishList = openWishList,
                         openAddSightingDialog = openAddSightingDialog,
-                        // Leave the map's logo and attribution in their own bottom strip.
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { controlsHeight = it.height }.padding(bottom = 16.dp),
                     )
                 }
             }
+            MapAttribution()
         }
     }
 }

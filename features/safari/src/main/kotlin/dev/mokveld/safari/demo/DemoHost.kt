@@ -16,6 +16,7 @@ import dev.mokveld.safari.overview.LocalSafariGraph
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
+import dev.mokveld.safari.map.MapPreviewScreen
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.local.ExampleRouteDataSource
 import dev.mokveld.safari.data.Animal
@@ -38,19 +39,20 @@ fun DemoHost(
     content: @Composable () -> Unit,
 ) {
     val repository = LocalSafariGraph.current.experienceRepository
-    val demo = remember(repository) { DemoSafariState(repository::saveDemo) }
+    val controller = LocalSafariGraph.current.demoController
+    val demo = controller.state
     var restored by remember { mutableStateOf(false) }
     var scenarioName by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var mapPreview by rememberSaveable { mutableStateOf(false) }
     var animals by remember { mutableStateOf<List<Animal>>(emptyList()) }
     var route by remember { mutableStateOf<List<Waypoint>>(emptyList()) }
     var loadFailed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(repository) {
         try {
-            val snapshot = repository.loadDemo()
+            val snapshot = controller.restore()
             if (snapshot != null) {
-                demo.restore(snapshot)
                 scenarioName = snapshot.scenario
             } else scenarioName = null
         } catch (cancelled: CancellationException) { throw cancelled }
@@ -70,7 +72,7 @@ fun DemoHost(
         }
         val scenario = DemoScenario.entries.firstOrNull { it.name == scenarioName }
         if (scenario != null && animals.isNotEmpty() && route.isNotEmpty() && demo.scenario != scenario) {
-            demo.load(scenario, animals, route, Clock.System.now())
+            controller.select(scenario, animals, route, Clock.System.now())
             resetNavigation()
         }
     }
@@ -78,14 +80,15 @@ fun DemoHost(
     val controls = DemoControls(
         state = demo.takeIf { enabled },
         choose = { choosing = true },
-        exit = { repository.saveDemo(null); scenarioName = null; choosing = false; resetNavigation() },
+        exit = { controller.exit(); scenarioName = null; choosing = false; resetNavigation() },
     )
     if (!restored) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
     CompositionLocalProvider(LocalSightingScope provides (if (enabled) "demo" else "real"), LocalSafariState provides (if (enabled) demo else realState), LocalDemoControls provides controls) {
-        key(scenarioName) { content() }
+        if (mapPreview) MapPreviewScreen { mapPreview = false }
+        else key(scenarioName) { content() }
         if (choosing) {
             AlertDialog(
                 onDismissRequest = { choosing = false },
@@ -93,6 +96,9 @@ fun DemoHost(
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.demo_explanation))
+                        OutlinedButton(onClick = { choosing = false; mapPreview = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Map and offline preview")
+                        }
                         when {
                             loadFailed -> {
                                 Text(stringResource(R.string.demo_load_failed))
@@ -103,7 +109,7 @@ fun DemoHost(
                                 OutlinedButton(
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = {
-                                        demo.load(scenario, animals, route, Clock.System.now())
+                                        controller.select(scenario, animals, route, Clock.System.now())
                                         scenarioName = scenario.name
                                         choosing = false
                                         resetNavigation()
@@ -163,6 +169,7 @@ private fun DemoBannerContent(scenario: DemoScenario?, choose: () -> Unit, exit:
 }
 
 internal val DemoScenario.title: Int get() = when (this) {
+    DemoScenario.LIVE_GPS -> R.string.demo_live_gps
     DemoScenario.BEFORE_DRIVE -> R.string.demo_before
     DemoScenario.EMPTY_DRIVE -> R.string.demo_empty
     DemoScenario.SIGHTINGS_AND_STOPS -> R.string.demo_stops
@@ -170,6 +177,7 @@ internal val DemoScenario.title: Int get() = when (this) {
     DemoScenario.FINISHED_DRIVE -> R.string.demo_finished
 }
 internal val DemoScenario.description: Int get() = when (this) {
+    DemoScenario.LIVE_GPS -> R.string.demo_live_gps_description
     DemoScenario.BEFORE_DRIVE -> R.string.demo_before_description
     DemoScenario.EMPTY_DRIVE -> R.string.demo_empty_description
     DemoScenario.SIGHTINGS_AND_STOPS -> R.string.demo_stops_description
@@ -187,4 +195,10 @@ private fun DemoModeBannerPreview() {
 @Composable
 private fun ShortWindowDemoBannerPreview() {
     MaterialTheme { DemoBannerContent(DemoScenario.SIGHTINGS_AND_STOPS, {}, {}, compact = true, showScenario = false) }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun LiveGpsDemoBannerPreview() {
+    MaterialTheme { DemoBannerContent(DemoScenario.LIVE_GPS, {}, {}, compact = true) }
 }

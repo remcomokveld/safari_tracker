@@ -73,3 +73,9 @@ Added the user's requested visual focus treatment: a world polygon with Kruger c
 ## Main integration — 2026-12-17
 
 Reviewed the feature diff and confirmed the main checkout was clean and a direct ancestor. Fast-forwarded main through `80d1a41` without conflicts. Ran `./gradlew :features:safari:testDebugUnitTest :app:assembleDebug` in the main checkout: successful build, 40 tests, zero failures/errors. Updated WORKSTREAMS to mark the milestone integrated. The previous native rendering/recovery evidence remains applicable because integration did not change source code. No remote update or community-sync integration was performed.
+
+## System-bar contrast follow-up — 2026-12-18
+
+The phone screenshot exposed the light platform window background behind transparent system bars while Compose rendered a dark header. The activity now wraps all app content in a full-size Material surface, painting the inset areas and supplying the matching content color. System bar icon appearance follows the system theme through a Compose side effect, including in-place configuration changes. The same root content color fixes the unreadable black text in the dark outside-Kruger card.
+
+The debug build passed. Native API 37.1 checks covered dark/light portrait, dark landscape, and a live theme switch with the app process unchanged. Inspected the real-mode dark home card as well. Captures are in `/private/tmp/safari-system-bars/` (`dark-portrait.png`, `light-portrait.png`, `dark-landscape.png`, `dark-real-home.png`). Restored the emulator's light theme, portrait rotation and original demo scenario; no app data was cleared. Packaged the same source for 32/64-bit ARM phones using a temporary ABI-filter init script. This follow-up is on `codex/system-bar-contrast`, based on integrated main `6220931`; it is not yet merged into main.

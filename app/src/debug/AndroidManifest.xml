@@ -1,5 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application android:networkSecurityConfig="@xml/community_network_security"
+        tools:replace="android:networkSecurityConfig">
         <activity android:name=".TesterAccessActivity" android:label="Safari tester access" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

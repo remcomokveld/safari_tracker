@@ -1,8 +1,6 @@
 package dev.mokveld.safari.map
 
-import com.mapbox.geojson.FeatureCollection
-import com.mapbox.geojson.LineString
-import com.mapbox.geojson.Point
+import kotlinx.serialization.json.*
 import dev.mokveld.safari.data.Waypoint
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -12,14 +10,21 @@ import kotlin.time.Instant
 class DriveTrackTest {
     private val start = Instant.parse("2026-12-15T10:00:00Z")
     private fun point(minute: Int) = Waypoint(start + minute.minutes, -24.99 + minute * 0.001, 31.59 + minute * 0.001)
-    private fun lines(track: DriveTrack) = FeatureCollection.fromJson(track.lineJson).features().orEmpty()
-        .map { it.geometry() as LineString }
-
-    private fun assertCoordinates(expected: List<Point>, actual: List<Point>) {
+    private fun features(json: String) = Json.parseToJsonElement(json).jsonObject.getValue("features").jsonArray
+    private fun coordinate(json: JsonElement): Waypoint.Point {
+        val coordinates = json.jsonArray
+        return Waypoint.Point(coordinates[1].jsonPrimitive.double, coordinates[0].jsonPrimitive.double)
+    }
+    private fun lines(track: DriveTrack) = features(track.lineJson).map {
+        val geometry = it.jsonObject.getValue("geometry").jsonObject
+        assertEquals("LineString", geometry["type"]?.jsonPrimitive?.content)
+        geometry.getValue("coordinates").jsonArray.map(::coordinate)
+    }
+    private fun assertCoordinates(expected: List<Waypoint.Point>, actual: List<Waypoint.Point>) {
         assertEquals(expected.size, actual.size)
         expected.zip(actual).forEach { (a, b) ->
-            assertEquals(a.latitude(), b.latitude(), 0.000001)
-            assertEquals(a.longitude(), b.longitude(), 0.000001)
+            assertEquals(a.lat, b.lat, 0.000001)
+            assertEquals(a.long, b.long, 0.000001)
         }
     }
 
@@ -27,8 +32,8 @@ class DriveTrackTest {
     fun `full route retains every recorded point in time order`() {
         val recorded = (0..30).map(::point)
         val track = DriveTrack(recorded.reversed())
-        assertCoordinates(recorded.map { it.location.asPoint() }, lines(track).single().coordinates())
-        assertEquals(recorded.map { it.location.asPoint() }, track.coordinates)
+        assertCoordinates(recorded.map { it.location }, lines(track).single())
+        assertEquals(recorded.map { it.location }, track.coordinates)
     }
 
     @Test
@@ -36,8 +41,8 @@ class DriveTrackTest {
         val track = DriveTrack(listOf(point(0), point(1), point(10), point(11)))
         val segments = lines(track)
         assertEquals(2, segments.size)
-        assertCoordinates(listOf(point(0), point(1)).map { it.location.asPoint() }, segments[0].coordinates())
-        assertCoordinates(listOf(point(10), point(11)).map { it.location.asPoint() }, segments[1].coordinates())
+        assertCoordinates(listOf(point(0), point(1)).map { it.location }, segments[0])
+        assertCoordinates(listOf(point(10), point(11)).map { it.location }, segments[1])
         assertEquals(4, track.coordinates.size)
     }
 
@@ -45,34 +50,34 @@ class DriveTrackTest {
     fun `new GPS samples extend the complete track rather than replacing it`() {
         val original = DriveTrack(listOf(point(0), point(1)))
         val extended = DriveTrack(listOf(point(0), point(1), point(2)))
-        assertEquals(lines(original).single().coordinates(), lines(extended).single().coordinates().dropLast(1))
-        assertEquals(point(2).location.asPoint(), extended.coordinates.last())
+        assertEquals(lines(original).single(), lines(extended).single().dropLast(1))
+        assertEquals(point(2).location, extended.coordinates.last())
     }
 
     @Test
     fun `empty and single point tracks produce valid geometry`() {
         val empty = DriveTrack(emptyList())
         assertTrue(lines(empty).isEmpty())
-        assertTrue(FeatureCollection.fromJson(empty.anchorsJson).features().orEmpty().isEmpty())
+        assertTrue(features(empty.anchorsJson).isEmpty())
         val single = DriveTrack(listOf(point(0)))
         assertTrue(lines(single).isEmpty())
-        assertEquals(1, FeatureCollection.fromJson(single.anchorsJson).features()?.size)
+        assertEquals(1, features(single.anchorsJson).size)
     }
 
     @Test
     fun `isolated samples remain visible without fabricated connecting lines`() {
         val track = DriveTrack(listOf(point(0), point(10), point(20)))
         assertTrue(lines(track).isEmpty())
-        assertEquals(3, FeatureCollection.fromJson(track.anchorsJson).features()?.size)
+        assertEquals(3, features(track.anchorsJson).size)
     }
 
     @Test
     fun `current location contains only the latest recorded point and clears with an empty drive`() {
         val track = DriveTrack(listOf(point(0), point(1), point(2)))
-        val locations = FeatureCollection.fromJson(track.latestJson).features().orEmpty()
+        val locations = features(track.latestJson)
         assertEquals(1, locations.size)
-        assertCoordinates(listOf(point(2).location.asPoint()), locations.map { it.geometry() as Point })
-        assertTrue(FeatureCollection.fromJson(DriveTrack(emptyList()).latestJson).features().orEmpty().isEmpty())
+        assertCoordinates(listOf(point(2).location), locations.map { coordinate(it.jsonObject.getValue("geometry").jsonObject.getValue("coordinates")) })
+        assertTrue(features(DriveTrack(emptyList()).latestJson).isEmpty())
     }
 
 }

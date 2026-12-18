@@ -4,7 +4,8 @@ sqliteJdbc = "3.53.4.0"
 agp = "9.5.3"
 logcat = "0.4"
 metro = "1.6.1"
-mapbox = "11.37.0"
+maplibreCompose = "0.22.0"
+maptilerSdk = "2.7.0"
 comGoogleDevtoolsKspGradlePlugin = "2.3.15"
 kotlin = "2.5.0"
 junitBom = "6.1.3"
@@ -17,6 +18,8 @@ androidDesugar = "2.1.5"
 dispatchersNA = "1.0.0-alpha04"
 
 [libraries]
+maptiler-sdk = { module = "com.maptiler:maptiler-sdk-kotlin", version.ref = "maptilerSdk" }
+maplibre-compose = { module = "org.maplibre.compose:maplibre-compose", version.ref = "maplibreCompose" }
 ktor-server-auth = { module = "io.ktor:ktor-server-auth", version.ref = "ktor" }
 ktor-server-rateLimit = { module = "io.ktor:ktor-server-rate-limit", version.ref = "ktor" }
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
@@ -29,8 +32,6 @@ sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
 
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 logcat = { module = "com.squareup.logcat:logcat", version.ref = "logcat" }
-mapbox-android = { module = "com.mapbox.maps:android-ndk27", version.ref = "mapbox" }
-mapbox-compose = { module = "com.mapbox.extension:maps-compose", version.ref = "mapbox" }
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 metro-gradlePlugin = { module = "dev.zacsweers.metro:dev.zacsweers.metro.gradle.plugin", version.ref = "metro" }
 android-desugar = { module = "com.android.tools:desugar_jdk_libs", version.ref = "androidDesugar" }

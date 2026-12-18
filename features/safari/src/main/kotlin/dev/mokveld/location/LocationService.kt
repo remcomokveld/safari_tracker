@@ -90,7 +90,9 @@ class LocationService : LifecycleService() {
                 promoteToForeground()
                 lifecycleScope.launch {
                     val source = (application as SafariGraph.Owner).safariGraph.safariDataSource
-                    if (source.hasActiveSafari()) startTracking() else stopTracking()
+                    val demo = (application as SafariGraph.Owner).safariGraph.demoController
+                    demo.restore()
+                    if (source.hasActiveSafari() || demo.isRecording.value) startTracking() else stopTracking()
                 }
             }
         }
@@ -133,7 +135,9 @@ class LocationService : LifecycleService() {
         logcat { location.toString() }
         val waypoint = location.asWayPoint()
         lastKnownLocation.value = waypoint
-        (application as SafariGraph.Owner).safariGraph.safariState.onLocationUpdate(waypoint)
+        val graph = (application as SafariGraph.Owner).safariGraph
+        graph.safariState.onLocationUpdate(waypoint)
+        lifecycleScope.launch { graph.demoController.onLocationUpdate(waypoint) }
     }
 
     private fun stopTracking() {
@@ -208,10 +212,10 @@ class LocationService : LifecycleService() {
 @AssistedInject
 class LocationUpdatesRequester(
     private val safariState: SafariState,
+    private val demoController: dev.mokveld.safari.demo.DemoController,
     @Assisted val activity: ComponentActivity
 ) {
-    private val s = safariState.activeSafari
-        .map { it != null }
+    private val s = kotlinx.coroutines.flow.combine(safariState.activeSafari, demoController.isRecording) { real, demo -> real != null || demo }
         .stateIn(
             activity.lifecycleScope,
             SharingStarted.Eagerly,

@@ -18,4 +18,6 @@
     <string name="demo_gap_description">Explore how a gap appears in the location timeline.</string>
     <string name="demo_finished">Finished drive</string>
     <string name="demo_finished_description">Saved sightings remain on the map after a drive ends.</string>
+    <string name="demo_live_gps">Live GPS in Kruger</string>
+    <string name="demo_live_gps_description">Use your GPS, shifted to start near Skukuza. Your movement records a demo route. Requires location permission.</string>
 </resources>
