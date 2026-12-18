@@ -27,3 +27,11 @@ Originally, temporary demo edits could reset to the scenario baseline after recr
 ## Open questions
 
 Whether to retain the demo entry for the Play Store release, and which future scenarios should cover community confirmations, photo uploads, and server errors, remain undecided.
+
+## Implementation notes — live GPS in Kruger
+
+The user requested an additional live GPS scenario. “Live GPS in Kruger” requires the normal location permission and anchors its first valid fix near Skukuza (-25.005378, 31.60012). Later fixes use the same latitude/longitude translation, including longitude wrapping; their real timestamps are retained. It starts without an active drive. Start safari begins recording shifted fixes in demo storage, and Finish safari ends that demo drive. This is a fixed offset, not route snapping or a boundary clamp; sufficiently large movement can leave Kruger. Selecting the scenario again chooses a fresh origin.
+
+The UI and foreground location service now share one application-scoped demo controller. Only this scenario consumes live GPS; sample scenarios keep their asset-only behavior and permission-free controls. Raw fixes continue through the existing real-drive path unchanged; shifted fixes never enter the real journal. An optional `gpsOrigin` field in the existing isolated demo snapshot persists the translation alongside the latest shifted fix and active demo route. Older snapshots remain readable. No SQL, repository protocol, or synchronization contract changes are required.
+
+Demo GPS recording uses the existing foreground service and notification, continues while an active demo drive is in the background, and participates in sticky-service recovery. On app reopening after force-stop, recording resumes with the saved origin; the missing interval remains missing. GPS availability and Android foreground-service restrictions still apply. See `work/live-gps-demo.md` for verification and integration notes.

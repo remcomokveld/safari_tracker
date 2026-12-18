@@ -6,7 +6,7 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 | Workstream | First milestone | Ownership |
 | --- | --- | --- |
-| Map renderer migration | Replace Mapbox with native MapLibre, MapTiler satellite and vector fallback; bounded offline packs and native phone verification (review pending) | Compose presentation, map interaction, map assets; no journal or sync changes |
+| Map renderer migration | Replace Mapbox with native MapLibre, MapTiler satellite and vector fallback; bounded offline packs, isolated live-GPS demo and native phone verification (review pending) | Compose presentation, map interaction, map assets; no journal or sync changes |
 | Community sightings | A local development server and durable metadata synchronization, with fixed species visibility, idempotent publishing, and incremental downloads | Server, API contract, synchronization, local data and migrations |
 
 Photos, resumable transfers, confirmations, and personal statistics follow these milestones. They remain recorded in the ADRs; the first community milestone handles sighting metadata only.
