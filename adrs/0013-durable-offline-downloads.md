@@ -20,6 +20,8 @@ WorkManager persists scheduling, not an uninterruptible execution promise. Andro
 
 ## Consequences and validation
 
+Expedited follow-up `2c04969` marks explicit download/resume requests expedited with `RUN_AS_NON_EXPEDITED_WORK_REQUEST` quota fallback. The worker supplies the initial foreground callback required before Android 12. Persisted scheduling settings and the Android 11 callback are tested; builds, lint and 103 feature tests pass (one skipped). Existing queued requests keep their settings under unique-work KEEP until an explicit Pause/Resume creates a new request.
+
 This supersedes the process-owned continuation choice in ADR 0011's Download all implementation notes. User-requested pending work may resume automatically after process death; acknowledged Pause all remains cancelled. No new arbitrary areas, ambient prefetch, native download concurrency changes, database migration, provider permission claim or destructive repair is introduced.
 
 Validate unique scheduling, durable selection/cancellation, cold worker startup, native single-owner cancellation cleanup, saved-pack skipping/partial identity, interrupted/retried progress, constraints/connectivity, failure classification, foreground manifest/notification and app-independent offline readiness. Record native checks and limitations precisely; physical-device/OS quotas and force-stop recovery are not inferred from unit tests.
