@@ -16,6 +16,7 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0009](0009-community-metadata-sync.md) | Development metadata server and durable community sync | Accepted |
 | [0010](0010-versioned-park-catalogue.md) | Versioned park catalogue with offline caching | Accepted |
 | [0011](0011-mandatory-offline-preparation.md) | Mandatory offline preparation before a real safari | Accepted |
+| [0012](0012-default-development-drive-simulation.md) | Default Skukuza development location and foreground drive simulation | Accepted |
 
 ## Keeping these records current
 
