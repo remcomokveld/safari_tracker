@@ -91,11 +91,6 @@ private fun SightingDetailsContent(sighting: Sighting, timeLabel: String, dismis
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.sighting_close))
             }
         }
-        Text(
-            stringResource(R.string.sighting_coordinates, sighting.location.lat, sighting.location.long),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

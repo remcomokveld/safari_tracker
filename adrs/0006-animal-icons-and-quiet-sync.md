@@ -54,4 +54,4 @@ Existing bounded native offline packs are reused by the main maps. Satellite lab
 
 ## Implementation notes — minimal sighting details
 
-The detail sheet now keeps the animal name, one quiet temporal label, coordinates and an accessible close icon. It omits the redundant personal-sighting label, “Seen” prefix and calendar date. Today's sightings show local HH:mm; the previous local calendar day shows “Yesterday”; older sightings show a pluralized number of days ago. Local calendar comparisons account for midnight and daylight-saving changes. Timestamps and saved observations are unchanged.
+The detail sheet now keeps the animal name, one quiet temporal label and an accessible close icon. It omits the redundant personal-sighting label, “Seen” prefix and calendar date. Today's sightings show local HH:mm; the previous local calendar day shows “Yesterday”; older sightings show a pluralized number of days ago. Local calendar comparisons account for midnight and daylight-saving changes. Timestamps and saved observations are unchanged.
