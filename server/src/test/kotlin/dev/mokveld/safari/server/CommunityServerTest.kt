@@ -34,11 +34,11 @@ class CommunityServerTest {
     @Test
     fun `catalog accepts exactly seven species and rejects all personal species`() {
         val store = CommunityStore(directory.resolve("species.sqlite"))
-        val animals = Json.parseToJsonElement(Files.readString(Path.of(System.getProperty("safari.catalog")))).jsonObject.getValue("animals").jsonArray
+        val animals = dev.mokveld.safari.community.BundledParkCatalogue.value.species
         val expected = setOf("ZAF-KNP-MAM-077", "ZAF-KNP-MAM-070", "ZAF-KNP-MAM-007", "ZAF-KNP-MAM-004", "ZAF-KNP-MAM-040", "ZAF-KNP-MAM-011", "ZAF-KNP-MAM-113")
         assertEquals(expected, PublicSpecies.ids)
         animals.forEach { animal ->
-            val id = animal.jsonObject.getValue("isoId").jsonPrimitive.content
+            val id = animal.isoId
             val value = sighting().copy(speciesId = id)
             if (id in expected) assertEquals(CommunityStore.Publication.Created, store.publish(value))
             else assertThrows(IllegalArgumentException::class.java) { store.publish(value) }

@@ -39,3 +39,7 @@ All 47 Android feature tests and five Ktor server tests pass with socket integra
 ## Initialization refinement (2026-12-17)
 
 Use AndroidX Startup and WorkManager for initialization and persistent scheduling. WorkManager owns constraints, retry backoff and coroutine cancellation. This is the initial unreleased implementation; no legacy scheduler cleanup is needed. Production sync remains disabled by its empty endpoint.
+
+## Reference catalogue
+
+[ADR 0010](0010-versioned-park-catalogue.md) adds versioned park/species reference data and an independent refresh within the same quiet worker. It retains the explicit publishing-policy limit and does not change metadata retry or feed-cursor semantics.

@@ -15,9 +15,9 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import inc.dna.coroutines.currentDispatchers
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -31,14 +31,13 @@ import kotlin.time.Clock
 @SingleIn(AppScope::class)
 class SafariDataSource(
     driverFactory: SqlDriverFactory,
-    animalDataSource: AnimalDataSource,
+    private val animalDataSource: AnimalDataSource,
     lazyClock: Lazy<Clock>,
     @param:ApplicationScope private val scope: CoroutineScope
 ) {
     private val clock by lazyClock
     private val database = createSafariDatabase(driverFactory)
     val communitySync = dev.mokveld.safari.community.CommunitySync(database)
-    private val animals = scope.async { animalDataSource.loadAnimals() }
 
     private val sessionLock = Mutex()
 
@@ -123,31 +122,25 @@ class SafariDataSource(
         }
     }
 
-    fun getSightings(safariId: SafariId): Flow<List<Sighting>> {
-        return flow {
-            val animals = animals.await()
-            emitAll(
-                database.safariQueries.getSightings(
-                    safariId,
-                    { time, location, animalId ->
-                        Sighting(
-                            location = location,
-                            time = time,
-                            animal = animals.first { it.isoId == animalId }
-                        )
-                    }
-                ).asFlow().mapToList(currentDispatchers().io)
-            )
-        }
+    fun getSightings(safariId: SafariId): Flow<List<Sighting>> = flow {
+        emitAll(combine(
+            database.safariQueries.getSightings(safariId).asFlow().mapToList(currentDispatchers().io),
+            animalDataSource.catalogueStream(),
+        ) { rows, _ ->
+            val animalsById = animalDataSource.loadAnimals().associateBy { it.isoId }
+            rows.map { Sighting(it.time, it.location, animalsById.getValue(it.animalId)) }
+        })
     }
 
     fun getAllSightings(): Flow<List<Sighting>> = flow {
-        val animalsById = animals.await().associateBy { it.isoId }
-        emitAll(
-            database.safariQueries.getAllSightings { time, location, animalId ->
-                Sighting(time, location, animalsById.getValue(animalId))
-            }.asFlow().mapToList(currentDispatchers().io)
-        )
+        emitAll(combine(
+            database.safariQueries.getAllSightings().asFlow().mapToList(currentDispatchers().io),
+            animalDataSource.catalogueStream(),
+        ) { rows, _ ->
+            // Resolve against the latest durable catalogue even if row/catalogue notifications race.
+            val animalsById = animalDataSource.loadAnimals().associateBy { it.isoId }
+            rows.map { Sighting(it.time, it.location, animalsById.getValue(it.animalId)) }
+        })
     }
 
     suspend fun getLastTrackedWaypoint(): Waypoint? {

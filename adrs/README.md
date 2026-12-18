@@ -14,6 +14,7 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0007](0007-isolated-on-device-demo-mode.md) | Isolated on-device demo mode | Accepted |
 | [0008](0008-durable-drive-and-draft-recovery.md) | Durable drive and draft recovery | Accepted |
 | [0009](0009-community-metadata-sync.md) | Development metadata server and durable community sync | Accepted |
+| [0010](0010-versioned-park-catalogue.md) | Versioned park catalogue with offline caching | Accepted |
 
 ## Keeping these records current
 

@@ -33,3 +33,20 @@ Public catalog: lion `077`, leopard `070`, elephant `007`, buffalo `004`, cheeta
 Offline presentation interface: `SafariGraph.safariDataSource.communitySync.cachedFeed()` returns a SQLDelight-backed Flow of cached rows, ordered by typed observation time. `refreshState()` exposes `cursor` and nullable `refreshedAt`. Cached `observedAt`, `receivedAt` and `refreshedAt` are all Instants. Presentation integration and merging authors' own sightings are future work; no Compose changes are included here. ADR 0009 records deployment and protocol limitations. WorkManager timing, reboot and actual process-kill behavior have not been exercised on a device.
 
 Validation checkpoint (2026-12-18): all 47 Android feature tests and five Ktor server tests pass with socket integration enabled. Debug and release APK assembly pass. The documented `:server:run` command was smoke-tested against the loopback incremental-feed endpoint.
+
+
+## Versioned park catalogue
+
+The shared canonical baseline is `community/src/main/resources/park-catalogue.json`. It supplies park ID/name, map centre and GeoJSON boundary, species metadata, featured ordering and the fixed public-species list. The app ships this snapshot, then atomically caches validated newer revisions in its dedicated `park-catalogue` DataStore. No connection is required to record or browse local data.
+
+GET `/v1/parks/ZAF-KNP/catalogue?afterRevision=1` returns the current snapshot, or **204 No Content** when the revision matches. All catalogue timestamps are ISO strings. Invalid revisions return 400. Supported schema version is 1.
+
+To serve a local update, copy the baseline to a local JSON file, increase `revision`, update ISO `publishedAt`, and edit the required metadata. Retain all existing species IDs. Run:
+
+```sh
+./gradlew :server:run --args="/tmp/safari-community.sqlite 8787 /tmp/park-catalogue.json"
+```
+
+The configured snapshot is validated at startup. Restart the development server after editing it. Catalogue updates cannot change the seven public species or enable rhino publishing. Unsupported schemas, malformed geometry, missing IDs and rewritten revisions are rejected. WorkManager refreshes quietly; failures leave the last good data usable and do not prevent sighting uploads. Release sync remains disabled.
+
+The title, map outline/centre, point-in-polygon eligibility and featured picker ordering use the cached snapshot. Demonstrations use the bundled snapshot. ADR 0010 records the contract and limitations.

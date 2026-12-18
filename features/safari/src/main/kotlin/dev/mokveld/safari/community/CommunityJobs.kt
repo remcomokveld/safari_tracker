@@ -61,10 +61,14 @@ class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : Coro
         try {
             val graph = (applicationContext as SafariGraph.Owner).safariGraph
             val sync = graph.safariDataSource.communitySync
+            var catalogueFailed = false
             HttpCommunityTransport(CommunityJobs.endpoint(applicationContext)).use { transport ->
+                try { graph.parkCatalogueRepository.refresh(transport) }
+                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (_: Exception) { catalogueFailed = true }
                 sync.sync(transport)
             }
-            if (sync.pendingWork().first().isEmpty()) Result.success() else Result.retry()
+            if (!catalogueFailed && sync.pendingWork().first().isEmpty()) Result.success() else Result.retry()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {

@@ -9,11 +9,13 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.ContentType
 import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -56,7 +58,7 @@ interface CommunityTransport {
 }
 
 /** Shared Ktor client; Instant's standard serializer uses ISO 8601 strings. */
-class HttpCommunityTransport(baseUrl: String) : CommunityTransport, AutoCloseable {
+class HttpCommunityTransport(private val baseUrl: String) : CommunityTransport, CatalogueTransport, AutoCloseable {
     private val endpoint = "${baseUrl.trimEnd('/')}/v1/sightings"
 
     init {
@@ -87,6 +89,16 @@ class HttpCommunityTransport(baseUrl: String) : CommunityTransport, AutoCloseabl
     override suspend fun download(after: Long): CommunityPage = client.get(endpoint) {
         url { parameters.append("after", after.toString()); parameters.append("limit", "100") }
     }.body()
+
+    override suspend fun downloadCatalogue(afterRevision: Long): ParkCatalogue? {
+        val response = client.get("${baseUrl.trimEnd('/')}/v1/parks/ZAF-KNP/catalogue") {
+            url { parameters.append("afterRevision", afterRevision.toString()) }
+        }
+        if (response.status == HttpStatusCode.NoContent) return null
+        val body = response.bodyAsText()
+        require(body.length <= 2_000_000) { "Catalogue is too large" }
+        return Json.decodeFromString<ParkCatalogue>(body).validate()
+    }
 
     override fun close() = client.close()
 }

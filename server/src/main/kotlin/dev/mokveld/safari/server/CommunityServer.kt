@@ -1,6 +1,10 @@
 package dev.mokveld.safari.server
 
 import dev.mokveld.safari.community.PublicSighting
+import dev.mokveld.safari.community.BundledParkCatalogue
+import dev.mokveld.safari.community.ParkCatalogue
+import kotlinx.serialization.json.Json
+import java.nio.file.Files
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -24,9 +28,20 @@ import kotlinx.coroutines.withContext
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.seconds
 
-fun Application.communityModule(store: CommunityStore) {
+fun Application.communityModule(store: CommunityStore, catalogue: ParkCatalogue = BundledParkCatalogue.value) {
+    catalogue.validate(BundledParkCatalogue.value)
     install(ContentNegotiation) { json() }
     routing {
+        get("/v1/parks/ZAF-KNP/catalogue") {
+            val requested = call.request.queryParameters["afterRevision"]
+            val revision = requested?.toLongOrNull()
+            when {
+                requested != null && (revision == null || revision < 0) ->
+                    call.respondText("Invalid catalogue revision", status = HttpStatusCode.BadRequest)
+                revision == catalogue.revision -> call.respond(HttpStatusCode.NoContent)
+                else -> call.respond(catalogue)
+            }
+        }
         post("/v1/sightings") {
             try {
                 val length = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
@@ -58,9 +73,9 @@ fun Application.communityModule(store: CommunityStore) {
 }
 
 /** Loopback only. Port zero supports isolated socket integration tests. */
-class LocalCommunityServer(database: Path, port: Int = 8787) : AutoCloseable {
+class LocalCommunityServer(database: Path, port: Int = 8787, catalogue: ParkCatalogue = BundledParkCatalogue.value) : AutoCloseable {
     private val server = embeddedServer(Netty, host = "127.0.0.1", port = port) {
-        communityModule(CommunityStore(database))
+        communityModule(CommunityStore(database), catalogue)
     }.start(wait = false)
 
     val port: Int = runBlocking { server.engine.resolvedConnectors().single().port }
@@ -69,11 +84,13 @@ class LocalCommunityServer(database: Path, port: Int = 8787) : AutoCloseable {
 }
 
 fun main(args: Array<String>) {
-    require(args.size <= 2) { "Usage: server [database-path] [port]" }
+    require(args.size <= 3) { "Usage: server [database-path] [port] [catalogue-json-path]" }
     val database = Path.of(args.getOrElse(0) { "community.sqlite" })
     val port = args.getOrNull(1)?.toInt() ?: 8787
     require(port in 1..65535)
+    val catalogue = args.getOrNull(2)?.let { Json.decodeFromString<ParkCatalogue>(Files.readString(Path.of(it))) }
+        ?.validate(BundledParkCatalogue.value) ?: BundledParkCatalogue.value
     embeddedServer(Netty, host = "127.0.0.1", port = port) {
-        communityModule(CommunityStore(database))
+        communityModule(CommunityStore(database), catalogue)
     }.start(wait = true)
 }

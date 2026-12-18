@@ -21,5 +21,4 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    systemProperty("safari.catalog", rootProject.file("features/safari/src/main/assets/animals.json").absolutePath)
 }

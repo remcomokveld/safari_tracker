@@ -22,4 +22,4 @@ The eventual server must enforce visibility as well as the client. Publishing ph
 
 ## Open questions
 
-ADR 0009 implements the initial public catalog as explicit IDs on both sides, checked against the bundled animal list in tests. Policy versioning, a centrally managed catalog, and handling of previously recorded sightings after a list change remain undecided.
+ADR 0009 implements the initial public catalog as explicit IDs on both sides, checked against the bundled animal list in tests. ADR 0010 adds a server-owned, cached reference catalogue while retaining this explicit public-list safety limit. Changes to the publishing policy and treatment of previously recorded sightings after such a change remain undecided.
