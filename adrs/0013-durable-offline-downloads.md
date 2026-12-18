@@ -2,7 +2,7 @@
 
 - Date: 2026-12-18
 - Status: Accepted
-- Implementation: In progress on codex/durable-offline-downloads; validation pending.
+- Implementation: Implemented and reviewed through `7d56426` on `codex/durable-offline-downloads`. Debug/release builds and lint pass; 102 feature tests pass and one opt-in test is skipped. WorkManager database reopen, durable cancellation, cold-worker retry with reopened partial storage and native execution ownership are covered. Physical-device background/quota acceptance remains follow-up; feature integration into main is separate.
 
 ## Context
 
