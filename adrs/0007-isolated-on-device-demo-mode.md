@@ -4,7 +4,7 @@
 - Status: Accepted; development entry/scenario UX superseded by [ADR 0012](0012-default-development-drive-simulation.md)
 - Implementation: In-app scenario chooser and isolated demo state implemented in Android.
 
-ADR 0012 requests a default debug simulation with no scenario chooser and a foreground-service route replay. That replacement is pending implementation; this record retains the earlier scenario decisions and verification history. Data isolation and recovery remain required.
+ADR 0012 requests a default debug simulation with no scenario chooser and a foreground-service route replay using the normal database and sync pipeline. That replacement is pending implementation; this record retains the earlier scenario decisions and verification history. Isolation applies to explicit legacy scenario/test fixtures; the default development flow uses ordinary durable recording and recovery.
 
 ## Context
 

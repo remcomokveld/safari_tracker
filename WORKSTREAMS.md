@@ -10,7 +10,7 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 Dispatched on 2026-12-18. Whole-park roads/labels and usable observation-location detail must be verified before the baseline is declared ready; the existing sample packs alone are insufficient evidence. Satellite is supplemental for this first iteration. Browsing and isolated practice remain accessible. Active recording and saving are never blocked by map loss. The feature returns commits and verification evidence for overseeing review before integration.
 
-The user's subsequent development-flow request was sent to the same active chat: no demo scenario chooser, Skukuza while idle, and a foreground service simulating a drive rather than consuming actual GPS. Debug simulation still exercises preparation and remains isolated from real records and publishing. Release retains real GPS. See ADR 0012 for recovery and validation requirements.
+The user's subsequent development-flow request was sent to the same active chat: no demo scenario chooser, Skukuza while idle, and a foreground service simulating a drive rather than consuming actual GPS. The user then explicitly required the normal database: debug simulation exercises preparation, ordinary SQLite recording/drafts and species-based sync, replacing only the location source. No separate debug/demo journal is used for the default flow. Release retains real GPS. See ADR 0012 for recovery and validation requirements.
 
 ## Pending review
 
