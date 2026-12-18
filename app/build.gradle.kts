@@ -6,6 +6,11 @@ plugins {
 
 android {
     namespace = "dev.mokveld.safari"
+    defaultConfig {
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
+    }
     buildFeatures.buildConfig = true
     buildFeatures.resValues = true
     buildTypes {
