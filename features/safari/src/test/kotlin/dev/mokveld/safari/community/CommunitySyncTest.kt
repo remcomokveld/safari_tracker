@@ -138,8 +138,12 @@ class CommunitySyncTest {
     @Test
     fun `Ktor client syncs against the local Ktor server with ISO timestamps`() = createGraph<TestGraph>().runTest {
         org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
-        dev.mokveld.safari.server.LocalCommunityServer(File(directory, "http.sqlite").toPath(), port = 0).use { server ->
-            HttpCommunityTransport("http://127.0.0.1:${server.port}").use { transport ->
+        val token = "a".repeat(43)
+        val access = dev.mokveld.safari.server.TesterAccess.fromCredentials(listOf(
+            dev.mokveld.safari.server.TesterCredential("fixture", dev.mokveld.safari.server.TesterAccess.tokenHash(token)),
+        ))
+        dev.mokveld.safari.server.LocalCommunityServer(File(directory, "http.sqlite").toPath(), port = 0, access = access).use { server ->
+            HttpCommunityTransport("http://127.0.0.1:${server.port}", "a".repeat(43)).use { transport ->
                 val source = safari.safariDataSource
                 val point = Waypoint(Instant.parse("2026-12-17T10:00:00.123456789Z"), -24.99, 31.59)
                 source.startSafari(point)
@@ -225,6 +229,28 @@ class CommunitySyncTest {
         }
         sync.sync(transport)
         assertEquals(listOf(fraction, nanos, base), sync.cachedFeed().first().map { it.observedAt })
+    }
+
+    @Test
+    fun `rejected and rate limited requests stop the pass and keep outgoing work`() = createGraph<TestGraph>().runTest {
+        val source = safari.safariDataSource
+        val point = Waypoint(Instant.parse("2026-12-18T10:00:00Z"), -24.9, 31.5)
+        source.startSafari(point)
+        val animal = safari.animalDataSource.loadAnimals().first { PublicSpecies.contains(it.isoId) }
+        repeat(2) { source.addSighting(Sighting(point.time, point.location, animal), "limited-$it") }
+        for (failure in listOf(CommunityUnauthorizedException(), CommunityRateLimitedException(point.time))) {
+            var attempts = 0
+            var downloads = 0
+            val transport = object : CommunityTransport {
+                override suspend fun publish(sighting: PublicSighting) { attempts++; throw failure }
+                override suspend fun download(after: Long): CommunityPage { downloads++; error("Should not download after rejection") }
+            }
+            try { source.communitySync.sync(transport); fail<Unit>("Expected protected request failure") }
+            catch (error: Exception) { assertSame(failure, error) }
+            assertEquals(1, attempts)
+            assertEquals(0, downloads)
+            assertEquals(2, source.communitySync.pendingWork().first().size)
+        }
     }
 
 }

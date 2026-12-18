@@ -5,6 +5,8 @@ import dev.mokveld.safari.community.HttpCommunityTransport
 import dev.mokveld.safari.community.PublicSighting
 import dev.mokveld.safari.community.PublicSpecies
 import io.ktor.client.request.get
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -27,6 +29,8 @@ import java.util.UUID
 import kotlin.time.Instant
 
 class CommunityServerTest {
+    private val token = "a".repeat(43)
+    private val access get() = TesterAccess.fromCredentials(listOf(TesterCredential("fixture", TesterAccess.tokenHash(token))))
     @TempDir lateinit var directory: Path
     private val observedAt = Instant.parse("2026-12-17T10:00:00.123456789Z")
     private fun sighting() = PublicSighting(UUID.randomUUID().toString(), "ZAF-KNP-MAM-077", observedAt, -24.9, 31.5)
@@ -82,10 +86,11 @@ class CommunityServerTest {
     @Test
     fun `HTTP uses ISO strings and rejects malformed timestamps and visibility flags`() = testApplication {
         val store = CommunityStore(directory.resolve("http.sqlite"))
-        application { communityModule(store) }
+        application { communityModule(store, access = access) }
+        val authenticated = createClient { defaultRequest { bearerAuth(token) } }
         val value = sighting()
         val body = Json.encodeToString(value)
-        suspend fun publish(text: String) = client.post("/v1/sightings") {
+        suspend fun publish(text: String) = authenticated.post("/v1/sightings") {
             contentType(ContentType.Application.Json)
             setBody(text)
         }
@@ -100,8 +105,8 @@ class CommunityServerTest {
         assertEquals(HttpStatusCode.BadRequest, publish(Json.encodeToString(value.copy(speciesId = "ZAF-KNP-MAM-021"))).status)
         assertEquals(HttpStatusCode.BadRequest, publish(Json.encodeToString(value.copy(speciesId = "ZAF-KNP-MAM-141"))).status)
         assertEquals(HttpStatusCode.BadRequest, publish(body.replace("31.5", "181.0")).status)
-        assertEquals(HttpStatusCode.BadRequest, client.get("/v1/sightings?after=invalid").status)
-        val response = client.get("/v1/sightings?after=0")
+        assertEquals(HttpStatusCode.BadRequest, authenticated.get("/v1/sightings?after=invalid").status)
+        val response = authenticated.get("/v1/sightings?after=0")
         assertEquals(HttpStatusCode.OK, response.status)
         val json = response.bodyAsText()
         val page = Json.decodeFromString<CommunityPage>(json)
@@ -127,8 +132,8 @@ class CommunityServerTest {
     @Test
     fun `real socket client retries against local Ktor server`() = runBlocking {
         org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
-        LocalCommunityServer(directory.resolve("socket.sqlite"), port = 0).use { server ->
-            HttpCommunityTransport("http://127.0.0.1:${server.port}").use { transport ->
+        LocalCommunityServer(directory.resolve("socket.sqlite"), port = 0, access = access).use { server ->
+            HttpCommunityTransport("http://127.0.0.1:${server.port}", token).use { transport ->
                 val value = sighting()
                 transport.publish(value)
                 transport.publish(value)

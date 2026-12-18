@@ -8,6 +8,7 @@ data class ServerConfiguration(
     val port: Int,
     val database: Path,
     val catalogue: Path?,
+    val testerTokens: Path = Path.of("testers.json"),
 ) {
     companion object {
         fun from(args: Array<String>, environment: Map<String, String> = System.getenv()): ServerConfiguration {
@@ -20,7 +21,9 @@ data class ServerConfiguration(
             val database = args.getOrNull(0) ?: environment["DATABASE_PATH"] ?: "community.sqlite"
             require(database.isNotBlank()) { "DATABASE_PATH must not be blank" }
             val catalogue = args.getOrNull(2) ?: environment["CATALOGUE_PATH"]
-            return ServerConfiguration(host, port, Path.of(database), catalogue?.takeIf { it.isNotBlank() }?.let(Path::of))
+            val testerTokens = environment["TESTER_TOKENS_PATH"] ?: "testers.json"
+            require(testerTokens.isNotBlank()) { "TESTER_TOKENS_PATH must not be blank" }
+            return ServerConfiguration(host, port, Path.of(database), catalogue?.takeIf { it.isNotBlank() }?.let(Path::of), Path.of(testerTokens))
         }
     }
 }

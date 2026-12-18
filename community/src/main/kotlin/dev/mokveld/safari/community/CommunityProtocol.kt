@@ -4,6 +4,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.statement.HttpResponse
+import kotlin.time.Clock
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -11,7 +15,6 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.ContentType
-import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.Serializable
@@ -58,17 +61,17 @@ interface CommunityTransport {
 }
 
 /** Shared Ktor client; Instant's standard serializer uses ISO 8601 strings. */
-class HttpCommunityTransport(private val baseUrl: String) : CommunityTransport, CatalogueTransport, AutoCloseable {
+class HttpCommunityTransport(private val baseUrl: String, private val bearerToken: String? = null, private val clock: Clock = Clock.System) : CommunityTransport, CatalogueTransport, AutoCloseable {
     private val endpoint = "${baseUrl.trimEnd('/')}/v1/sightings"
 
     init {
-        val url = Url(baseUrl)
-        require(url.protocol.name == "https" || (url.protocol.name == "http" && url.host in setOf("127.0.0.1", "localhost", "10.0.2.2")))
-        require(url.user.isNullOrEmpty() && url.password.isNullOrEmpty() && url.parameters.isEmpty() && url.fragment.isEmpty())
+        validateCommunityEndpoint(baseUrl)
+        require(bearerToken == null || bearerToken.matches(Regex("[A-Za-z0-9_-]{43,128}")))
     }
 
     private val client = HttpClient(CIO) {
-        expectSuccess = true
+        expectSuccess = false
+        defaultRequest { bearerToken?.let { bearerAuth(it) } }
         followRedirects = false
         install(ContentNegotiation) { json() }
         install(HttpTimeout) {
@@ -80,24 +83,40 @@ class HttpCommunityTransport(private val baseUrl: String) : CommunityTransport, 
 
     override suspend fun publish(sighting: PublicSighting) {
         require(PublicSpecies.contains(sighting.speciesId))
-        client.post(endpoint) {
+        checked(client.post(endpoint) {
             contentType(ContentType.Application.Json)
             setBody(sighting)
-        }.bodyAsText()
+        }).bodyAsText()
     }
 
-    override suspend fun download(after: Long): CommunityPage = client.get(endpoint) {
+    override suspend fun download(after: Long): CommunityPage = checked(client.get(endpoint) {
         url { parameters.append("after", after.toString()); parameters.append("limit", "100") }
-    }.body()
+    }).body()
 
     override suspend fun downloadCatalogue(afterRevision: Long): ParkCatalogue? {
-        val response = client.get("${baseUrl.trimEnd('/')}/v1/parks/ZAF-KNP/catalogue") {
+        val response = checked(client.get("${baseUrl.trimEnd('/')}/v1/parks/ZAF-KNP/catalogue") {
             url { parameters.append("afterRevision", afterRevision.toString()) }
-        }
+        })
         if (response.status == HttpStatusCode.NoContent) return null
         val body = response.bodyAsText()
         require(body.length <= 2_000_000) { "Catalogue is too large" }
         return Json.decodeFromString<ParkCatalogue>(body).validate()
+    }
+
+    private suspend fun checked(response: HttpResponse): HttpResponse {
+        when (response.status) {
+            HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden -> {
+                response.bodyAsText()
+                throw CommunityUnauthorizedException()
+            }
+            HttpStatusCode.TooManyRequests -> {
+                val retryAt = retryAfterInstant(response.headers["Retry-After"], clock.now())
+                response.bodyAsText()
+                throw CommunityRateLimitedException(retryAt)
+            }
+            else -> check(response.status.value in 200..299) { "Community HTTP ${response.status.value}" }
+        }
+        return response
     }
 
     override fun close() = client.close()

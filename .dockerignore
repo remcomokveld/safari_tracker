@@ -1,4 +1,4 @@
-# Allow only the standalone JVM build and its sources into the build context.
+# Only build configuration and JVM source enter the context; runtime credentials stay outside it.
 **
 !gradlew
 !gradle/
@@ -7,11 +7,17 @@
 !gradle/wrapper/gradle-wrapper.properties
 !gradle/libs.versions.toml
 !server-build/
-!server-build/**
+!server-build/build.gradle.kts
+!server-build/settings.gradle.kts
 !community/
-!community/**
+!community/build.gradle.kts
+!community/src/
+!community/src/**
 !server/
-!server/**
+!server/Dockerfile
+!server/build.gradle.kts
+!server/src/
+!server/src/**
 **/build
 **/.gradle
 **/.kotlin
@@ -19,3 +25,4 @@
 **/.env*
 **/local.properties
 **/*.sqlite*
+**/testers.json

@@ -6,8 +6,10 @@ COPY gradlew ./gradlew
 COPY gradle/wrapper ./gradle/wrapper
 COPY gradle/libs.versions.toml ./gradle/libs.versions.toml
 COPY server-build ./server-build
-COPY community ./community
-COPY server ./server
+COPY community/build.gradle.kts ./community/build.gradle.kts
+COPY community/src ./community/src
+COPY server/build.gradle.kts ./server/build.gradle.kts
+COPY server/src ./server/src
 
 RUN --mount=type=cache,id=safari-server-gradle,target=/root/.gradle \
     chmod +x ./gradlew && \
@@ -23,6 +25,7 @@ COPY --from=build --chown=10001:10001 /workspace/server/build/install/server/ /a
 ENV BIND_HOST=0.0.0.0 \
     PORT=8080 \
     DATABASE_PATH=/data/community.sqlite \
+    TESTER_TOKENS_PATH=/config/testers.json \
     JAVA_OPTS="-XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError"
 USER 10001:10001
 EXPOSE 8080

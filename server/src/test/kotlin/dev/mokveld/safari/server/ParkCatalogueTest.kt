@@ -5,6 +5,8 @@ import dev.mokveld.safari.community.GeoPoint
 import dev.mokveld.safari.community.HttpCommunityTransport
 import dev.mokveld.safari.community.ParkCatalogue
 import io.ktor.client.request.get
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
@@ -17,6 +19,8 @@ import java.nio.file.Path
 import kotlin.time.Duration.Companion.days
 
 class ParkCatalogueTest {
+    private val token = "a".repeat(43)
+    private val access get() = TesterAccess.fromCredentials(listOf(TesterCredential("fixture", TesterAccess.tokenHash(token))))
     @TempDir lateinit var directory: Path
     private val baseline get() = BundledParkCatalogue.value
     private fun update() = baseline.copy(revision = 2, name = "Updated Kruger name", publishedAt = baseline.publishedAt + 1.days)
@@ -24,19 +28,20 @@ class ParkCatalogueTest {
     @Test
     fun `catalogue endpoint sends versioned ISO snapshot and unchanged revisions are empty`() = testApplication {
         val catalogue = update()
-        application { communityModule(CommunityStore(directory.resolve("catalogue.sqlite")), catalogue) }
+        application { communityModule(CommunityStore(directory.resolve("catalogue.sqlite")), catalogue, access) }
+        val authenticated = createClient { defaultRequest { bearerAuth(token) } }
         val path = "/v1/parks/ZAF-KNP/catalogue"
-        val response = client.get("$path?afterRevision=1")
+        val response = authenticated.get("$path?afterRevision=1")
         assertEquals(HttpStatusCode.OK, response.status)
         val text = response.bodyAsText()
         assertEquals(catalogue, Json.decodeFromString<ParkCatalogue>(text))
         assertTrue(text.contains(catalogue.publishedAt.toString()))
-        val unchanged = client.get("$path?afterRevision=2")
+        val unchanged = authenticated.get("$path?afterRevision=2")
         assertEquals(HttpStatusCode.NoContent, unchanged.status)
         assertTrue(unchanged.bodyAsText().isEmpty())
-        assertEquals(HttpStatusCode.BadRequest, client.get("$path?afterRevision=invalid").status)
-        assertEquals(HttpStatusCode.BadRequest, client.get("$path?afterRevision=-1").status)
-        assertEquals(HttpStatusCode.NotFound, client.get("/v1/parks/unknown/catalogue").status)
+        assertEquals(HttpStatusCode.BadRequest, authenticated.get("$path?afterRevision=invalid").status)
+        assertEquals(HttpStatusCode.BadRequest, authenticated.get("$path?afterRevision=-1").status)
+        assertEquals(HttpStatusCode.NotFound, authenticated.get("/v1/parks/unknown/catalogue").status)
     }
 
     @Test
@@ -71,8 +76,8 @@ class ParkCatalogueTest {
     fun `Ktor catalogue client downloads once and skips unchanged revision`() = runBlocking {
         org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
         val catalogue = update()
-        LocalCommunityServer(directory.resolve("socket.sqlite"), port = 0, catalogue = catalogue).use { server ->
-            HttpCommunityTransport("http://127.0.0.1:${server.port}").use { transport ->
+        LocalCommunityServer(directory.resolve("socket.sqlite"), port = 0, catalogue = catalogue, access = access).use { server ->
+            HttpCommunityTransport("http://127.0.0.1:${server.port}", token).use { transport ->
                 assertEquals(catalogue, transport.downloadCatalogue(1))
                 assertNull(transport.downloadCatalogue(2))
             }

@@ -30,6 +30,10 @@ class CommunitySync(private val database: SafariDatabase) {
                 check(PublicSpecies.contains(row.speciesId))
                 transport.publish(PublicSighting(row.id, row.speciesId, row.observedAt, row.latitude, row.longitude))
                 queries.acknowledge(row.id)
+            } catch (limited: CommunityRateLimitedException) {
+                throw limited
+            } catch (denied: CommunityUnauthorizedException) {
+                throw denied
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
