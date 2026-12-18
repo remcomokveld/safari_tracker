@@ -1,0 +1,18 @@
+<resources>
+    <string name="drive_active_notification">Safari in progress</string>
+    <string name="drive_locating_notification">Finding your location</string>
+    <string name="drive_active_notification_detail">Recording your route</string>
+    <string name="drive_replay_notification">Development safari in progress</string>
+    <string name="drive_replay_notification_detail">Replaying the recorded route at real-time speed</string>
+    <string name="drive_finish_confirmation">Finish this safari?</string>
+    <string name="drive_finish_explanation">Route recording will stop. Your recorded route and sightings will stay saved.</string>
+    <string name="drive_keep_recording">Keep recording</string>
+    <string name="drive_finish_failed">Couldn’t finish the safari. Recording has not been stopped. Please try again.</string>
+    <style name="SafariConfirmationTheme" parent="android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

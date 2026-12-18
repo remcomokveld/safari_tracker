@@ -2,10 +2,8 @@ package dev.mokveld.location
 
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.content.pm.ServiceInfo
@@ -16,7 +14,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.annotation.SuppressLint
 import androidx.activity.ComponentActivity
-import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleService
@@ -37,6 +34,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +53,7 @@ class LocationService : LifecycleService() {
 
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private var isTracking = false
+    private var notificationJob: Job? = null
     val lastKnownLocation = MutableStateFlow<Waypoint?>(null)
 
     private val locationRequest =
@@ -120,6 +119,15 @@ class LocationService : LifecycleService() {
         try {
             promoteToForeground()
             isTracking = true
+            notificationJob = lifecycleScope.launch {
+                val source = (application as SafariGraph.Owner).safariGraph.safariDataSource
+                source.getActiveSessionStream().collect { session ->
+                    if (isTracking) getSystemService(NotificationManager::class.java).notify(
+                        NOTIFICATION_ID,
+                        dev.mokveld.safari.notifications.safariNotification(this@LocationService, CHANNEL_ID, replay = false, sessionId = session?.id),
+                    )
+                }
+            }
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 locationCallback,
@@ -142,6 +150,8 @@ class LocationService : LifecycleService() {
 
     private fun stopTracking() {
         isTracking = false
+        notificationJob?.cancel()
+        notificationJob = null
 
         fusedLocationClient.removeLocationUpdates(locationCallback)
         logcat { "Stopped location tracking" }
@@ -160,28 +170,7 @@ class LocationService : LifecycleService() {
         else return result
     }
 
-    private fun buildNotification(): Notification {
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
-            ?: Intent().setClassName(packageName, "dev.mokveld.safari.MainActivity")
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or
-                    PendingIntent.FLAG_IMMUTABLE
-        )
-
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Location tracking active")
-            .setContentText("Your location is being tracked")
-            .setSmallIcon(R.drawable.baseline_location_on_24)
-            .setContentIntent(pendingIntent)
-            .setOngoing(true)
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .build()
-    }
+    private fun buildNotification() = dev.mokveld.safari.notifications.safariNotification(this, CHANNEL_ID, replay = false)
 
     private fun createNotificationChannel() {
         val channel = NotificationChannel(

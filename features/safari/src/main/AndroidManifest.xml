@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application>
+        <activity android:name="dev.mokveld.safari.notifications.FinishSafariActivity"
+            android:exported="false" android:theme="@style/SafariConfirmationTheme" />
         <service
             android:name="dev.mokveld.location.LocationService"
             android:exported="false"

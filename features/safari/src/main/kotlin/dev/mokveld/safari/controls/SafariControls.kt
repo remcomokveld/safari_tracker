@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.mokveld.location.rememberCurrentWayPointAsState
 import dev.mokveld.safari.data.SafariState
@@ -167,6 +169,18 @@ private fun DriveActions(
     val scope = rememberCoroutineScope()
     var starting by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val start: () -> Unit = {
+        scope.launch {
+            try { safari.start(checkNotNull(waypoint)) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { failed = true }
+            finally { starting = false }
+        }
+    }
+    // Browsing has no permission barrier. Ask only after the explicit Start intent, and
+    // keep starting available if permission is declined (Android still permits the FGS).
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
     Column(modifier.padding(16.dp)) {
         if (failed) Text(stringResource(R.string.drive_start_failed))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -188,12 +202,9 @@ private fun DriveActions(
                     onClick = {
                         starting = true
                         failed = false
-                        scope.launch {
-                            try { safari.start(checkNotNull(waypoint)) }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { failed = true }
-                            finally { starting = false }
-                        }
+                        if (Build.VERSION.SDK_INT >= 33 && !context.hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+                            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else start()
                     },
                 ) { Text(stringResource(R.string.drive_start)) }
             }

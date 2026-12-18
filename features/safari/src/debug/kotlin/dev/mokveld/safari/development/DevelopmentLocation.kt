@@ -54,3 +54,7 @@ fun resumeDevelopmentDrive(activity: ComponentActivity) {
 }
 
 fun developmentIdleWaypoint(): Waypoint = Waypoint(Clock.System.now(), -25.005378, 31.5948369)
+
+fun stopDevelopmentDrive(context: android.content.Context) {
+    context.stopService(Intent(context, DevelopmentReplayService::class.java))
+}

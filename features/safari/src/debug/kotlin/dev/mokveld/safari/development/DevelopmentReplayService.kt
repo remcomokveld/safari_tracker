@@ -5,9 +5,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import dev.mokveld.features.safari.R
 import dev.mokveld.safari.overview.SafariGraph
 import dev.mokveld.safari.offline.dueReplayPoints
 import kotlinx.coroutines.*
@@ -24,14 +22,7 @@ class DevelopmentReplayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("development_replay", "Development route replay", NotificationManager.IMPORTANCE_LOW))
-        val open = Intent().setClassName(packageName, "dev.mokveld.safari.MainActivity")
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val notification = NotificationCompat.Builder(this, "development_replay")
-            .setSmallIcon(R.drawable.baseline_location_on_24)
-            .setContentTitle("Development safari replay")
-            .setContentText("Playing the recorded Kruger route at real-time speed")
-            .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .setOngoing(true).build()
+        val notification = dev.mokveld.safari.notifications.safariNotification(this, "development_replay", replay = true)
         ServiceCompat.startForeground(this, 1002, notification,
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
         if (replay?.isActive != true) replay = scope.launch {
@@ -40,6 +31,7 @@ class DevelopmentReplayService : Service() {
             if (session == null) { stopSelf(); return@launch }
             val first = graph.safariDataSource.getWaypoints(session.id).first().firstOrNull()
             if (!graph.experienceRepository.recoverDevelopmentReplay(session.startTime, first?.location == developmentIdleWaypoint().location)) { stopSelf(); return@launch }
+            manager.notify(1002, dev.mokveld.safari.notifications.safariNotification(this@DevelopmentReplayService, "development_replay", replay = true, sessionId = session.id))
             val route = graph.exampleRouteDataSource.loadWaypoints()
             while (isActive) {
                 val active = graph.safariDataSource.getActiveSessionStream().first()
