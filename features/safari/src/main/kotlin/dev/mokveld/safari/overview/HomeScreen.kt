@@ -68,7 +68,7 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
             if (!shortWindow) DemoModeBanner(compact = true)
             context(safariState) {
                 Box(Modifier.weight(1f)) {
-                    SafariMap(Modifier.fillMaxSize(), bottomOverlay = with(density) { controlsHeight.toDp() } + 8.dp)
+                    SafariMap(Modifier.fillMaxSize(), prepareMaps = { preparing = true }, bottomOverlay = with(density) { controlsHeight.toDp() } + 8.dp)
                     SafariControls(
                         openWishList = openWishList,
                         openAddSightingDialog = openAddSightingDialog,

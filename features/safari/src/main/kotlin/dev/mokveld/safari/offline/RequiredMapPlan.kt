@@ -26,8 +26,9 @@ internal data class LocalPackStatus(
     val tiles: Long,
     val downloading: Boolean = false,
     val error: String? = null,
+    val reported: Boolean = true,
 ) {
-    val usable get() = definitionMatches && complete && precise && required > 0 && downloaded >= required &&
+    val usable get() = reported && definitionMatches && complete && precise && required > 0 && downloaded >= required &&
         bytes > 0 && bytes < RequiredMapPlan.maxBytes && tiles in 1..RequiredMapPlan.maxTiles && error == null
 }
 

@@ -32,7 +32,7 @@ class RequiredMapPlanTest {
     fun `missing damaged or incomplete dependencies revoke readiness`() {
         val local = complete()
         assertFalse(baselineReady(local, false))
-        for (bad in listOf(local[0].copy(precise = false), local[0].copy(definitionMatches = false),
+        for (bad in listOf(local[0].copy(reported = false), local[0].copy(precise = false), local[0].copy(definitionMatches = false),
             local[0].copy(downloaded = 1499), local[0].copy(required = 0), local[0].copy(bytes = 0),
             local[0].copy(bytes = 50_000_000), local[0].copy(tiles = 3001), local[0].copy(error = "storage unavailable"))) {
             assertFalse(baselineReady(listOf(bad) + local.drop(1), true))

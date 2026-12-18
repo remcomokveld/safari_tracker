@@ -32,6 +32,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
     private val style = File(directory, "liberty-vector-v1.json")
     private val database = File(directory, "maps.db")
     private val expectedStyle = application.assets.open("map-preview/liberty-vector-v1.json").use { it.readBytes() }
+    private val connectivity = application.getSystemService(android.net.ConnectivityManager::class.java)
     private val pixelRatio = application.resources.displayMetrics.density
     private val mutex = Mutex()
     private val problem = MutableStateFlow<String?>(null)
@@ -47,9 +48,9 @@ class RequiredOfflineMaps private constructor(application: Application) {
         try {
             val created = withContext(Dispatchers.IO) {
                 check(directory.mkdirs() || directory.isDirectory)
-                if (!style.isFile) {
+                if (!style.isFile || !style.readBytes().contentEquals(expectedStyle)) {
                     val temp = File(directory, "style.tmp")
-                    temp.outputStream().use { it.write(expectedStyle); it.flush() }
+                    java.io.FileOutputStream(temp).use { it.write(expectedStyle); it.fd.sync() }
                     check(temp.renameTo(style))
                 }
                 check(style.readBytes().contentEquals(expectedStyle))
@@ -95,7 +96,8 @@ class RequiredOfflineMaps private constructor(application: Application) {
             healthy?.completedResourceCount ?: 0, healthy?.requiredResourceCount ?: 0,
             healthy?.completedResourceBytes ?: 0, healthy?.completedTileCount ?: 0,
             healthy?.status == DownloadStatus.Downloading,
-            if (progress is DownloadProgress.Error) "Download interrupted. Check connection and available storage, then resume." else null)
+            if (progress is DownloadProgress.Error) "Download interrupted. Check connection and available storage, then resume." else null,
+            reported = progress is DownloadProgress.Healthy || progress is DownloadProgress.Error)
     }
 
     private suspend fun filesHealthy(deep: Boolean = false): Boolean = withContext(Dispatchers.IO) {
@@ -109,7 +111,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
 
     private suspend fun publish(packs: List<LocalPackStatus>) {
         val healthy = filesHealthy()
-        snapshot.value = PreparationState(false, packs, healthy,
+        snapshot.value = PreparationState(packs.any { !it.reported }, packs, healthy,
             problem.value ?: if (!healthy && packs.isNotEmpty()) "Required map files are missing or damaged. Free storage and retry opening maps." else null)
     }
 
@@ -130,6 +132,11 @@ class RequiredOfflineMaps private constructor(application: Application) {
         problem.value = null
         val section = RequiredMapPlan.sections.single { it.id == id }
         check(section.tileCount() <= RequiredMapPlan.maxTiles)
+        val network = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+        check(network?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
+            "No connection. Connect to Wi-Fi or mobile data, then resume this section."
+        }
+        org.maplibre.compose.network.MapConnectivity.mode = org.maplibre.compose.network.ConnectivityMode.Automatic
         check(directory.usableSpace > RequiredMapPlan.maxBytes + 10_000_000) { "Not enough free space. Free at least 60 MB, then resume." }
         val maps = checkNotNull(resources) { "Map storage is unavailable. Retry opening saved maps." }
         val storage = maps.runtime.offlineStorage

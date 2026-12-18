@@ -2,7 +2,7 @@
 
 - Date: 2026-12-18
 - Status: Accepted
-- Implementation: Product requirement agreed; required preparation and drive-start readiness checks are not implemented. Existing bounded map downloads remain evaluation tooling.
+- Implementation: Required normal-app preparation, native pack verification and new-drive gating implemented on `codex/required-offline-preparation`, pending overseeing review. Whole-park vector baseline qualified on an emulator; physical-device acceptance remains follow-up.
 
 ## Context
 
@@ -33,3 +33,15 @@ Acceptance checks must cover a fresh installation, interrupted and resumed downl
 - How should storage requirements and missing or damaged content be explained before a visitor leaves connectivity?
 
 Broader arrival/onboarding details remain design work. This ADR records the mandatory preparation requirement without treating those other proposals as accepted.
+
+## Implementation notes — whole-Kruger vector baseline
+
+The first required baseline is `kruger-vector-roads-v1`: eight south-to-north bounding-box sections covering longitude 30.88–32.04 and latitude -25.54–-22.32, through vector zoom 14. The app renders this data up to zoom 16 using the source's supported overzoom. It includes the bundled single-font Liberty style's roads, paths, water, places and POIs. It is not satellite imagery and does not assert perfect OSM feature completeness. Each section is separately initiated by the user to meet OpenFreeMap's published per-download limits (3,000 tiles, 50 MB, native default concurrency and identifying User-Agent). Existing preview packs do not qualify as this baseline.
+
+Required packs have a stable versioned identity and a dedicated native map store, separate from experimental caches and from the unchanged normal safari SQLite journal. Readiness is derived from every expected pack's exact definition and precise complete resource status, nonzero resources/tiles and provider budgets, plus local style verification and SQLite integrity at start. No saved setup Boolean, community access, catalogue refresh or live connection establishes readiness. Existing complete downloads are not invalidated or replaced by starting another section. An interrupted section reopens paused and resumes its existing pack. The bundled style can be reconstructed locally if missing or damaged.
+
+Normal home and capture use this vector runtime. Preparation is reachable from the normal landing/header, with progress, pause/resume, confirmed removal, retry and browsable return. Real new-drive start is guarded independently of button visibility; active drives and saving continue when maps are missing. Permission prompting occurs only after a location-dependent start action. Unknown/denied location is distinct from a confirmed outside-park fix. A missing-map notice during an active drive links back to preparation.
+
+Qualification downloaded all eight sections (1,574–1,590 tiles and 24.1–28.8 MB of logical resources each; approximately 204.1 MB combined logical resources, with shared resources occupying a 48.9 MB native database at the captured checkpoint). Cold airplane-mode checks cleared ambient cache and rendered both the shared home renderer and actual capture map at nine locations from Berg-en-Dal to Crooks Corner, including camp-scale zooms 15/16 outside the sample route. Native first-install, interrupted/reopened/resumed download, missing section during a drive, normal save and next-start gating checks passed. See `work/required-offline-preparation.md` for exact evidence, limitations and commit checkpoints.
+
+The subsequent debug source replacement is governed by ADR 0012 on coordinating main: it also exercises this gate and uses the normal journal and publishing rules. Legacy isolated practice remains available in release's existing demo surface; automatic debug development no longer exposes the chooser. No new architecture record is allocated by this implementation.
