@@ -92,7 +92,8 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
     LaunchedEffect(size, density, topOverlay, bottomOverlay, parkBounds, drive, state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, refitOnSighting, fitRequest, initialContentReady, styleUrl) {
         renderGate.fitting()
         fittedCamera = null
-        if (!initialContentReady) return@LaunchedEffect
+        // Readiness gates only the launch overlay. Camera fitting stays usable even when
+        // storage recovery or a concurrent start/finish has not settled the initial snapshot.
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
         val park = parkCamera ?: return@LaunchedEffect
         val target = if (drive) fitMapRegion(routeMapRegion(track.coordinates), size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0, maxZoom = 15.0) else park
