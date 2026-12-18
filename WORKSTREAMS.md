@@ -10,7 +10,7 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Recommended next milestone
 
-Complete a usable two-person beta: connect cached community sightings to the map; design arrival outside Kruger and contextual learning; then promote bounded offline-map experiments into a normal preparation flow. Keep the two existing feature chats, coordinate presentation-file ownership, and validate the complete offline/reconnect/restart journey on two devices before expanding scope. These follow-ups have not been dispatched by the overseeing chat.
+Complete a usable two-person beta: connect cached community sightings to the map; design arrival outside Kruger and contextual learning, including mandatory offline preparation before starting a real safari (ADR 0011). Preparation is a required setup step, not an optional discoverability improvement. Keep the two existing feature chats, coordinate presentation-file ownership, and validate the complete offline/reconnect/restart journey on two devices before expanding scope. These follow-ups have not been dispatched by the overseeing chat.
 
 See [the 2026-12-18 project review](work/project-review-2026-12-18.md) for verified status, acceptance criteria, and remaining work. Photos, resumable transfers, confirmations, statistics, and AI remain later milestones.
 
@@ -32,7 +32,7 @@ Coordinate the intended parked/in-motion feature set, supported car-app category
 - Use a separate worktree and `codex/` branch for each feature. Commit small, validated changes. Leave integration to the overseeing chat after review.
 - Keep changes within the milestone's ownership. Describe any needed shared interface changes before editing files owned by the other workstream.
 - Preserve existing drive data, drafts, demo isolation, and process-death recovery. Never clear application data to make a check pass.
-- Record consequential decisions and implementation status in `adrs/`. Coordinate ADR numbering before adding a new numbered record; 0009 covers metadata sync and 0010 the versioned park catalogue. Reserve 0011 for a proposed arrival/onboarding decision; it is not yet an accepted decision.
+- Record consequential decisions and implementation status in `adrs/`. Coordinate ADR numbering before adding a new numbered record; 0009 covers metadata sync, 0010 the versioned park catalogue, and 0011 mandatory offline preparation. Broader arrival/onboarding details remain design work; no further ADR number is reserved.
 - Finish a milestone with its commit IDs, behavior changes, validation evidence, remaining limitations, and any integration dependencies. Do not deploy or push as part of these milestones.
 - Integration includes reviewing the diff, resolving shared decisions, running checks appropriate to the combined changes, and updating this file.
 
