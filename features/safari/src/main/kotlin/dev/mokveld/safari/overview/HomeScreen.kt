@@ -22,6 +22,7 @@ import dev.mokveld.safari.wishlist.OpenWishList
 
 @Composable
 fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightingDialog) {
+    val catalogue = currentParkCatalogue()
     val safariState = LocalSafariState.current
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val shortWindow = maxHeight < 480.dp
@@ -36,13 +37,7 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
                         if (!shortWindow) {
                             Text("SAFARI TRACKER", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.primary)
                         }
-                        Text(
-                            "Kruger National Park",
-                            style = if (shortWindow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        ParkName(catalogue.name, shortWindow)
                     }
                     if (shortWindow && LocalDemoControls.current?.state != null) {
                         DemoModeBanner(if (wideWindow) Modifier.weight(1f) else Modifier.width(160.dp), compact = true, showScenario = wideWindow)
@@ -65,4 +60,22 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
             }
         }
     }
+}
+
+
+@Composable
+private fun ParkName(name: String, shortWindow: Boolean) {
+    Text(
+        name,
+        style = if (shortWindow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@Composable
+private fun ParkNamePreview() {
+    MaterialTheme { ParkName(dev.mokveld.safari.community.BundledParkCatalogue.value.name, shortWindow = false) }
 }

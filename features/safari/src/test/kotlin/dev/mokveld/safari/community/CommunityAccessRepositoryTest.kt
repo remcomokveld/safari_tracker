@@ -1,0 +1,113 @@
+package dev.mokveld.safari.community
+
+import inc.dna.coroutines.test.runTest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import javax.crypto.KeyGenerator
+import kotlin.time.Instant
+
+class CommunityAccessRepositoryTest {
+    @TempDir lateinit var directory: Path
+    private val token = "s".repeat(43)
+    private val endpoint = "https://example.com"
+    private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    private fun file() = EncryptedCommunityAccessFile(directory.resolve("access.encrypted")) { key }
+
+    @Test
+    fun `credentials and retry deadline survive encrypted storage reopen without plaintext tokens`() = runTest {
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val deadline = Instant.parse("2026-12-19T12:00:00.123456789Z")
+        var expected: StoredCommunityAccess? = null
+        try {
+            val first = CommunityAccessRepository(file(), firstScope)
+            assertNull(first.current())
+            first.configure(endpoint, token)
+            val access = checkNotNull(first.current())
+            first.defer(access.generation, deadline)
+            first.defer(access.generation, deadline - kotlin.time.Duration.parse("1m"))
+            expected = first.current()
+            assertEquals(deadline, expected?.retryNotBefore)
+            assertFalse(String(Files.readAllBytes(directory.resolve("access.encrypted")), Charsets.ISO_8859_1).contains(token))
+            assertFalse(expected.toString().contains(token))
+            assertFalse(first.status.value.toString().contains(token))
+        } finally { firstScope.coroutineContext.job.cancelAndJoin() }
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try { assertEquals(expected, CommunityAccessRepository(file(), secondScope).current()) }
+        finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    @Test
+    fun `rejected credentials remain paused after reopen and old responses cannot pause replacements`() = runTest {
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        var previousGeneration = ""
+        try {
+            val first = CommunityAccessRepository(file(), firstScope)
+            first.configure(endpoint, token)
+            previousGeneration = checkNotNull(first.current()).generation
+            first.pause(previousGeneration)
+            assertTrue(checkNotNull(first.current()).paused)
+        } finally { firstScope.coroutineContext.job.cancelAndJoin() }
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val second = CommunityAccessRepository(file(), secondScope)
+            assertTrue(checkNotNull(second.current()).paused)
+            second.configure(endpoint, "r".repeat(43))
+            second.pause(previousGeneration)
+            second.defer(previousGeneration, Instant.parse("2030-01-01T00:00:00Z"))
+            assertFalse(checkNotNull(second.current()).paused)
+            assertNull(checkNotNull(second.current()).retryNotBefore)
+            second.clear()
+            assertNull(second.current())
+            assertNull(file().read())
+        } finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    @Test
+    fun `tampered ciphertext fails closed and invalid endpoint does not overwrite saved access`() = runTest {
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val first = CommunityAccessRepository(file(), firstScope)
+            first.configure(endpoint, token)
+            try { first.configure("http://public.example.com", token); fail<Unit>("Expected HTTPS requirement") }
+            catch (_: IllegalArgumentException) { }
+            assertEquals(endpoint, checkNotNull(first.current()).endpoint)
+        } finally { firstScope.coroutineContext.job.cancelAndJoin() }
+        val path = directory.resolve("access.encrypted")
+        val bytes = Files.readAllBytes(path)
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        Files.write(path, bytes)
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try { assertNull(CommunityAccessRepository(file(), secondScope).current()) }
+        finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    @Test
+    fun `failed credential update leaves the prior committed access usable after reopen`() = runTest {
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        val encrypted = file()
+        var failWrites = false
+        val store = object : CommunityAccessStore {
+            override fun read() = encrypted.read()
+            override fun write(value: StoredCommunityAccess?) {
+                if (failWrites) throw java.io.IOException("simulated write failure")
+                encrypted.write(value)
+            }
+        }
+        try {
+            val repository = CommunityAccessRepository(store, scope)
+            repository.configure(endpoint, token)
+            failWrites = true
+            try { repository.configure(endpoint, "t".repeat(43)); fail<Unit>("Expected failed durable write") }
+            catch (_: java.io.IOException) { }
+            assertEquals(token, checkNotNull(repository.current()).token)
+            assertEquals(token, checkNotNull(file().read()).token)
+        } finally { scope.coroutineContext.job.cancelAndJoin() }
+    }
+}

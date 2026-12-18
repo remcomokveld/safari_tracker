@@ -1,0 +1,47 @@
+import kotlin.time.Instant;
+
+CREATE TABLE communityOutbox (
+    id TEXT NOT NULL PRIMARY KEY,
+    speciesId TEXT NOT NULL,
+    observedAt TEXT AS Instant NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL
+);
+
+CREATE TABLE communitySighting (
+    id TEXT NOT NULL PRIMARY KEY,
+    sequence INTEGER NOT NULL UNIQUE,
+    speciesId TEXT NOT NULL,
+    observedAt TEXT AS Instant NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    receivedAt TEXT AS Instant NOT NULL
+);
+
+CREATE TABLE communityRefresh (
+    singleton INTEGER NOT NULL PRIMARY KEY CHECK(singleton = 1),
+    cursor INTEGER NOT NULL,
+    refreshedAt TEXT AS Instant
+);
+INSERT INTO communityRefresh VALUES (1, 0, NULL);
+
+pending:
+SELECT id, speciesId, observedAt, latitude, longitude FROM communityOutbox ORDER BY rowid LIMIT 100;
+
+queue:
+INSERT INTO communityOutbox VALUES (?, ?, ?, ?, ?);
+
+acknowledge:
+DELETE FROM communityOutbox WHERE id = ?;
+
+cached:
+SELECT id, sequence, speciesId, observedAt, latitude, longitude, receivedAt FROM communitySighting;
+
+refreshState:
+SELECT singleton, cursor, refreshedAt FROM communityRefresh WHERE singleton = 1;
+
+cache:
+INSERT OR REPLACE INTO communitySighting VALUES (?, ?, ?, ?, ?, ?, ?);
+
+advance:
+UPDATE communityRefresh SET cursor = ?, refreshedAt = ? WHERE singleton = 1;

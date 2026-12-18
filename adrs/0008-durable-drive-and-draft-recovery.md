@@ -30,7 +30,7 @@ This refines [ADR 0007](0007-isolated-on-device-demo-mode.md): temporary demo ed
 
 ## Open questions
 
-Future photo-transfer queues, background synchronization, and server acknowledgements must meet the same durability and retry requirements. Their protocols remain planned work.
+ADR 0009 implements durable metadata outgoing work, background retries and idempotent server acknowledgements. Future photo-transfer and confirmation queues must meet the same durability and retry requirements; their protocols remain planned work.
 
 ## Verification notes — 2026-12-16
 

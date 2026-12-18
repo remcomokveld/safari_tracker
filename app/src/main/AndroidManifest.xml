@@ -29,6 +29,10 @@
                 android:value="androidx.startup" />
 
             <meta-data
+                android:name="dev.mokveld.safari.CommunityJobsInitializer"
+                android:value="androidx.startup" />
+
+            <meta-data
                 android:name="dev.mokveld.safari.LogCatInitializer"
                 android:value="androidx.startup" />
         </provider>

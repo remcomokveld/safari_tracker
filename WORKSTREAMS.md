@@ -6,7 +6,7 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 | Workstream | First milestone | Ownership |
 | --- | --- | --- |
-| Community sightings | A local development server and durable metadata synchronization, with fixed species visibility, idempotent publishing, and incremental downloads | Server, API contract, synchronization, local data and migrations |
+| Community sightings | Local Ktor server, durable metadata sync and versioned offline park/species catalogue | Server, API contract, synchronization, local data and migrations |
 
 Photos, resumable transfers, confirmations, and personal statistics follow these milestones. They remain recorded in the ADRs; the first community milestone handles sighting metadata only.
 
@@ -26,7 +26,7 @@ Coordinate the intended parked/in-motion feature set, supported car-app category
 - Use a separate worktree and `codex/` branch for each feature. Commit small, validated changes. Leave integration to the overseeing chat after review.
 - Keep changes within the milestone's ownership. Describe any needed shared interface changes before editing files owned by the other workstream.
 - Preserve existing drive data, drafts, demo isolation, and process-death recovery. Never clear application data to make a check pass.
-- Record consequential decisions and implementation status in `adrs/`. Coordinate ADR numbering before adding a new numbered record; the community workstream has the next available slot, 0009.
+- Record consequential decisions and implementation status in `adrs/`. Coordinate ADR numbering before adding a new numbered record; the community workstream uses 0009 for metadata sync and 0010 for the approved versioned park catalogue.
 - Finish a milestone with its commit IDs, behavior changes, validation evidence, remaining limitations, and any integration dependencies. Do not deploy or push as part of these milestones.
 - Integration includes reviewing the diff, resolving shared decisions, running checks appropriate to the combined changes, and updating this file.
 

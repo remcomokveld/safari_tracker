@@ -1,0 +1,5 @@
+/build/
+*.sqlite*
+__pycache__/
+
+/testers.json

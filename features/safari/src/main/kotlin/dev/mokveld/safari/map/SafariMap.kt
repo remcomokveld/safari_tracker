@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -56,6 +55,7 @@ fun SafariMap(
     modifier: Modifier = Modifier,
     state: SafariMapState = rememberSafariMapState(),
 ) {
+    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     var rangeName by rememberSaveable { mutableStateOf(SightingRange.RECENT.name) }
     var selected by remember { mutableStateOf<Sighting?>(null) }
     var fitRequest by remember { mutableIntStateOf(0) }
@@ -104,7 +104,7 @@ fun SafariMap(
             anchorsSource.data = GeoJSONData(track.anchorsJson)
             locationSource.data = GeoJSONData(track.latestJson)
         }
-        val krugerOutline = rememberJsonObject("kruger_national_park.json")
+        val krugerOutline = remember(catalogue) { catalogue.boundary.toString() }
         val parkPolygons = remember(krugerOutline) {
             FeatureCollection.fromJson(krugerOutline).features().orEmpty()
                 .mapNotNull { it.geometry() as? Polygon }
@@ -126,7 +126,7 @@ fun SafariMap(
             setCameraOptions { center(state.center); zoom(state.currentZoom) }
         }
         var parkCamera by remember { mutableStateOf<CameraOptions?>(null) }
-        LaunchedEffect(mapSize, density) {
+        LaunchedEffect(mapSize, density, parkCoordinates) {
             if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
             parkCamera = viewport.cameraForCoordinates(
                 coordinates = parkCoordinates,
@@ -288,23 +288,18 @@ fun SafariMap(
 }
 
 @Composable
-private fun rememberJsonObject(assetName: String): String {
-    val resources = LocalResources.current
-    return remember(assetName) { resources.assets.open(assetName).bufferedReader().use { it.readText() } }
-}
-
-@Composable
 context(safari: SafariState)
 fun rememberSafariMapState(): SafariMapState {
+    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     val active by safari.activeSafari.collectAsStateWithLifecycle()
     val sightings by safari.sightings.collectAsStateWithLifecycle()
-    return remember(active, sightings) {
+    return remember(active, sightings, catalogue) {
         object : SafariMapState {
             override val driveStartedAt = active?.startedAt
             override val sightings = sightings
             override val currentDriveWaypoints = active?.waypoints.orEmpty()
             override val center = active?.waypoints?.lastOrNull()?.location?.asPoint()
-                ?: SafariMapState.CenterOfKruger
+                ?: Point.fromLngLat(catalogue.center.longitude, catalogue.center.latitude)
             override val currentZoom = if (active != null) 12.5 else 8.3
         }
     }
@@ -319,6 +314,8 @@ interface SafariMapState {
     val currentZoom: Double get() = 8.3
 
     companion object {
-        val CenterOfKruger = Point.fromLngLat(31.6501941, -24.7309059)
+        val CenterOfKruger: Point get() = dev.mokveld.safari.community.BundledParkCatalogue.value.center.let {
+            Point.fromLngLat(it.longitude, it.latitude)
+        }
     }
 }
