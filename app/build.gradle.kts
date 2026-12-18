@@ -29,6 +29,8 @@ android {
 }
 
 dependencies {
+    implementation(libs.dna.dispatchers)
+    implementation(libs.androidx.core.splashscreen)
     implementation(androidx.work.workRuntime)
     implementation(libs.logcat)
     implementation(androidx.activity.activityCompose)
