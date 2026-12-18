@@ -40,12 +40,26 @@ class CommunityAccessRepository(private val store: CommunityAccessStore, @Applic
     }
 
     suspend fun configure(endpoint: String, token: String) = withContext(Dispatchers.IO) {
+        val next = validatedAccess(endpoint, token)
+        mutex.withLock { save(next) }
+    }
+
+    /** Build defaults may seed access once, but never replace manual settings or reset a pause. */
+    suspend fun configureIfAbsent(endpoint: String, token: String) = withContext(Dispatchers.IO) {
+        val next = validatedAccess(endpoint, token)
+        mutex.withLock {
+            load()
+            if (access == null) save(next)
+        }
+    }
+
+    private fun validatedAccess(endpoint: String, token: String): StoredCommunityAccess {
         val base = endpoint.trim().trimEnd('/')
         val bearer = token.trim()
         require(base.length <= 2048)
         validateCommunityEndpoint(base)
         require(bearer.matches(Regex("[A-Za-z0-9_-]{43,128}"))) { "Invalid tester token" }
-        mutex.withLock { save(StoredCommunityAccess(base, bearer, UUID.randomUUID().toString())) }
+        return StoredCommunityAccess(base, bearer, UUID.randomUUID().toString())
     }
 
     suspend fun clear() = withContext(Dispatchers.IO) { mutex.withLock { save(null) } }

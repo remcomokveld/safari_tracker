@@ -21,6 +21,26 @@ class CommunityAccessRepositoryTest {
     private fun file() = EncryptedCommunityAccessFile(directory.resolve("access.encrypted")) { key }
 
     @Test
+    fun `build defaults survive reopen and preserve existing paused credentials`() = runTest {
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        var expected: StoredCommunityAccess? = null
+        try {
+            val first = CommunityAccessRepository(file(), firstScope)
+            first.configureIfAbsent(endpoint, token)
+            val access = checkNotNull(first.current())
+            first.pause(access.generation)
+            first.defer(access.generation, Instant.parse("2030-01-01T00:00:00Z"))
+            expected = first.current()
+        } finally { firstScope.coroutineContext.job.cancelAndJoin() }
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val second = CommunityAccessRepository(file(), secondScope)
+            second.configureIfAbsent("https://another.example.com", "r".repeat(43))
+            assertEquals(expected, second.current())
+        } finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    @Test
     fun `credentials and retry deadline survive encrypted storage reopen without plaintext tokens`() = runTest {
         val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
         val deadline = Instant.parse("2026-12-19T12:00:00.123456789Z")
