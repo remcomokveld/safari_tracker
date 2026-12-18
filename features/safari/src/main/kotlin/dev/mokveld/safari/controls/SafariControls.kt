@@ -49,7 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.mokveld.location.rememberCurrentWayPointAsState
 import dev.mokveld.safari.data.SafariState
-import dev.mokveld.safari.isInKruger
+import dev.mokveld.safari.isInPark
 import dev.mokveld.safari.sightings.add.OpenAddSightingDialog
 import dev.mokveld.safari.wishlist.OpenWishList
 
@@ -94,6 +94,7 @@ fun SafariControls(
     openAddSightingDialog: OpenAddSightingDialog,
     modifier: Modifier = Modifier,
 ) {
+    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     val demo = LocalDemoControls.current?.state
     val activeSafari by safari.activeSafari.collectAsState()
     if (demo != null && demo.scenario != dev.mokveld.safari.demo.DemoScenario.LIVE_GPS) {
@@ -105,11 +106,11 @@ fun SafariControls(
         val realWaypoint by rememberCurrentWayPointAsState()
         val demoWaypoint = demo?.liveWaypoint?.collectAsState()?.value
         val currentWaypoint = if (demo != null) demoWaypoint else realWaypoint
-        if (activeSafari != null || currentWaypoint?.isInKruger() == true) {
+        if (activeSafari != null || currentWaypoint?.isInPark(catalogue) == true) {
             DriveActions(safari, currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
         } else {
             Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(16.dp)) {
-                Text(stringResource(if (currentWaypoint == null) R.string.drive_waiting_location else R.string.drive_outside_park))
+                Text(if (currentWaypoint == null) stringResource(R.string.drive_waiting_location) else stringResource(R.string.drive_outside_park, catalogue.name))
                 TextButton(onClick = { openWishList() }) { Text(stringResource(R.string.drive_wishlist)) }
             }
         }

@@ -27,6 +27,7 @@ import kotlin.time.Instant
 @Composable
 context(safari: SafariState)
 fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSafariMapState(), bottomOverlay: Dp = 88.dp) {
+    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     var rangeName by rememberSaveable { mutableStateOf(SightingRange.RECENT.name) }
     var selected by remember { mutableStateOf<Sighting?>(null) }
     var fitRequest by remember { mutableIntStateOf(0) }
@@ -46,7 +47,7 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
         key(retry) {
             ParkMapCanvas(visible, if (satellite.configured) satellite.runtime else vector.runtime,
                 if (satellite.configured) satellite.styleUrl else vector.styleUrl, fitRequest, { selected = it }, { failed = true },
-                topOverlay = 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.sightings.firstOrNull())
+                topOverlay = 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.sightings.firstOrNull(), parkJson = catalogue.boundary.toString())
         }
         MapFilters(rangeName, { rangeName = it }, state.currentDriveWaypoints.isNotEmpty(), { fitRequest++ })
         if (failed) Surface(Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 16.dp, end = 16.dp)) {

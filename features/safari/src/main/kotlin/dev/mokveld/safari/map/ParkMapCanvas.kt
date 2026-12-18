@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -32,10 +31,9 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
-internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}, topOverlay: Float = 0f, bottomOverlay: Float = 0f, now: kotlin.time.Instant = Clock.System.now(), refitOnSighting: Sighting? = null) {
-    val context = LocalContext.current
+internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}, topOverlay: Float = 0f, bottomOverlay: Float = 0f, now: kotlin.time.Instant = Clock.System.now(), refitOnSighting: Sighting? = null, parkJson: String = dev.mokveld.safari.community.BundledParkCatalogue.value.boundary.toString()) {
     val track = remember(state.currentDriveWaypoints) { DriveTrack(state.currentDriveWaypoints) }
-    val parkJson = remember { context.assets.open("kruger_national_park.json").bufferedReader().use { it.readText() } }
+    val parkBounds = remember(parkJson) { parkMapRegion(parkJson) }
     val mask = remember(parkJson) { outsideParkMask(parkJson) }
     val routeColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val map = rememberMapState(runtime = runtime, baseStyle = BaseStyle.Uri(styleUrl),
@@ -61,13 +59,13 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current.density
-    val parkCamera = remember(size, density, topOverlay, bottomOverlay) {
+    val parkCamera = remember(size, density, topOverlay, bottomOverlay, parkBounds) {
         if (size.width == 0 || size.height == 0) null
-        else fitMapRegion(PrototypePark, size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0)
+        else fitMapRegion(parkBounds, size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0)
     }
     var markerSizes by remember { mutableStateOf<Map<Sighting, IntSize>>(emptyMap()) }
     val drive = state.currentDriveWaypoints.isNotEmpty()
-    LaunchedEffect(size, density, topOverlay, bottomOverlay, drive, state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, refitOnSighting, fitRequest) {
+    LaunchedEffect(size, density, topOverlay, bottomOverlay, parkBounds, drive, state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, refitOnSighting, fitRequest) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
         val park = parkCamera ?: return@LaunchedEffect
         val target = if (drive) fitMapRegion(routeMapRegion(track.coordinates), size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0, maxZoom = 15.0) else park
@@ -82,8 +80,8 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
     LaunchedEffect(current, parkCamera) {
         val park = parkCamera ?: return@LaunchedEffect
         val center = if (atMinimum) park.center else Position(
-            longitude = current.center.longitude.coerceIn(PrototypePark.west, PrototypePark.east),
-            latitude = current.center.latitude.coerceIn(PrototypePark.south, PrototypePark.north))
+            longitude = current.center.longitude.coerceIn(parkBounds.west, parkBounds.east),
+            latitude = current.center.latitude.coerceIn(parkBounds.south, parkBounds.north))
         if (abs(current.center.longitude - center.longitude) > 1e-6 || abs(current.center.latitude - center.latitude) > 1e-6) {
             map.moveCamera(CameraUpdate(center = center))
         }

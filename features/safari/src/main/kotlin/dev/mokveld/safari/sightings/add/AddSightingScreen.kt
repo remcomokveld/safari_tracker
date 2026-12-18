@@ -52,6 +52,7 @@ import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun AddSightingScreen(close: () -> Unit) {
+    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     val graph = LocalSafariGraph.current
     val safariState = LocalSafariState.current
     val safari by safariState.activeSafari.collectAsStateWithLifecycle()
@@ -114,16 +115,11 @@ fun AddSightingScreen(close: () -> Unit) {
     }
     BackHandler(enabled = !saving, onBack = closeRecording)
 
-    LaunchedEffect(loadAttempt) {
+    LaunchedEffect(loadAttempt, catalogue.revision) {
         loading = true
         loadFailed = false
         try {
-            val featured = listOf("070", "077", "007", "004", "040", "011", "113", "062")
-                .map { "ZAF-KNP-MAM-$it" }
-            animals = graph.animalDataSource.loadAnimals().sortedWith(
-                compareBy<Animal> { featured.indexOf(it.isoId).takeIf { index -> index >= 0 } ?: Int.MAX_VALUE }
-                    .thenBy { it.commonName }
-            )
+            animals = catalogue.featuredAnimals()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

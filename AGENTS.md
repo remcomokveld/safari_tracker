@@ -1,5 +1,8 @@
 # Project workflow
 
+- Use strong time types: `kotlin.time.Instant` for timestamps and `kotlin.time.Duration` for durations. Serialize timestamps as ISO 8601 strings in HTTP and SQLite; avoid epoch-millisecond fields. Convert durations to raw units only at platform API boundaries.
+- Use Ktor for HTTP clients and servers.
+
 - Read `adrs/README.md` before consequential product or architecture changes. Record agreed decisions in `adrs/` and keep implementation status current.
 - Make small, coherent Git commits at validated checkpoints during ongoing work. Do not leave an entire work session uncommitted.
 - Treat process death during a drive as normal. Persist recorded data and unfinished sighting input in durable storage; activity configuration handling and Compose memory are not persistence mechanisms.

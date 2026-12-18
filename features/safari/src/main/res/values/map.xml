@@ -16,7 +16,7 @@
     <string name="drive_finish">Finish safari</string>
     <string name="drive_start_failed">Couldn’t start the safari. Please try again.</string>
     <string name="drive_waiting_location">Waiting for your location</string>
-    <string name="drive_outside_park">You’re currently outside Kruger</string>
+    <string name="drive_outside_park">You’re currently outside %1$s</string>
     <string name="drive_wishlist">Wishlist</string>
     <string name="drive_location_reason">Use your location to record your route.</string>
     <string name="drive_enable_location">Enable location</string>

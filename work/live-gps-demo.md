@@ -17,3 +17,9 @@ Only the isolated demo snapshot gains an optional `gpsOrigin` field. The real jo
 ## Integration
 
 Review the full MapLibre ancestry before integrating; nothing pushed, deployed or merged. The shared interface addition is `SafariGraph.demoController`, and the existing demo snapshot adds a defaulted optional field. Community synchronization should continue reading only the real journal. ADR 0007 records the accepted scenario; no new ADR number used. Automotive runtime validation remains separate.
+
+## PR #3 conflict-resolution checkpoint
+
+Merged main through `ac460dc` into the feature branch for review. Preserved main's community sync, tester-access wiring, catalogue storage, dynamic park title and species ordering, alongside MapLibre and the live GPS demo. Main's cached/bundled catalogue now supplies MapLibre's scrim, overview fit and camera bounds; the deleted legacy boundary asset is no longer read. Catalogue holes are shaded as outside the park, consistent with point eligibility. Added two geometry regression tests. Debug manifest overrides retain the community loopback/emulator policy, also covering the MapTiler offline trial's local server.
+
+Debug and release builds passed. Combined Android tests: 73 passed, one opt-in socket test skipped; server tests: 20 passed, three opt-in socket tests skipped. `:community:test` has no tests. Map filter Compose preview and native portrait/landscape catalogue-backed home rendering were inspected. Installed over existing app data without clearing it, recovered the Before a drive demo, and restored portrait. Evidence: `/private/tmp/safari-maplibre/merge-main-{checks.log,preview.log,native-portrait.png,native-landscape.png}`. Main itself remains unchanged; the resolution is pushed only to the PR branch.
