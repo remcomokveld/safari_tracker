@@ -10,6 +10,7 @@ The user approved moving the Download all queue to WorkManager after the applica
 
 | Workstream | Milestone | Ownership |
 | --- | --- | --- |
+| Durable offline downloads | Implement ADR 0013 on codex/durable-offline-downloads from d220452. Unique WorkManager execution, durable explicit request/Pause, native-store recovery and foreground progress. | Map/offline runtime, preparation UI and worker scheduling; normal journal/community/server unchanged |
 | Mandatory offline preparation and development simulation | Implement ADRs 0011/0012 in the existing map/logging feature chat. Qualify a complete Kruger vector baseline for home/capture; add preparation and readiness checks. Replace debug scenario selection with an idle Skukuza location and persistent foreground-service route playback after Start safari. | Map/offline storage, preparation UI, home/start controls, debug location/service and application wiring; no community protocol or hosted-service changes |
 
 Dispatched on 2026-12-18. Whole-park roads/labels and usable observation-location detail must be verified before the baseline is declared ready; the existing sample packs alone are insufficient evidence. Satellite is supplemental for this first iteration. Browsing and isolated practice remain accessible. Active recording and saving are never blocked by map loss. The feature returns commits and verification evidence for overseeing review before integration.
