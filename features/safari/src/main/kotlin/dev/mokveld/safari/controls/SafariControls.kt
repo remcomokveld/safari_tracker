@@ -93,6 +93,7 @@ fun SafariControls(
     openWishList: OpenWishList,
     openAddSightingDialog: OpenAddSightingDialog,
     modifier: Modifier = Modifier,
+    prepareMaps: () -> Unit = {},
 ) {
     val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     val demo = LocalDemoControls.current?.state
@@ -101,23 +102,56 @@ fun SafariControls(
         DriveActions(safari, demo.currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
         return
     }
-    val permissionState = rememberLocationPermissionState()
-    if (permissionState.isGranted) {
-        val realWaypoint by rememberCurrentWayPointAsState()
-        val demoWaypoint = demo?.liveWaypoint?.collectAsState()?.value
-        val currentWaypoint = if (demo != null) demoWaypoint else realWaypoint
-        if (activeSafari != null || currentWaypoint?.isInPark(catalogue) == true) {
-            DriveActions(safari, currentWaypoint, activeSafari != null, openAddSightingDialog, modifier)
-        } else {
-            Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(16.dp)) {
-                Text(if (currentWaypoint == null) stringResource(R.string.drive_waiting_location) else stringResource(R.string.drive_outside_park, catalogue.name))
-                TextButton(onClick = { openWishList() }) { Text(stringResource(R.string.drive_wishlist)) }
-            }
+    // Existing drives and saving never depend on map readiness or a permission prompt.
+    if (activeSafari != null) {
+        DriveActions(safari, null, true, openAddSightingDialog, modifier)
+        return
+    }
+    if (demo == null) {
+        val maps = dev.mokveld.safari.offline.RequiredOfflineMaps.get(androidx.compose.ui.platform.LocalContext.current)
+        val preparation by maps.state.collectAsState()
+        androidx.lifecycle.compose.LifecycleStartEffect(maps) {
+            val refresh = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch { maps.refresh() }
+            onStopOrDispose { refresh.cancel() }
         }
-    } else {
+        if (!preparation.ready) {
+            val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+            Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(12.dp)) {
+                if (!short) {
+                    Text("Prepare Kruger maps before starting a safari", style = MaterialTheme.typography.titleSmall)
+                    Text(if (dev.mokveld.features.safari.BuildConfig.DEBUG) "Browse while preparing the offline maps." else "Browse now or try a practice drive while maps download.", style = MaterialTheme.typography.bodySmall)
+                }
+                Button(onClick = prepareMaps) { Text("Prepare maps") }
+            }
+            return
+        }
+    }
+    if (dev.mokveld.features.safari.BuildConfig.DEBUG) {
+        DriveActions(safari, dev.mokveld.safari.development.developmentIdleWaypoint(), false, openAddSightingDialog, modifier)
+        return
+    }
+    val permissionState = rememberLocationPermissionState()
+    var locating by rememberSaveable { mutableStateOf(false) }
+    if (!locating) {
+        Row(modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.End) {
+            Button(onClick = { locating = true; if (!permissionState.isGranted) permissionState.request() }) { Text(stringResource(R.string.drive_start)) }
+        }
+    } else if (!permissionState.isGranted) {
         Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(16.dp)) {
             Text(stringResource(R.string.drive_location_reason))
             Button(onClick = permissionState.request) { Text(stringResource(R.string.drive_enable_location)) }
+        }
+    } else {
+        val realWaypoint by rememberCurrentWayPointAsState()
+        val demoWaypoint = demo?.liveWaypoint?.collectAsState()?.value
+        val currentWaypoint = if (demo != null) demoWaypoint else realWaypoint
+        if (currentWaypoint?.isInPark(catalogue) == true) {
+            DriveActions(safari, currentWaypoint, false, openAddSightingDialog, modifier)
+        } else {
+            Column(modifier.padding(16.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large).padding(16.dp)) {
+                Text(if (currentWaypoint == null) stringResource(R.string.drive_waiting_location) else stringResource(R.string.drive_outside_park, catalogue.name))
+                TextButton(onClick = { locating = false }) { Text("Browse map") }
+            }
         }
     }
 }

@@ -39,25 +39,24 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
+    override fun onStart() {
+        super.onStart()
+        dev.mokveld.safari.development.resumeDevelopmentDrive(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
-        val safariState = safariGraph.safariState
-        val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
-        lifecycleScope.launch {
-            repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) }
+        val prepared = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
+        val safariState = dev.mokveld.safari.development.developmentSafariState(this, prepared)
+        if (!BuildConfig.DEBUG) {
+            val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
+            lifecycleScope.launch { repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) } }
         }
 
         setContent {
             CompositionLocalProvider(LocalSafariGraph provides safariGraph) {
-                val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-                LifecycleStartEffect(launcher) {
-                    if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                    onStopOrDispose {  }
-                }
                 context(safariState, appGraph) {
                     SafariTheme {
                         val darkTheme = isSystemInDarkTheme()

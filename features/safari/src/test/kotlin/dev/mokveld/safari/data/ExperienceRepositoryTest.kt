@@ -118,4 +118,46 @@ class ExperienceRepositoryTest {
         } finally { secondScope.coroutineContext.job.cancelAndJoin() }
     }
 
+    @Test
+    fun `replay anchor survives reopen and draft writes without changing legacy demo storage`() = runTest {
+        val started = Instant.parse("2026-12-18T10:00:00Z")
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val first = repository(firstScope)
+        first.setDevelopmentReplayDrive(started)
+        first.saveDraft(SightingDraft("real:$started", "normal-operation", "lion"))
+        first.flush()
+        firstScope.coroutineContext.job.cancelAndJoin()
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val reopened = repository(secondScope)
+            assertEquals(started, reopened.developmentReplayDrive())
+            assertEquals("lion", reopened.loadDraft("real:$started")?.animalId)
+            reopened.clearDraft("real:$started", "normal-operation")
+            assertEquals(started, reopened.developmentReplayDrive())
+            assertNull(reopened.loadDemo())
+        } finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
+    @Test
+    fun `pending replay start survives process death without converting unrelated existing drives`() = runTest {
+        val requested = Instant.parse("2026-12-18T10:00:00Z")
+        val started = requested + kotlin.time.Duration.parse("1s")
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val first = repository(firstScope)
+        first.setDevelopmentReplayPending(requested)
+        // Simulate normal SQL commit followed by process death before the completed marker.
+        firstScope.coroutineContext.job.cancelAndJoin()
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            val recovered = repository(secondScope)
+            assertFalse(recovered.recoverDevelopmentReplay(requested - 1.minutes, true))
+            assertFalse(recovered.recoverDevelopmentReplay(started, false))
+            assertFalse(recovered.recoverDevelopmentReplay(requested + 2.minutes, true))
+            assertTrue(recovered.recoverDevelopmentReplay(started, true))
+            assertEquals(started, recovered.developmentReplayDrive())
+            assertTrue(recovered.recoverDevelopmentReplay(started, true))
+            assertFalse(recovered.recoverDevelopmentReplay(started + 1.minutes, true))
+        } finally { secondScope.coroutineContext.job.cancelAndJoin() }
+    }
+
 }

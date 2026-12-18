@@ -32,13 +32,23 @@ import org.maplibre.compose.style.BaseStyle
 @Composable
 internal fun SightingRouteMap(timeline: RouteTimeline, selected: Waypoint?, stops: List<RouteStop> = timeline.stops, height: Dp = 200.dp) {
     val context = LocalContext.current.applicationContext
-    val maps = remember(context) { PrototypeOfflineMaps.get(context) }
+    val preparation = dev.mokveld.safari.offline.RequiredOfflineMaps.get(androidx.compose.ui.platform.LocalContext.current)
+    val preparationState by preparation.state.collectAsState()
+    val demo = dev.mokveld.safari.demo.LocalDemoControls.current?.state != null
+    val prototype = if (demo) remember(context) { PrototypeOfflineMaps.get(context) } else null
+    val resources = preparation.resources
+    if (resources == null && !demo) {
+        androidx.compose.material3.Text(if (preparationState.opening) "Opening map…" else "Map unavailable. You can still save this sighting.", Modifier.fillMaxWidth().height(height))
+        return
+    }
+    val runtime = prototype?.runtime ?: resources!!.runtime
+    val styleUrl = prototype?.styleUrl ?: resources!!.styleUrl
     val routeJson = remember(timeline) { geometryCollection(timeline.segments.filter { it.size >= 2 }.map { segment -> lineGeometry(segment.map { it.location }) }) }
     val stopJson = remember(stops) { geometryCollection(stops.map { pointGeometry(it.start.location) }) }
     val selectedJson = remember(selected) { geometryCollection(listOfNotNull(selected?.let { pointGeometry(it.location) })) }
     val color = MaterialTheme.colorScheme.primary
     val background = MaterialTheme.colorScheme.surface
-    val map = rememberMapState(runtime = maps.runtime, baseStyle = BaseStyle.Uri(maps.styleUrl)) {
+    val map = rememberMapState(runtime = runtime, baseStyle = BaseStyle.Uri(styleUrl)) {
         val route = rememberGeoJsonSource(GeoJsonData.JsonString(routeJson))
         val stop = rememberGeoJsonSource(GeoJsonData.JsonString(stopJson))
         val selection = rememberGeoJsonSource(GeoJsonData.JsonString(selectedJson))
