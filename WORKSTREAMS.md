@@ -12,6 +12,7 @@ Photos, resumable transfers, confirmations, and personal statistics follow these
 
 ## Integrated milestones
 
+- 2026-12-18: Hosted community app wiring integrated through `58fbe25`. Personal debug builds use the Railway testing endpoint and optional user Gradle credentials, preserving existing access and pause/retry state. Debug/release builds pass; 55 feature tests pass with one opt-in socket test skipped. Hosted read-only authentication checks pass, and APK inspection confirms the tester token is absent from release. Device provisioning remains a QA step. See ADR 0009 and `server/README.md`.
 - 2026-12-17: Map and logging UX integrated locally into `main` by fast-forward through `80d1a41`. Includes adaptive home/capture layouts, marker lifecycle handling, outside-Kruger scrim, and AAOS/Android Auto planning notes. The debug build and 40 feature tests passed on main. Automotive runtime support remains future work; community synchronization remains a separate active workstream. See `work/map-logging-ux.md`.
 
 ## Automotive targets
