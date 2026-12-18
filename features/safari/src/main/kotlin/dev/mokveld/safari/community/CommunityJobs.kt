@@ -35,7 +35,7 @@ object CommunityJobs {
         schedule(context, immediate = true)
     }
 
-    fun schedule(context: Context, immediate: Boolean) {
+    fun schedule(context: Context, immediate: Boolean, replaceExisting: Boolean = false) {
         if (!enabled(context)) return
         val manager = WorkManager.getInstance(context)
         if (immediate) {
@@ -43,7 +43,7 @@ object CommunityJobs {
                 .setConstraints(constraints)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30.seconds.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                 .build()
-            manager.enqueueUniqueWork(IMMEDIATE, ExistingWorkPolicy.KEEP, request)
+            manager.enqueueUniqueWork(IMMEDIATE, if (replaceExisting) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request)
         } else {
             val request = PeriodicWorkRequestBuilder<CommunitySyncWorker>(15.minutes.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                 .setConstraints(constraints)
@@ -58,17 +58,30 @@ object CommunityJobs {
 class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         if (!CommunityJobs.enabled(applicationContext)) return@withContext Result.success()
+        val graph = (applicationContext as SafariGraph.Owner).safariGraph
+        val credentials = graph.communityAccessRepository
+        val access = credentials.current() ?: return@withContext Result.success()
+        if (access.paused) return@withContext Result.success()
+        if (access.retryNotBefore?.let { kotlin.time.Clock.System.now() < it } == true) return@withContext Result.retry()
         try {
-            val graph = (applicationContext as SafariGraph.Owner).safariGraph
             val sync = graph.safariDataSource.communitySync
             var catalogueFailed = false
-            HttpCommunityTransport(CommunityJobs.endpoint(applicationContext)).use { transport ->
+            HttpCommunityTransport(access.endpoint, access.token).use { transport ->
                 try { graph.parkCatalogueRepository.refresh(transport) }
+                catch (limited: CommunityRateLimitedException) { throw limited }
+                catch (denied: CommunityUnauthorizedException) { throw denied }
                 catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
                 catch (_: Exception) { catalogueFailed = true }
                 sync.sync(transport)
             }
+            credentials.clearDelay(access.generation)
             if (!catalogueFailed && sync.pendingWork().first().isEmpty()) Result.success() else Result.retry()
+        } catch (limited: CommunityRateLimitedException) {
+            credentials.defer(access.generation, limited.retryAt)
+            Result.retry()
+        } catch (denied: CommunityUnauthorizedException) {
+            credentials.pause(access.generation)
+            Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
