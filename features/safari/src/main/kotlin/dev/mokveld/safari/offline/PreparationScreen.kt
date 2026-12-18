@@ -18,6 +18,7 @@ internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
     androidx.activity.compose.BackHandler(onBack = close)
     val maps = RequiredOfflineMaps.get(androidx.compose.ui.platform.LocalContext.current)
     val state by maps.state.collectAsState()
+    val downloads by maps.downloads.collectAsState()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -31,7 +32,8 @@ internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
             finally { busy = false }
         }
     }
-    PreparationContent(state, busy, error, close, practice,
+    PreparationContent(state, downloads, busy, error, close, practice,
+        downloadAll = { act { maps.downloadAll() } }, pauseAll = maps::pauseAll,
         download = { act { maps.download(it) } }, pause = maps::pause,
         remove = { removing = it }, retry = { act { maps.retryStorage() } })
     removing?.let { id ->
@@ -43,7 +45,8 @@ internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
 }
 
 @Composable
-private fun PreparationContent(state: PreparationState, busy: Boolean, error: String?, close: () -> Unit, practice: () -> Unit,
+private fun PreparationContent(state: PreparationState, downloads: DownloadQueueState, busy: Boolean, error: String?, close: () -> Unit, practice: () -> Unit,
+    downloadAll: () -> Unit, pauseAll: () -> Unit,
     download: (String) -> Unit, pause: (String) -> Unit, remove: (String) -> Unit, retry: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -53,14 +56,38 @@ private fun PreparationContent(state: PreparationState, busy: Boolean, error: St
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (state.ready) "Kruger maps are ready" else "Required before your first real safari", style = MaterialTheme.typography.titleMedium)
+                val nativeDownloading = state.packs.any { it.downloading }
+                val downloading = downloads.active || nativeDownloading
+                val saved = RequiredMapPlan.sections.count { section -> state.packs.any { it.id == section.id && it.usable } }
+                val current = RequiredMapPlan.sections.indexOfFirst { it.id == downloads.currentId }.takeIf { it >= 0 }?.plus(1)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (downloading) {
+                        OutlinedButton(onClick = pauseAll, enabled = !downloads.stopping) { Text(if (downloads.stopping) "Pausing…" else "Pause all") }
+                    } else {
+                        Button(onClick = downloadAll, enabled = !busy && !state.opening && state.error == null && saved < RequiredMapPlan.sections.size) {
+                            Text(when {
+                                saved == RequiredMapPlan.sections.size -> "All sections saved"
+                                state.packs.isNotEmpty() || downloads.paused -> "Resume all"
+                                else -> "Download all"
+                            })
+                        }
+                    }
+                }
+                Text("$saved of ${RequiredMapPlan.sections.size} sections saved" + when {
+                    downloads.stopping -> " · Pausing downloads"
+                    current != null -> " · Downloading section $current"
+                    downloads.paused && saved < RequiredMapPlan.sections.size -> " · Paused"
+                    else -> ""
+                }, style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(progress = { saved.toFloat() / RequiredMapPlan.sections.size }, modifier = Modifier.fillMaxWidth())
+                if (!state.ready) downloads.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Text("Roads, paths, water and place labels throughout Kruger, including camp-scale detail. Satellite is optional and is not part of this preparation.", style = MaterialTheme.typography.bodyMedium)
-                Text("Prepare all 8 sections while connected. Each download is started separately and uses less than 50 MB; allow up to 400 MB in total. Keep the app open while downloading. Interrupted sections can be resumed here.", style = MaterialTheme.typography.bodySmall)
+                Text("Download all eight sections, one at a time. Saved sections are kept and interrupted downloads resume. Each section uses less than 50 MB; allow up to 400 MB in total. You can browse while downloading. If downloads stop, return here to resume.", style = MaterialTheme.typography.bodySmall)
                 if (state.opening) { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Opening saved maps…") }
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = retry, enabled = !busy) { Text("Retry opening maps") } }
+                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error); TextButton(onClick = retry, enabled = !busy && !downloading) { Text("Retry opening maps") } }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                val downloading = state.packs.any { it.downloading }
                 RequiredMapPlan.sections.forEach { section ->
-                    val pack = state.packs.firstOrNull { it.id == section.id }
+                    val pack = state.packs.firstOrNull { it.id == section.id && it.usable } ?: state.packs.firstOrNull { it.id == section.id }
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(section.title, style = MaterialTheme.typography.titleSmall)
@@ -72,11 +99,11 @@ private fun PreparationContent(state: PreparationState, busy: Boolean, error: St
                             }, style = MaterialTheme.typography.bodySmall, color = if (pack?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             if (pack?.downloading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (pack?.downloading == true) TextButton(onClick = { pause(section.id) }) { Text("Pause") }
+                                if (pack?.downloading == true) TextButton(onClick = { pause(section.id) }, enabled = !downloads.stopping) { Text(if (downloads.active) "Pause all" else "Pause") }
                                 else if (pack?.usable != true) Button(onClick = { download(section.id) }, enabled = !busy && !downloading && !state.opening && state.error == null) {
                                     Text(if (pack == null) "Download section ${RequiredMapPlan.sections.indexOf(section) + 1}" else "Resume section")
                                 }
-                                if (pack != null) TextButton(onClick = { remove(section.id) }, enabled = !busy && !pack.downloading) { Text("Remove") }
+                                if (pack != null) TextButton(onClick = { remove(section.id) }, enabled = !busy && !downloading) { Text("Remove") }
                             }
                         }
                     }
@@ -91,11 +118,23 @@ private fun PreparationContent(state: PreparationState, busy: Boolean, error: St
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun PreparationPreview() {
-    dev.mokveld.safari.overview.SafariTheme { PreparationContent(PreparationState(opening = false, filesHealthy = true), false, null, {}, {}, {}, {}, {}, {}) }
+    dev.mokveld.safari.overview.SafariTheme { PreparationContent(PreparationState(opening = false, filesHealthy = true), DownloadQueueState(), false, null, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 640, heightDp = 360)
 @Composable
 private fun PreparationShortPreview() {
-    dev.mokveld.safari.overview.SafariTheme { PreparationContent(PreparationState(opening = false, filesHealthy = true), false, "No connection. Resume when connected.", {}, {}, {}, {}, {}, {}) }
+    dev.mokveld.safari.overview.SafariTheme { PreparationContent(PreparationState(opening = false, filesHealthy = true), DownloadQueueState(paused = true), false, "No connection. Resume when connected.", {}, {}, {}, {}, {}, {}, {}, {}) }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun PreparationDownloadingPreview() {
+    val saved = RequiredMapPlan.sections.take(2).map { LocalPackStatus(it.id, true, true, true, 1800, 1800, 27_000_000, 1590) }
+    val current = RequiredMapPlan.sections[2]
+    val partial = LocalPackStatus(current.id, true, false, true, 500, 1800, 10_000_000, 400, downloading = true)
+    dev.mokveld.safari.overview.SafariTheme {
+        PreparationContent(PreparationState(opening = false, packs = saved + partial, filesHealthy = true),
+            DownloadQueueState(active = true, currentId = current.id), false, null, {}, {}, {}, {}, {}, {}, {}, {})
+    }
 }
