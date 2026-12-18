@@ -37,6 +37,7 @@ data class ParkCatalogue(
     val polygons: List<List<List<GeoPoint>>> by lazy {
         require(boundary.getValue("type").jsonPrimitive.content == "FeatureCollection")
         boundary.getValue("features").jsonArray.map { feature ->
+            require(feature.jsonObject.getValue("type").jsonPrimitive.content == "Feature")
             val geometry = feature.jsonObject.getValue("geometry").jsonObject
             require(geometry.getValue("type").jsonPrimitive.content == "Polygon")
             geometry.getValue("coordinates").jsonArray.map { ring -> ring.jsonArray.map { coordinate ->

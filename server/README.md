@@ -50,3 +50,5 @@ To serve a local update, copy the baseline to a local JSON file, increase `revis
 The configured snapshot is validated at startup. Restart the development server after editing it. Catalogue updates cannot change the seven public species or enable rhino publishing. Unsupported schemas, malformed geometry, missing IDs and rewritten revisions are rejected. WorkManager refreshes quietly; failures leave the last good data usable and do not prevent sighting uploads. Release sync remains disabled.
 
 The title, map outline/centre, point-in-polygon eligibility and featured picker ordering use the cached snapshot. Demonstrations use the bundled snapshot. ADR 0010 records the contract and limitations.
+
+Catalogue validation checkpoint: 50 feature tests and nine server tests pass with socket integration enabled, plus debug/release APK assembly. Compose title and picker previews were rendered and inspected. The APK contains the shared baseline; the original species and boundary data are preserved. Native Mapbox/device scheduling checks remain outside this validation.

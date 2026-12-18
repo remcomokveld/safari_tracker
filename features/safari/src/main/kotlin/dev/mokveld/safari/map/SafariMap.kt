@@ -126,7 +126,7 @@ fun SafariMap(
             setCameraOptions { center(state.center); zoom(state.currentZoom) }
         }
         var parkCamera by remember { mutableStateOf<CameraOptions?>(null) }
-        LaunchedEffect(mapSize, density) {
+        LaunchedEffect(mapSize, density, parkCoordinates) {
             if (mapSize.width <= 0 || mapSize.height <= 0) return@LaunchedEffect
             parkCamera = viewport.cameraForCoordinates(
                 coordinates = parkCoordinates,

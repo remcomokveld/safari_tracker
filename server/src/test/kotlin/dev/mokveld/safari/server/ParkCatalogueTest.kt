@@ -63,6 +63,8 @@ class ParkCatalogueTest {
         assertFalse(baseline.contains(GeoPoint(-25.75, 36.0)), "Old broad rectangle included locations outside the park")
         val broken = Json.parseToJsonElement("""{"type":"FeatureCollection","features":[]}""") as kotlinx.serialization.json.JsonObject
         assertThrows(IllegalArgumentException::class.java) { catalogue.copy(boundary = broken).validate(baseline) }
+        val wrongType = Json.parseToJsonElement(boundary.toString().replace("\"type\":\"Feature\"", "\"type\":\"invalid\"")) as kotlinx.serialization.json.JsonObject
+        assertThrows(IllegalArgumentException::class.java) { catalogue.copy(boundary = wrongType).validate(baseline) }
     }
 
     @Test

@@ -29,3 +29,7 @@ The catalogue describes the public list but cannot expand it: both its validatio
 This milestone supports Kruger and Polygon GeoJSON features, with holes; additional parks, geometry types and localization need explicit evolution. The catalogue does not change map-provider credentials, the bootstrap server address or client execution limits. There is no expiry that blocks offline recording. Server rollback does not downgrade an accepted client revision. Production transport trust, catalogue administration, retention of historical reference data and distribution remain deployment work. The existing release endpoint remains empty, so production sync is disabled.
 
 The Compose title and picker can be rendered in isolation; native Mapbox behavior and device background scheduling need device validation. Tests cover geometry eligibility, immutable revisions, policy enforcement, durable cache reopen, invalid/offline updates, new-species sighting recovery and real Ktor HTTP conditional downloads.
+
+## Validation checkpoint
+
+All 50 Android feature tests and nine Ktor server tests pass with real socket integration enabled. Debug and release APK builds pass; the shared baseline resource is present in the APK. The original animal and boundary data compare equal to their new bundled representation. Park title and animal-picker Compose previews were rendered and inspected. No application data was cleared, and no migration was added. Native Mapbox/device behavior remains unverified in this milestone.
