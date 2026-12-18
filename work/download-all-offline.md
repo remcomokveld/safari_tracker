@@ -1,5 +1,7 @@
 # Download all required offline maps
 
+The process-owned continuation below is historical. [Durable scheduling](durable-offline-downloads.md) and ADR 0013 supersede it; explicit requests now survive process death through WorkManager.
+
 Implemented from `e83f226` on `codex/offline-download-all`; completed notification/splash branch is retained separately. No database/package identity, map coverage, sync or server changes. ARM-only packaging and Google Drive delivery preference remain. No push, deployment or main integration.
 
 One explicit Download all / Resume all action selects all eight listed sections. The application-owned queue runs sequentially through the existing native storage path; individual downloads use the same worker. It skips actual complete usable packs, resumes existing partial pack identities, refuses duplicate starts (including while pause cleanup is pending), and leaves completed packs unchanged. Aggregate progress reports saved sections/current section. Error or Pause all stops advancement, and all progress remains native-pack authoritative. Browsing/recomposition do not own the worker. After process death the app offers Resume all rather than auto-starting a queue. Section removals/storage reopen are guarded against active work. SDK startup acknowledgement/pause waits are bounded and use typed durations.

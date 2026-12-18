@@ -2,7 +2,7 @@
 
 - Date: 2026-12-18
 - Status: Accepted
-- Implementation: In progress on codex/durable-offline-downloads; validation pending.
+- Implementation: Implemented and validated through `7d56426` on `codex/durable-offline-downloads`; awaiting overseeing integration.
 
 ## Context
 
@@ -25,3 +25,11 @@ This supersedes the process-owned continuation choice in ADR 0011's Download all
 Validate unique scheduling, durable selection/cancellation, cold worker startup, native single-owner cancellation cleanup, saved-pack skipping/partial identity, interrupted/retried progress, constraints/connectivity, failure classification, foreground manifest/notification and app-independent offline readiness. Record native checks and limitations precisely; physical-device/OS quotas and force-stop recovery are not inferred from unit tests.
 
 Primary guidance: https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/long-running ; https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/manage-work ; https://developer.android.com/develop/background-work/services/fgs/timeout .
+
+## Implementation evidence
+
+`24d38fd` implements unique WorkManager scheduling and app-independent native-store startup. `7d56426` adds the cancellation execution lease, cold empty-store preparation guard and recovery tests. The selected version/section IDs live in WorkManager input data; actual native packs remain authoritative. Cancellation during native creation retains exclusive ownership through pause cleanup. Removal/reopen checks consult durable pending work under the command/mutation locks, independently of UI emission timing.
+
+Debug/release assembly and lint pass. The feature suite has 103 tests: 102 passed, one opt-in HTTP test skipped. Framework tests reopen the actual on-disk WorkManager database to verify unique selection and acknowledged cancellation. Worker tests reopen file-backed pack fixtures across interruption/retry and cover completed skipping, foreground promotion, permanent/transient failures, bounded attempts and cancellation cleanup.
+
+An ARM emulator offline cold launch retained all eight completed sections with no automatic request; native region IDs, definitions and descriptions matched the prior snapshot. The short-screen Compose preview was rendered and inspected. No provider redownload, journal reset or native cache clearing was performed. End-to-end native background transfer/process kill/reconnect and physical-device quota/notification behavior were not exercised for this milestone. See `../work/durable-offline-downloads.md` for evidence and limits.

@@ -49,3 +49,7 @@ The subsequent debug source replacement is governed by ADR 0012 on coordinating 
 ### Download all follow-up
 
 The user requested one Download all / Resume all action. It explicitly selects all eight listed required sections and uses one application-owned sequential queue, shared with individual downloads. Completed usable packs are skipped and never paused/recreated; existing partial packs resume by their native identity. Progress shows saved sections and the current section. Pause all, cancellation or an error stops advancement and retains progress; removals/reopening and other starts are blocked while the worker or its pause cleanup owns downloads. Navigation does not own or cancel the queue. Process death does not persist an auto-start intent: actual native packs are reopened and the user explicitly chooses Resume all. No provider limits, concurrency settings, region definitions or new-safari readiness checks are relaxed. See `work/download-all-offline.md`.
+
+### Durable scheduling follow-up
+
+[ADR 0013](0013-durable-offline-downloads.md) supersedes only the process-owned continuation described above. An explicit selection is now persisted as unique WorkManager work and can resume after process death. Pause all durably cancels that request; startup alone never creates a new one. Native content/readiness and all coverage/provider limits remain unchanged. See `work/durable-offline-downloads.md` for implementation checks and native acceptance limits.
