@@ -20,7 +20,13 @@ Android 26+ uses adaptive launcher resources. Android 33+ also gets the monochro
 
 ## Launch behavior
 
-MainActivity installs AndroidX's native splash before `super.onCreate`, using a static mark and background matching the app surface. The normal application theme is applied by `postSplashScreenTheme`. The exit listener removes the splash immediately when the first frame is available; there is no minimum display duration, keep-on-screen condition, separate splash activity, or wait for networking, maps, preparation or sync. Android still controls process startup and its system entrance transition.
+MainActivity installs AndroidX's native splash before `super.onCreate`, using the static mark and background matching the app surface. `postSplashScreenTheme` applies the normal theme. The exit listener retains only the native overlay while the app/map draws behind it; there is no `setKeepOnScreenCondition` blocking first draw.
+
+For an initial home map, remove the overlay immediately on the first `MapEvent.FrameRendered` whose mode is `RenderStats.Mode.Full`, after the desired style reaches `StyleLoadState.Ready`, initial local journal content is reflected, and the size-dependent initial camera fit is applied/reported. Partial frames and StyleLoaded alone do not qualify. The initial content check latches once; it does not constrain later starts, camera movements or resize.
+
+Actionable preparation, restored capture and other non-map screens release immediately. A style/source or map-storage failure releases to the app's recovery UI. A typed **3.seconds maximum from overlay-provider attachment** prevents a missing/hung callback from trapping the user; it is a maximum, never a minimum branding delay. Early readiness is retained if the provider arrives later. Release is once per activity launch and never re-shows the overlay on camera movement, resize, retries or later styles. There is no exit animation or wait for fresh GPS, authentication, community sync, connectivity or all offline downloads. Android still controls process startup and the entrance transition.
+
+The installed MapLibre Compose 0.22.0 SDK exposes Full/Partial in `RenderStats.Mode`; online 0.21 documentation lags the installed version. See the [MapEvent API](https://maplibre.org/maplibre-compose/api/lib/maplibre-compose/org.maplibre.compose.map/-map-event/index.html).
 
 SVG/PNG splash files are design previews, not extra app screens. The actual runtime uses the vector resource and system splash API. See the [Android splash documentation](https://developer.android.com/develop/ui/views/launch/splash-screen) and [migration guide](https://developer.android.com/develop/ui/views/launch/splash-screen/migrate).
 
@@ -34,4 +40,4 @@ Rendered and inspected the square/round launcher artwork and light/dark splash c
 
 The app-wide lint run also exposed the existing CommunityJobsInitializer direct-dispatcher usage. It now uses the existing dispatcher-provider library for the same IO coroutine jobs. Android 26 retains a dark navigation-button backdrop; API 27+ uses light/dark themed contrast.
 
-Native launch timing has not been measured for this change: the shared emulator was reserved for the concurrent recording/notification milestone, so its installed app and active session were left untouched. The no-added-delay behavior is implemented directly in the splash exit listener; no runtime performance measurement is claimed by the SVG previews.
+Native verification and timing evidence for the render-gated handoff are recorded in `work/full-map-splash.md`; SVG previews do not establish native launch behavior.

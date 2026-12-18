@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
+    val launchReady = dev.mokveld.safari.startup.LocalLaunchReady.current
+    LaunchedEffect(Unit) { launchReady(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
     androidx.activity.compose.BackHandler(onBack = close)
     val maps = RequiredOfflineMaps.get(androidx.compose.ui.platform.LocalContext.current)
     val state by maps.state.collectAsState()

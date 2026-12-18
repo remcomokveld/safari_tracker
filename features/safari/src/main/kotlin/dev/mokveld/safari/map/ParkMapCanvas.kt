@@ -31,7 +31,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
-internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}, topOverlay: Float = 0f, bottomOverlay: Float = 0f, now: kotlin.time.Instant = Clock.System.now(), refitOnSighting: Sighting? = null, parkJson: String = dev.mokveld.safari.community.BundledParkCatalogue.value.boundary.toString()) {
+internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}, topOverlay: Float = 0f, bottomOverlay: Float = 0f, now: kotlin.time.Instant = Clock.System.now(), refitOnSighting: Sighting? = null, parkJson: String = dev.mokveld.safari.community.BundledParkCatalogue.value.boundary.toString(), initialContentReady: Boolean = true) {
     val track = remember(state.currentDriveWaypoints) { DriveTrack(state.currentDriveWaypoints) }
     val parkBounds = remember(parkJson) { parkMapRegion(parkJson) }
     val mask = remember(parkJson) { outsideParkMask(parkJson) }
@@ -52,9 +52,33 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
         }
     }
     val latestFailure by rememberUpdatedState(onStyleFailure)
-    LaunchedEffect(map) {
+    val launchReady = dev.mokveld.safari.startup.LocalLaunchReady.current
+    val latestReady by rememberUpdatedState(launchReady)
+    val latestContentReady by rememberUpdatedState(initialContentReady)
+    val renderGate = remember(map, styleUrl) { dev.mokveld.safari.startup.InitialMapRenderGate { latestReady(dev.mokveld.safari.startup.LaunchReadyReason.InitialMapFull) } }
+    var fittedCamera by remember(map, styleUrl) { mutableStateOf<CameraPosition?>(null) }
+    LaunchedEffect(map, styleUrl) {
         map.events.collect { event ->
-            if (event is org.maplibre.compose.map.MapEvent.StyleLoadFailed) latestFailure()
+            when (event) {
+                is org.maplibre.compose.map.MapEvent.StyleLoadFailed,
+                is org.maplibre.compose.map.MapEvent.SourceDataFailed -> {
+                    latestFailure()
+                    latestReady(dev.mokveld.safari.startup.LaunchReadyReason.MapError)
+                }
+                is org.maplibre.compose.map.MapEvent.FrameRendered -> {
+                    val target = fittedCamera
+                    val camera = map.cameraPosition
+                    renderGate.frame(
+                        full = event.stats.mode == org.maplibre.compose.map.RenderStats.Mode.Full,
+                        styleReady = map.style.loadState == org.maplibre.compose.style.StyleLoadState.Ready,
+                        contentReady = latestContentReady,
+                        cameraMatches = target != null && abs(camera.zoom - target.zoom) < 0.001 &&
+                            abs(camera.center.longitude - target.center.longitude) < 0.00001 &&
+                            abs(camera.center.latitude - target.center.latitude) < 0.00001,
+                    )
+                }
+                else -> Unit
+            }
         }
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -65,14 +89,20 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
     }
     var markerSizes by remember { mutableStateOf<Map<Sighting, IntSize>>(emptyMap()) }
     val drive = state.currentDriveWaypoints.isNotEmpty()
-    LaunchedEffect(size, density, topOverlay, bottomOverlay, parkBounds, drive, state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, refitOnSighting, fitRequest) {
+    LaunchedEffect(size, density, topOverlay, bottomOverlay, parkBounds, drive, state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, refitOnSighting, fitRequest, initialContentReady, styleUrl) {
+        renderGate.fitting()
+        fittedCamera = null
+        if (!initialContentReady) return@LaunchedEffect
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
         val park = parkCamera ?: return@LaunchedEffect
         val target = if (drive) fitMapRegion(routeMapRegion(track.coordinates), size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0, maxZoom = 15.0) else park
         // Let the resized view apply its new minimum before submitting the fitted camera.
         // Otherwise the previous portrait minimum can clamp a landscape overview fit.
         withFrameNanos { }
-        map.moveCamera(target.copy(zoom = maxOf(target.zoom, park.zoom)).toCameraUpdate())
+        val fitted = target.copy(zoom = maxOf(target.zoom, park.zoom))
+        map.moveCamera(fitted.toCameraUpdate())
+        fittedCamera = CameraPosition(center = fitted.center, zoom = fitted.zoom)
+        renderGate.fitted()
     }
     val current = map.cameraPosition
     val minimum = parkCamera?.zoom ?: 0.0

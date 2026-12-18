@@ -68,3 +68,8 @@ fun developmentIdleWaypoint(): Waypoint = Waypoint(Clock.System.now(), -25.00537
 fun stopDevelopmentDrive(context: android.content.Context) {
     context.stopService(Intent(context, DevelopmentReplayService::class.java))
 }
+
+/** Read-only native failure probe; never changes a saved pack or journal. */
+fun developmentLaunchMapStyle(activity: android.app.Activity?, styleUrl: String): String =
+    if (activity?.intent?.getBooleanExtra("dev.mokveld.safari.TEST_FAILED_LAUNCH_STYLE", false) == true)
+        "file:///android_asset/missing-launch-verification-style.json" else styleUrl
