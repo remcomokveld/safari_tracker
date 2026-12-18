@@ -16,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 object CommunityJobs {
     private const val PERIODIC = "community-sync-periodic"
@@ -39,13 +41,13 @@ object CommunityJobs {
         if (immediate) {
             val request = OneTimeWorkRequestBuilder<CommunitySyncWorker>()
                 .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30.seconds.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                 .build()
             manager.enqueueUniqueWork(IMMEDIATE, ExistingWorkPolicy.KEEP, request)
         } else {
-            val request = PeriodicWorkRequestBuilder<CommunitySyncWorker>(15, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<CommunitySyncWorker>(15.minutes.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                 .setConstraints(constraints)
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30.seconds.inWholeMilliseconds, TimeUnit.MILLISECONDS)
                 .build()
             manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
         }

@@ -210,4 +210,21 @@ class CommunitySyncTest {
         } finally { driver.close() }
     }
 
+    @Test
+    fun `cached feed orders ISO timestamps by instant across fractional precision`() = createGraph<TestGraph>().runTest {
+        val base = Instant.parse("2026-12-17T10:00:00Z")
+        val fraction = Instant.parse("2026-12-17T10:00:00.100Z")
+        val nanos = Instant.parse("2026-12-17T10:00:00.000000001Z")
+        val received = Instant.parse("2026-12-18T12:00:00Z")
+        val sync = safari.safariDataSource.communitySync
+        val transport = object : CommunityTransport {
+            override suspend fun publish(sighting: PublicSighting) = Unit
+            override suspend fun download(after: Long) = CommunityPage(listOf(base, fraction, nanos).mapIndexed { index, instant ->
+                CommunityRecord("time-$index", index + 1L, "ZAF-KNP-MAM-077", instant, 0.0, 0.0, received)
+            }, 3)
+        }
+        sync.sync(transport)
+        assertEquals(listOf(fraction, nanos, base), sync.cachedFeed().first().map { it.observedAt })
+    }
+
 }

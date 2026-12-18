@@ -34,7 +34,7 @@ The development server has bounded request/page sizes but no operational hardeni
 
 ## Validation
 
-Validation covers Android storage reopen after uncertain acknowledgement and forced insert failures, exact ISO text storage with nanosecond round trips, atomic cache/cursor rollback, personal-species and demo isolation, server restart and concurrent idempotent publishing, incremental downloads of late observations, malformed timestamp rejection, and real Ktor client/server HTTP integration. Android device work scheduling and actual process-kill/reboot checks remain integration validation work.
+All 47 Android feature tests and five Ktor server tests pass with socket integration enabled, and debug/release APK assembly passes. The documented development-server command was smoke-tested on loopback. Validation covers Android storage reopen after uncertain acknowledgement and forced insert failures, exact ISO text storage with nanosecond round trips, atomic cache/cursor rollback, personal-species and demo isolation, server restart and concurrent idempotent publishing, incremental downloads of late observations, malformed timestamp rejection, and real Ktor client/server HTTP integration. Android device work scheduling and actual process-kill/reboot checks remain integration validation work.
 
 ## Initialization refinement (2026-12-17)
 
