@@ -29,3 +29,13 @@ Commits: `8448599` regions/dependency/tests; `7682527` comparison/offline packs/
 MapLibre Compose is beta. This prototype uses a light vector style and keeps both engines, increasing APK size; it is not a complete migration or automotive implementation. Camp/road/river labels were observed, but gates/waterholes and park-wide POI completeness still need a coverage audit. Full-park high-detail offline downloads are outside these bounded packs. A replacement decision must coordinate style/coverage, offline UX and production tile hosting/provider terms, SDK stability, and parked/in-motion automotive requirements. No new ADR number is consumed.
 
 Provider offline policy: https://openfreemap.org/ . MapLibre APIs: https://maplibre.org/maplibre-compose/ . Upstream style/license references and exact modifications are recorded in `features/safari/src/main/assets/map-preview/NOTICE.txt`.
+
+## MapTiler satellite trial setup
+
+Add `MAPTILER_API_KEY=your_key` to the root ignored `local.properties`, or set the `MAPTILER_API_KEY` environment variable when building. No key is required for existing vector/Mapbox views. The key is compiled into the APK, as expected for a mobile client key; use a development key with suitable restrictions/quotas. Do not commit it.
+
+The preview toolbar adds Satellite (online), using MapTiler Hybrid v4, existing route/icons/scrim and camera constraints. Selecting it returns MapLibre connectivity to Automatic. It owns a separate temporary 10 MiB cache and exposes no offline download action. Existing OpenFreeMap packs retain their original style and storage. Footer includes linked official MapTiler logo and text attribution; the logo paths are converted directly from https://api.maptiler.com/resources/logo.svg .
+
+Without configuration the preview shows setup guidance. A failed base-style load shows a generic connection/key-access error and Retry; raw URLs and provider error text are not displayed. MapTiler satellite offline packs remain out of scope pending licensing.
+
+Validation before key configuration: debug assembly and all 44 feature tests passed; updated 320 dp toolbar preview rendered and inspected. Live satellite rendering still needs a configured key.

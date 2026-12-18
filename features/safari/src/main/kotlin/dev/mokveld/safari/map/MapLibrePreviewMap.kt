@@ -35,7 +35,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
-internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit) {
+internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}) {
     val context = LocalContext.current
     val track = remember(state.currentDriveWaypoints) { DriveTrack(state.currentDriveWaypoints) }
     val parkJson = remember { context.assets.open("kruger_national_park.json").bufferedReader().use { it.readText() } }
@@ -57,6 +57,12 @@ internal fun MapLibrePreviewMap(state: SafariMapState, runtime: MapRuntime, styl
         CircleLayer(id = "location-halo", source = latest) { color = const(Color(0x331976D2)); radius = const(20.dp) }
         CircleLayer(id = "location", source = latest) {
             color = const(Color(0xFF1976D2)); radius = const(10.dp); strokeColor = const(Color.White); strokeWidth = const(3.dp)
+        }
+    }
+    val latestFailure by rememberUpdatedState(onStyleFailure)
+    LaunchedEffect(map) {
+        map.events.collect { event ->
+            if (event is org.maplibre.compose.map.MapEvent.StyleLoadFailed) latestFailure()
         }
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
