@@ -4,13 +4,16 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <application android:name=".SafariApplication" android:label="Safari Tracker">
+    <application android:name=".SafariApplication" android:label="Safari Tracker"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.Safari">
         <activity
             android:name=".MainActivity"
             android:configChanges="allKnown"
             android:exported="true"
             android:label="Safari Tracker"
-            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            android:theme="@style/Theme.Safari.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

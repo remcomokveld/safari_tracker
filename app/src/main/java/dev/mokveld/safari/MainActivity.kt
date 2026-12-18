@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle.State.STARTED
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -45,7 +46,10 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Remove at the first app frame: no timed hold, loading gate, or exit animation.
+        splash.setOnExitAnimationListener { it.remove() }
         enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
         val prepared = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
