@@ -14,6 +14,8 @@ contractDependencies {
 }
 
 dependencies {
+    implementation(project(":community"))
+    testImplementation(project(":server"))
     implementation(androidx.work.workRuntime)
     implementation(androidx.activity.activityCompose)
     implementation(androidx.lifecycle.lifecycleProcess)

@@ -37,7 +37,7 @@ class CommunitySyncTest {
         override suspend fun download(after: Long): CommunityPage {
             requestedCursors += after
             val all = records.values.mapIndexed { index, value ->
-                CommunityRecord(value.id, index + 1L, value.speciesId, value.observedAtMillis, value.latitude, value.longitude, 99999)
+                CommunityRecord(value.id, index + 1L, value.speciesId, value.observedAt, value.latitude, value.longitude, Instant.fromEpochMilliseconds(99999))
             }
             val page = all.filter { it.sequence > after }
             return CommunityPage(page, page.lastOrNull()?.sequence ?: after)
@@ -49,7 +49,7 @@ class CommunitySyncTest {
         createGraph<TestGraph>().runTest {
             val url = "jdbc:sqlite:${File(directory, "safari.sqlite").absolutePath}"
             val animals = safari.animalDataSource
-            val time = Instant.parse("2026-12-15T10:00:00Z")
+            val time = Instant.parse("2026-12-15T10:00:00.123456789Z")
             val point = Waypoint(time, -24.99, 31.59)
             var driver = JdbcSqliteDriver(url)
             SafariDatabase.Schema.awaitCreate(driver)
@@ -65,6 +65,15 @@ class CommunitySyncTest {
             }
             assertEquals(7, first.communitySync.pendingWork().first().size)
             driver.close()
+            java.sql.DriverManager.getConnection(url).use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("SELECT observedAt, typeof(observedAt) FROM communityOutbox LIMIT 1").use { rows ->
+                        assertTrue(rows.next())
+                        assertEquals(time.toString(), rows.getString(1))
+                        assertEquals("text", rows.getString(2))
+                    }
+                }
+            }
             driver = JdbcSqliteDriver(url)
             try {
                 val reopened = source()
@@ -87,7 +96,7 @@ class CommunitySyncTest {
                 assertEquals(listOf(0L, 7L), remote.requestedCursors)
                 val cached = recovered.communitySync.cachedFeed().first()
                 assertEquals(7, cached.size)
-                assertTrue(cached.all { it.observedAtMillis == time.toEpochMilliseconds() && it.receivedAtMillis == 99999L })
+                assertTrue(cached.all { it.observedAt == time && it.receivedAt == Instant.fromEpochMilliseconds(99999) })
                 driver.close()
                 driver = JdbcSqliteDriver(url)
                 assertEquals(cached, source().communitySync.cachedFeed().first())
@@ -118,8 +127,8 @@ class CommunitySyncTest {
         val transport = object : CommunityTransport {
             override suspend fun publish(sighting: PublicSighting) = Unit
             override suspend fun download(after: Long) = CommunityPage(listOf(
-                CommunityRecord("one", 1, "ZAF-KNP-MAM-077", 1, 0.0, 0.0, 2),
-                CommunityRecord("rhino", 2, "ZAF-KNP-MAM-021", 1, 0.0, 0.0, 2),
+                CommunityRecord("one", 1, "ZAF-KNP-MAM-077", Instant.fromEpochMilliseconds(1), 0.0, 0.0, Instant.fromEpochMilliseconds(2)),
+                CommunityRecord("rhino", 2, "ZAF-KNP-MAM-021", Instant.fromEpochMilliseconds(1), 0.0, 0.0, Instant.fromEpochMilliseconds(2)),
             ), 2)
         }
         try { sync.sync(transport); fail<Unit>("Expected private species rejection") } catch (_: IllegalArgumentException) { }
@@ -127,30 +136,26 @@ class CommunitySyncTest {
         assertEquals(0, sync.refreshState().cursor)
     }
     @Test
-    fun `Kotlin transport syncs against the local Python HTTP server`() = createGraph<TestGraph>().runTest {
+    fun `Ktor client syncs against the local Ktor server with ISO timestamps`() = createGraph<TestGraph>().runTest {
         org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
-        val serverDir = listOf(File("server"), File("../../server")).first { File(it, "community.py").exists() }.canonicalFile
-        val script = "import sys; sys.path.insert(0, sys.argv[1]); from community import Store,handler; from http.server import ThreadingHTTPServer; s=ThreadingHTTPServer(('127.0.0.1',0),handler(Store(sys.argv[2]))); print(s.server_port,flush=True); s.serve_forever()"
-        val process = ProcessBuilder("python3", "-u", "-c", script, serverDir.path, File(directory, "http.sqlite").path).start()
-        try {
-            val port = process.inputStream.bufferedReader().readLine().toInt()
-            val transport = HttpCommunityTransport("http://127.0.0.1:$port")
-            val source = safari.safariDataSource
-            val point = Waypoint(Instant.parse("2026-12-15T10:00:00Z"), -24.99, 31.59)
-            source.startSafari(point)
-            val lion = safari.animalDataSource.loadAnimals().first { it.isoId == "ZAF-KNP-MAM-077" }
-            source.addSighting(Sighting(point.time, point.location, lion), "http-test")
-            source.communitySync.sync(transport)
-            assertTrue(source.communitySync.pendingWork().first().isEmpty())
-            val cached = source.communitySync.cachedFeed().first().single()
-            assertEquals(point.time.toEpochMilliseconds(), cached.observedAtMillis)
-            val same = PublicSighting(cached.id, cached.speciesId, cached.observedAtMillis, cached.latitude, cached.longitude)
-            transport.publish(same)
-            assertEquals(1, transport.download(0).items.size)
-            assertTrue(transport.download(cached.sequence).items.isEmpty())
-        } finally {
-            process.destroy()
-            if (!process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) process.destroyForcibly()
+        dev.mokveld.safari.server.LocalCommunityServer(File(directory, "http.sqlite").toPath(), port = 0).use { server ->
+            HttpCommunityTransport("http://127.0.0.1:${server.port}").use { transport ->
+                val source = safari.safariDataSource
+                val point = Waypoint(Instant.parse("2026-12-17T10:00:00.123456789Z"), -24.99, 31.59)
+                source.startSafari(point)
+                val lion = safari.animalDataSource.loadAnimals().first { it.isoId == "ZAF-KNP-MAM-077" }
+                source.addSighting(Sighting(point.time, point.location, lion), "http-test")
+                source.communitySync.sync(transport)
+                assertTrue(source.communitySync.pendingWork().first().isEmpty())
+                val cached = source.communitySync.cachedFeed().first().single()
+                assertEquals(point.time, cached.observedAt)
+                assertTrue(cached.receivedAt > cached.observedAt)
+                assertNotNull(source.communitySync.refreshState().refreshedAt)
+                val same = PublicSighting(cached.id, cached.speciesId, cached.observedAt, cached.latitude, cached.longitude)
+                transport.publish(same)
+                assertEquals(1, transport.download(0).items.size)
+                assertTrue(transport.download(cached.sequence).items.isEmpty())
+            }
         }
     }
 
@@ -194,7 +199,7 @@ class CommunitySyncTest {
             val transport = object : CommunityTransport {
                 override suspend fun publish(sighting: PublicSighting) = Unit
                 override suspend fun download(after: Long) = CommunityPage((1L..2L).map {
-                    CommunityRecord("public-$it", it, lion.isoId, 1, 0.0, 0.0, 2)
+                    CommunityRecord("public-$it", it, lion.isoId, Instant.fromEpochMilliseconds(1), 0.0, 0.0, Instant.fromEpochMilliseconds(2))
                 }, 2)
             }
             try { recovered.communitySync.sync(transport); fail<Unit>("Expected cache storage failure") } catch (_: java.sql.SQLException) { }

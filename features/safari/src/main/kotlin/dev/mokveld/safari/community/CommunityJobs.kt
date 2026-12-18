@@ -59,7 +59,9 @@ class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : Coro
         try {
             val graph = (applicationContext as SafariGraph.Owner).safariGraph
             val sync = graph.safariDataSource.communitySync
-            sync.sync(HttpCommunityTransport(CommunityJobs.endpoint(applicationContext)))
+            HttpCommunityTransport(CommunityJobs.endpoint(applicationContext)).use { transport ->
+                sync.sync(transport)
+            }
             if (sync.pendingWork().first().isEmpty()) Result.success() else Result.retry()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled

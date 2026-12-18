@@ -19,6 +19,16 @@ fun createSafariDatabase(driverFactory: SqlDriverFactory) = SafariDatabase(
         timeAdapter = InstantAdapter,
         locationAdapter = PointAdapter,
     ),
+    communityOutboxAdapter = CommunityOutbox.Adapter(
+        observedAtAdapter = InstantAdapter,
+    ),
+    communitySightingAdapter = CommunitySighting.Adapter(
+        observedAtAdapter = InstantAdapter,
+        receivedAtAdapter = InstantAdapter,
+    ),
+    communityRefreshAdapter = CommunityRefresh.Adapter(
+        refreshedAtAdapter = InstantAdapter,
+    ),
     waypointAdapter = Waypoint.Adapter(
         timeAdapter = InstantAdapter,
         safariIdAdapter = SafariIdAdapter,

@@ -1,28 +1,33 @@
 # Local community metadata development
 
-From the repository root, using Python 3 (standard library only):
+The Kotlin/JVM server uses Ktor Netty and SQLite. The `community` module shares the protocol, explicit public-species catalog, and Ktor client with Android. All timestamps are `kotlin.time.Instant` values, serialized as ISO 8601 strings in HTTP and SQLite. There is no Python runtime requirement.
+
+From the repository root, using the project's Gradle/JDK setup:
 
 ```sh
-python3 server/community.py --database /tmp/safari-community.sqlite --port 8787
+./gradlew :server:run --args="/tmp/safari-community.sqlite 8787"
 ```
 
 Keep this SQLite file between runs. The server listens on `127.0.0.1:8787` only. This server has no accounts or authentication and must stay local. Use test sightings, not sensitive real records.
 
-Build and run the Android debug app on an emulator. Debug resources configure `http://10.0.2.2:8787`; new eligible real-mode sightings queue locally and upload when WorkManager schedules network work. Demo sightings never upload. To test on USB hardware, use `adb reverse tcp:8787 tcp:8787` and a local debug resource override to `http://127.0.0.1:8787`. Release has an empty endpoint. Never clear application data for testing. Do not change/reset server databases underneath an existing cache; v1 assumes a stable server history.
+Build and run the Android debug app on an emulator. Debug resources configure `http://10.0.2.2:8787`; new eligible real-mode sightings queue locally and upload when WorkManager schedules network work. Demo sightings never upload. To test on USB hardware, use `adb reverse tcp:8787 tcp:8787` and a local debug resource override to `http://127.0.0.1:8787`. Release has an empty endpoint. Never clear application data for testing. Do not change/reset server databases underneath an existing cache; v1 assumes a stable server history. This unreleased community schema is defined directly with ISO text timestamps; no compatibility migration from the earlier numeric development schema is included.
 
 ```sh
-python3 -m unittest discover -s server -v
-COMMUNITY_HTTP_TEST=1 ./gradlew :features:safari:testDebugUnitTest :app:assembleDebug --offline
+COMMUNITY_HTTP_TEST=1 ./gradlew :server:test :features:safari:testDebugUnitTest :app:assembleDebug :app:assembleRelease
 ```
 
-The opt-in Kotlin HTTP test starts an isolated Python server and uses a temporary SQLite file. Without the environment flag, that one test is skipped. Other tests exercise durable outbox reopen, acknowledgement loss, species policy, migration, demo isolation and cache recovery. The HTTP test needs loopback networking and `python3` on PATH.
+Server route tests use Ktor's in-process test engine. The opt-in HTTP tests start isolated Ktor Netty servers with temporary SQLite files and loopback sockets. Without the environment flag, socket tests are skipped; storage and in-process HTTP tests still run. No test touches personal application data. Tests cover storage reopen, lost acknowledgements, concurrent duplicate retries, exact ISO/nanosecond storage, the complete species catalog, invalid timestamps, incremental downloads and demo isolation.
 
-POST `/v1/sightings` JSON has exactly `id` (canonical UUID), `speciesId` (catalog ID), `observedAtMillis` (UTC Unix milliseconds), `latitude`, `longitude`. No visibility field, drive ID, draft ID, photos or confirmations. Codes: 201 created, 200 identical retry, 409 ID/payload conflict, 400 invalid metadata/species. The server assigns `receivedAtMillis` independently.
+POST `/v1/sightings` JSON has exactly `id` (canonical UUID), `speciesId` (catalog ID), `observedAt` (ISO 8601 timestamp), `latitude`, `longitude`:
 
-GET `/v1/sightings?after=0&limit=100` returns `items` and `nextCursor`. Each item adds `sequence` and `receivedAtMillis` to the POST fields. Limit is 1–100. Persist each page with its cursor atomically; request the next page after its cursor. Empty pages keep the supplied cursor. Ordering uses server sequence, never observation time.
+```json
+{"id":"00000000-0000-4000-8000-000000000001","speciesId":"ZAF-KNP-MAM-077","observedAt":"2026-12-17T10:00:00.123456789Z","latitude":-24.9,"longitude":31.5}
+```
+
+There is no visibility field, drive ID, draft ID, photo or confirmation. Codes: 201 created, 200 identical retry, 409 ID/payload conflict, 400 invalid metadata/species. The server assigns `receivedAt` independently. Equivalent ISO offsets represent the same Instant for duplicate detection. Numeric timestamps and timestamps without a UTC offset are rejected.
+
+GET `/v1/sightings?after=0&limit=100` returns `items` and `nextCursor`. Each item adds `sequence` and ISO `receivedAt` to the POST fields. Limit is 1–100. Persist each page with its cursor atomically; request the next page after its cursor. Empty pages keep the supplied cursor. Ordering uses server sequence, never observation time.
 
 Public catalog: lion `077`, leopard `070`, elephant `007`, buffalo `004`, cheetah `040`, African wild dog `011`, serval `113`, all with prefix `ZAF-KNP-MAM-`. All other IDs, including black rhino `021` and white rhino `141`, are rejected even if a client claims they are public.
 
-Offline presentation interface: `SafariGraph.safariDataSource.communitySync.cachedFeed()` returns a SQLDelight-backed Flow of cached rows, ordered by observation time. `refreshState()` exposes `cursor` and nullable `refreshedAtMillis`. Presentation integration and merging authors' own sightings are future work; no Compose changes are included here. ADR 0009 records deployment and protocol limitations.
-
-Validation checkpoint (2026-12-16): 46 feature JVM tests passed, including all six community tests with the local HTTP test enabled; three Python server tests passed. Debug and release APK assembly passed. The packaged release resources contain an empty community endpoint. Storage tests reopen files after uncertain acknowledgements and after forced outgoing/cache insert failures, verifying transaction rollback and retry recovery. Android WorkManager timing, reboot and actual process-kill behavior have not been exercised on a device.
+Offline presentation interface: `SafariGraph.safariDataSource.communitySync.cachedFeed()` returns a SQLDelight-backed Flow of cached rows, ordered by typed observation time. `refreshState()` exposes `cursor` and nullable `refreshedAt`. Cached `observedAt`, `receivedAt` and `refreshedAt` are all Instants. Presentation integration and merging authors' own sightings are future work; no Compose changes are included here. ADR 0009 records deployment and protocol limitations. WorkManager timing, reboot and actual process-kill behavior have not been exercised on a device.

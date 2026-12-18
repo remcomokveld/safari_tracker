@@ -117,7 +117,7 @@ class SafariDataSource(
             if (inserted > 0 && dev.mokveld.safari.community.PublicSpecies.contains(sighting.animal.isoId)) {
                 database.communityQueries.queue(
                     UUID.randomUUID().toString(), sighting.animal.isoId,
-                    sighting.time.toEpochMilliseconds(), sighting.location.lat, sighting.location.long,
+                    sighting.time, sighting.location.lat, sighting.location.long,
                 )
             }
         }

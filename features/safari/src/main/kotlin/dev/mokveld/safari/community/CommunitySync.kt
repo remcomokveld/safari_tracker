@@ -6,6 +6,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import dev.mokveld.safari.data.local.SafariDatabase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
@@ -17,6 +18,7 @@ class CommunitySync(private val database: SafariDatabase) {
 
     /** Offline feed for presentation; observation and receipt timestamps remain separate. */
     fun cachedFeed() = queries.cached().asFlow().mapToList(Dispatchers.IO)
+        .map { rows -> rows.sortedByDescending { it.observedAt } }
     fun pendingWork() = queries.pending().asFlow().mapToList(Dispatchers.IO)
     suspend fun refreshState() = queries.refreshState().awaitAsOne()
 
@@ -26,7 +28,7 @@ class CommunitySync(private val database: SafariDatabase) {
         for (row in queries.pending().awaitAsList()) {
             try {
                 check(PublicSpecies.contains(row.speciesId))
-                transport.publish(PublicSighting(row.id, row.speciesId, row.observedAtMillis, row.latitude, row.longitude))
+                transport.publish(PublicSighting(row.id, row.speciesId, row.observedAt, row.latitude, row.longitude))
                 queries.acknowledge(row.id)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
@@ -50,9 +52,9 @@ class CommunitySync(private val database: SafariDatabase) {
             require(page.nextCursor == previous)
             database.transaction {
                 page.items.forEach { row ->
-                    queries.cache(row.id, row.sequence, row.speciesId, row.observedAtMillis, row.latitude, row.longitude, row.receivedAtMillis)
+                    queries.cache(row.id, row.sequence, row.speciesId, row.observedAt, row.latitude, row.longitude, row.receivedAt)
                 }
-                queries.advance(page.nextCursor, Clock.System.now().toEpochMilliseconds())
+                queries.advance(page.nextCursor, Clock.System.now())
             }
             if (page.items.size < 100) {
                 failure?.let { throw it }
