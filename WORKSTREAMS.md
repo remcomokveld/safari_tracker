@@ -2,6 +2,14 @@
 
 This repository's ADRs are the shared source of product and architecture decisions. The overseeing chat manages priorities, cross-feature decisions, review, and integration. Feature chats implement bounded milestones in separate worktrees.
 
+## Active milestones
+
+| Workstream | Milestone | Ownership |
+| --- | --- | --- |
+| Mandatory offline preparation | Implement ADR 0011 in the existing map/logging feature chat, on a fresh branch from local main. Qualify a complete Kruger vector baseline for home/capture; add normal preparation UI, durable download recovery and readiness checks before new real safaris. | Map/offline storage, preparation UI, home/start controls, minimal application wiring; no community protocol or hosted-service changes |
+
+Dispatched on 2026-12-18. Whole-park roads/labels and usable observation-location detail must be verified before the baseline is declared ready; the existing sample packs alone are insufficient evidence. Satellite is supplemental for this first iteration. Browsing and isolated practice remain accessible. Active recording and saving are never blocked by map loss. The feature returns commits and verification evidence for overseeing review before integration.
+
 ## Pending review
 
 | Workstream | Current milestone | Ownership |
@@ -10,7 +18,7 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Recommended next milestone
 
-Complete a usable two-person beta: connect cached community sightings to the map; design arrival outside Kruger and contextual learning, including mandatory offline preparation before starting a real safari (ADR 0011). Preparation is a required setup step, not an optional discoverability improvement. Keep the two existing feature chats, coordinate presentation-file ownership, and validate the complete offline/reconnect/restart journey on two devices before expanding scope. These follow-ups have not been dispatched by the overseeing chat.
+Complete a usable two-person beta: connect cached community sightings to the map; design arrival outside Kruger and contextual learning, including mandatory offline preparation before starting a real safari (ADR 0011). Preparation is a required setup step, not an optional discoverability improvement. Mandatory preparation is now dispatched above; community-map presentation and broader contextual teaching remain follow-ups. Keep the two existing feature chats, coordinate presentation-file ownership, and validate the complete offline/reconnect/restart journey on two devices before expanding scope.
 
 See [the 2026-12-18 project review](work/project-review-2026-12-18.md) for verified status, acceptance criteria, and remaining work. Photos, resumable transfers, confirmations, statistics, and AI remain later milestones.
 
