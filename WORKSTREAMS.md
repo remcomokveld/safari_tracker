@@ -6,9 +6,11 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 | Workstream | Milestone | Ownership |
 | --- | --- | --- |
-| Mandatory offline preparation | Implement ADR 0011 in the existing map/logging feature chat, on a fresh branch from local main. Qualify a complete Kruger vector baseline for home/capture; add normal preparation UI, durable download recovery and readiness checks before new real safaris. | Map/offline storage, preparation UI, home/start controls, minimal application wiring; no community protocol or hosted-service changes |
+| Mandatory offline preparation and development simulation | Implement ADRs 0011/0012 in the existing map/logging feature chat. Qualify a complete Kruger vector baseline for home/capture; add preparation and readiness checks. Replace debug scenario selection with an idle Skukuza location and persistent foreground-service route playback after Start safari. | Map/offline storage, preparation UI, home/start controls, debug location/service and application wiring; no community protocol or hosted-service changes |
 
 Dispatched on 2026-12-18. Whole-park roads/labels and usable observation-location detail must be verified before the baseline is declared ready; the existing sample packs alone are insufficient evidence. Satellite is supplemental for this first iteration. Browsing and isolated practice remain accessible. Active recording and saving are never blocked by map loss. The feature returns commits and verification evidence for overseeing review before integration.
+
+The user's subsequent development-flow request was sent to the same active chat: no demo scenario chooser, Skukuza while idle, and a foreground service simulating a drive rather than consuming actual GPS. Debug simulation still exercises preparation and remains isolated from real records and publishing. Release retains real GPS. See ADR 0012 for recovery and validation requirements.
 
 ## Pending review
 
@@ -40,7 +42,7 @@ Coordinate the intended parked/in-motion feature set, supported car-app category
 - Use a separate worktree and `codex/` branch for each feature. Commit small, validated changes. Leave integration to the overseeing chat after review.
 - Keep changes within the milestone's ownership. Describe any needed shared interface changes before editing files owned by the other workstream.
 - Preserve existing drive data, drafts, demo isolation, and process-death recovery. Never clear application data to make a check pass.
-- Record consequential decisions and implementation status in `adrs/`. Coordinate ADR numbering before adding a new numbered record; 0009 covers metadata sync, 0010 the versioned park catalogue, and 0011 mandatory offline preparation. Broader arrival/onboarding details remain design work; no further ADR number is reserved.
+- Record consequential decisions and implementation status in `adrs/`. Coordinate ADR numbering before adding a new numbered record; 0009 covers metadata sync, 0010 the versioned park catalogue, 0011 mandatory offline preparation, and 0012 the default development simulation. Broader release arrival/onboarding details remain design work; no further ADR number is reserved.
 - Finish a milestone with its commit IDs, behavior changes, validation evidence, remaining limitations, and any integration dependencies. Do not deploy or push as part of these milestones.
 - Integration includes reviewing the diff, resolving shared decisions, running checks appropriate to the combined changes, and updating this file.
 
