@@ -21,4 +21,9 @@
     <string name="drive_location_reason">Use your location to record your route.</string>
     <string name="drive_enable_location">Enable location</string>
     <string name="map_unavailable">Map unavailable. Check connection or saved maps.</string>
+    <string name="map_yesterday">Yesterday</string>
+    <plurals name="map_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
 </resources>

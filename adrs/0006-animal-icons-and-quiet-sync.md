@@ -51,3 +51,7 @@ Following the renderer comparison, the user chose to remove Mapbox. The Android 
 The full-park minimum zoom, pan lock at that level, center bounds after zooming, resize fitting, outside-park scrim, full drive track, prominent latest position, filters, and animal details remain. Attribution sits outside floating controls. Native rendering and recovery checks are recorded in `work/remove-mapbox.md`. Stored waypoint fields, database schemas, repositories, and synchronization contracts are unchanged.
 
 Existing bounded native offline packs are reused by the main maps. Satellite label downloads retain the evaluated Latin/Greek/Cyrillic script limit. Arbitrary-area offline download UX, automotive runtime support, and distribution remain separate decisions. The migration is on a feature branch pending coordinated integration.
+
+## Implementation notes — minimal sighting details
+
+The detail sheet now keeps the animal name, one quiet temporal label and an accessible close icon. It omits the redundant personal-sighting label, “Seen” prefix and calendar date. Today's sightings show local HH:mm; the previous local calendar day shows “Yesterday”; older sightings show a pluralized number of days ago. Local calendar comparisons account for midnight and daylight-saving changes. Timestamps and saved observations are unchanged.
