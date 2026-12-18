@@ -34,6 +34,7 @@ internal class RequiredMapWork(context: Context) {
         require(ids.isNotEmpty() && ids.all { id -> RequiredMapPlan.sections.any { it.id == id } })
         val request = OneTimeWorkRequestBuilder<RequiredMapDownloadWorker>()
             .setInputData(workDataOf(VERSION to RequiredMapPlan.version, SECTIONS to ids.distinct().toTypedArray()))
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30.seconds.inWholeMilliseconds, TimeUnit.MILLISECONDS)
             .addTag(REQUESTED + Clock.System.now().toString()).build()
@@ -76,6 +77,10 @@ class RequiredMapDownloadWorker : CoroutineWorker {
     internal constructor(context: Context, parameters: WorkerParameters, backend: MapDownloadBackend) : super(context, parameters) {
         this.backend = backend
     }
+    // WorkManager requests this before doWork on Android versions before 12 when expedited
+    // work is implemented by a foreground service. No native map access is needed here.
+    override suspend fun getForegroundInfo(): ForegroundInfo = foreground(id, MapDownloadProgress(null, 0))
+
     override suspend fun doWork(): Result {
         if (inputData.getString(RequiredMapWork.VERSION) != RequiredMapPlan.version) return Result.failure(workDataOf(RequiredMapWork.ERROR to "Map plan changed. Open preparation to request current maps."))
         val ids = inputData.getStringArray(RequiredMapWork.SECTIONS)?.toList().orEmpty()
@@ -108,8 +113,8 @@ class RequiredMapDownloadWorker : CoroutineWorker {
         val notification = NotificationCompat.Builder(context, "offline_preparation")
             .setSmallIcon(dev.mokveld.features.safari.R.drawable.ic_offline_download)
             .setContentTitle("Preparing Kruger maps")
-            .setContentText("${progress.saved} of 8 saved · Downloading section $section")
-            .setProgress(8, progress.saved, false)
+            .setContentText(if (progress.currentId == null) "Starting map downloads" else "${progress.saved} of 8 saved · Downloading section $section")
+            .setProgress(8, progress.saved, progress.currentId == null)
             .setContentIntent(PendingIntent.getActivity(context, 2, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .addAction(0, "Pause all", WorkManager.getInstance(context).createCancelPendingIntent(workId))
             .setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_PROGRESS)

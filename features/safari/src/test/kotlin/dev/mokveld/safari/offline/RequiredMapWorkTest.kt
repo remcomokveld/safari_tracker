@@ -67,6 +67,9 @@ class RequiredMapWorkTest {
         assertTrue(reopened.hasPending())
         infos = manager.getWorkInfosForUniqueWork(RequiredMapWork.NAME).get()
         assertEquals(original, infos.single { !it.state.isFinished }.id)
+        val persisted = manager.workDatabase.workSpecDao().getWorkSpec(original.toString())!!
+        assertTrue(persisted.expedited)
+        assertEquals(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST, persisted.outOfQuotaPolicy)
         reopened.pause()
         assertFalse(reopened.hasPending())
         manager.closeDatabase()
@@ -78,6 +81,9 @@ class RequiredMapWorkTest {
         val resumed = manager.getWorkInfosForUniqueWork(RequiredMapWork.NAME).get().single { !it.state.isFinished }
         assertNotEquals(original, resumed.id)
         assertEquals(NetworkType.CONNECTED, resumed.constraints.requiredNetworkType)
+        val resumedSpec = manager.workDatabase.workSpecDao().getWorkSpec(resumed.id.toString())!!
+        assertTrue(resumedSpec.expedited)
+        assertEquals(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST, resumedSpec.outOfQuotaPolicy)
     }
 
     private fun worker(backend: MapDownloadBackend, foreground: MutableList<ForegroundInfo> = mutableListOf(), version: String = RequiredMapPlan.version): RequiredMapDownloadWorker {
@@ -90,6 +96,21 @@ class RequiredMapWorkTest {
             .setForegroundUpdater { _, _, info -> foreground += info; Futures.immediateVoidFuture() }
             .setProgressUpdater { _, _, _ -> Futures.immediateVoidFuture() }
             .build()
+    }
+
+    @Test
+    @Config(sdk = [30])
+    fun `expedited worker provides foreground notification before execution on Android 11`() = runBlocking {
+        var executed = false
+        val backend = object : MapDownloadBackend {
+            override suspend fun execute(ids: List<String>, progress: suspend (MapDownloadProgress) -> Unit) { executed = true }
+        }
+        val info = worker(backend).getForegroundInfo()
+        assertEquals(1003, info.notificationId)
+        assertEquals(android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, info.foregroundServiceType)
+        assertEquals("Starting map downloads", info.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT))
+        assertEquals(1, info.notification.actions.size)
+        assertFalse(executed)
     }
 
     /** Reopened file represents the native-storage contract; never an application journal DB. */
