@@ -36,6 +36,7 @@ dependencies {
     implementation(libs.mapbox.android)
     implementation(libs.mapbox.compose)
     implementation(libs.maplibre.compose)
+    implementation(libs.maptiler.sdk)
     implementation(libs.play.services.location)
     implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.sqldelight.sqliteDriver)

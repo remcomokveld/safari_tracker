@@ -41,6 +41,7 @@ internal fun MapPreviewScreen(close: () -> Unit) {
     var satelliteFailed by remember { mutableStateOf(false) }
     var satelliteRetry by remember { mutableIntStateOf(0) }
     var drive by rememberSaveable { mutableStateOf(false) }
+    var satellitePacks by rememberSaveable { mutableStateOf(false) }
     var offlineSheet by rememberSaveable { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Sighting?>(null) }
     var fitRequest by remember { mutableIntStateOf(0) }
@@ -66,6 +67,10 @@ internal fun MapPreviewScreen(close: () -> Unit) {
     val offline = remember(context) { PrototypeOfflineMaps.get(context) }
     val imagery = remember(context) { PrototypeSatelliteMaps.get(context) }
     val uriHandler = LocalUriHandler.current
+    if (satellitePacks) {
+        MapTilerPackScreen(session?.waypoints.orEmpty()) { satellitePacks = false }
+        return
+    }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Map preview", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -117,7 +122,7 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                 } else androidx.compose.ui.text.AnnotatedString("Read-only sample drive"),
                 style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f),
             )
-            if (satellite) Text("Online only", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
+            if (satellite) TextButton(onClick = { satellitePacks = true }) { Text("Offline trial") }
             else TextButton(onClick = { offlineSheet = true }) { Text("Offline maps") }
         }
     }
