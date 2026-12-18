@@ -52,8 +52,10 @@ class FakeLocationProvider(
             }
         }
 
+    private var playback: kotlinx.coroutines.Job? = null
     init {
-        scope.launch { updateFakeSafari() }
+        // Keep saved legacy tooling intact, but never run it alongside the default debug service.
+        if (!dev.mokveld.features.safari.BuildConfig.DEBUG) playback = scope.launch { updateFakeSafari() }
     }
 
     private suspend fun updateFakeSafari() {
@@ -85,6 +87,7 @@ class FakeLocationProvider(
     private suspend fun loadOriginalWaypoints() = exampleRouteDataSource.loadWaypoints()
 
     fun start() {
+        if (playback?.isActive != true) playback = scope.launch { updateFakeSafari() }
         scope.launch {
             val startedAt = Clock.System.now()
             val firstOriginalWaypoint = deferredOriginalWaypoints.await().first()

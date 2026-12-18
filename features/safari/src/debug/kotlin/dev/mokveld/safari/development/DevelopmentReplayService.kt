@@ -24,7 +24,8 @@ class DevelopmentReplayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("development_replay", "Development route replay", NotificationManager.IMPORTANCE_LOW))
-        val open = packageManager.getLaunchIntentForPackage(packageName)!!
+        val open = Intent().setClassName(packageName, "dev.mokveld.safari.MainActivity")
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notification = NotificationCompat.Builder(this, "development_replay")
             .setSmallIcon(R.drawable.baseline_location_on_24)
             .setContentTitle("Development safari replay")
