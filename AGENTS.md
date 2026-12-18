@@ -2,6 +2,8 @@
 
 - Use strong time types: `kotlin.time.Instant` for timestamps and `kotlin.time.Duration` for durations. Serialize timestamps as ISO 8601 strings in HTTP and SQLite; avoid epoch-millisecond fields. Convert durations to raw units only at platform API boundaries.
 - Use Ktor for HTTP clients and servers.
+- Package native libraries only for `armeabi-v7a` and `arm64-v8a` in app builds.
+- Deliver installable development builds through a Google Play link (Internal App Sharing unless another track is explicitly requested). A local APK file is an intermediate artifact, not the final delivery. If publishing access is unavailable, report the missing setup rather than inventing a Play link.
 
 - Read `adrs/README.md` before consequential product or architecture changes. Record agreed decisions in `adrs/` and keep implementation status current.
 - Make small, coherent Git commits at validated checkpoints during ongoing work. Do not leave an entire work session uncommitted.
