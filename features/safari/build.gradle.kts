@@ -42,6 +42,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.sqldelight.sqliteDriver)
     testImplementation(project(":foundation:common"))
+    testImplementation("androidx.work:work-testing:2.12.0")
+    testImplementation("androidx.room:room-runtime:2.8.4")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("junit:junit:4.13.2")
+    testRuntimeOnly("org.junit.vintage:junit-vintage-engine")
 
 }
 

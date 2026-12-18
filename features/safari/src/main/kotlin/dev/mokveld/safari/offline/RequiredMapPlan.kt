@@ -34,3 +34,7 @@ internal data class LocalPackStatus(
 
 internal fun baselineReady(packs: List<LocalPackStatus>, filesHealthy: Boolean): Boolean = filesHealthy &&
     RequiredMapPlan.sections.all { section -> packs.any { it.id == section.id && it.usable } }
+
+/** Empty lazy native storage may create its first pack; this is distinct from drive readiness. */
+internal fun downloadStoreCanPrepare(error: String?, filesHealthy: Boolean, empty: Boolean, styleHealthy: Boolean) =
+    error == null && (filesHealthy || empty && styleHealthy)

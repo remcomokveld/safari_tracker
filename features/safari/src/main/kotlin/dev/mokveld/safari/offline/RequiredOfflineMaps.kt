@@ -50,7 +50,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
     )
     internal val downloads get() = durableDownloads
 
-    private val workerLease = Mutex()
+    private val workerLease = DownloadExecutionLease()
     private val commands = Mutex()
     private val execution = MutableStateFlow(DownloadQueueState())
     private val commandState = MutableStateFlow(DownloadQueueState())
@@ -68,7 +68,8 @@ class RequiredOfflineMaps private constructor(application: Application) {
                 error = command.error ?: info?.outputData?.getString(RequiredMapWork.ERROR),
                 waiting = pending && info?.state != androidx.work.WorkInfo.State.RUNNING,
             )
-        }.stateIn(scope, SharingStarted.Eagerly, DownloadQueueState(loading = true))
+        }.catch { emit(DownloadQueueState(error = "Download scheduling is unavailable. Free storage and reopen preparation.")) }
+            .stateIn(scope, SharingStarted.Eagerly, DownloadQueueState(loading = true))
     }
 
     private var openingJob: Job = scope.launch { open() }
@@ -207,7 +208,13 @@ class RequiredOfflineMaps private constructor(application: Application) {
         try {
             val opened = withTimeoutOrNull(15.seconds) { state.first { !it.opening } }
                 ?: throw OfflineDownloadFailure("Saved maps did not open. Open preparation and retry map storage.")
-            downloadCheck(opened.error == null && opened.filesHealthy) { opened.error ?: "Map storage is unavailable. Open preparation and retry." }
+            // Native may lazily create its cache database with the first pack. An empty Ready
+            // store plus the verified bundled style can prepare content; it never means Ready
+            // for a safari. Existing packs still require the normal file verification.
+            val emptyStyleHealthy = opened.packs.isEmpty() && withContext(Dispatchers.IO) {
+                runCatching { style.isFile && style.readBytes().contentEquals(expectedStyle) }.getOrDefault(false)
+            }
+            downloadCheck(downloadStoreCanPrepare(opened.error, opened.filesHealthy, opened.packs.isEmpty(), emptyStyleHealthy)) { opened.error ?: "Map storage is unavailable. Open preparation and retry." }
             // Also handles a previous attempt whose SDK stop acknowledgement was interrupted.
             nativeStatuses().filter { it.downloading }.forEach { pauseAndAwait(it.id) }
             queue.execute(ids) { id ->
