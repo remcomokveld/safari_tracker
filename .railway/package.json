@@ -1,0 +1,10 @@
+{
+  "name": "safari-tracker-deployment",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "tsc --noEmit" },
+  "devDependencies": {
+    "railway": "3.26.0",
+    "typescript": "7.1.2"
+  }
+}

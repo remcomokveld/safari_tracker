@@ -63,3 +63,11 @@ The debug app adds a separate tester-access launcher screen. It stores endpoint/
 TLS is supplied by the deployment's HTTPS ingress; cleartext bearer traffic is allowed only on local development loopback/emulator endpoints. This is closed-test access control, not public account authentication or proof that a sighting is truthful. Maps, photos and managed-account identity remain separate work.
 
 Access-control validation passes 20 server tests and 55 Android feature tests, debug/release builds and the authenticated Docker smoke test including live revocation. JVM tests verify encrypted file reopen, tamper detection, typed retry deadlines and retention of queued sightings after rejection/throttling. Actual Android Keystore and provisioning-screen behavior remain device QA work.
+
+## Railway private-testing preparation
+
+Use the current Railway TypeScript infrastructure format for a proposed single-instance Docker deployment with a persistent SQLite/credential volume and provider HTTPS ingress. The source remains GitHub `main`; deployment preparation must be integrated before hosting that source. Tile delivery remains deferred. This is testing infrastructure, not a public production rollout.
+
+An optional `TESTER_BOOTSTRAP_JSON` variable contains only operator-generated credential hashes. On first startup it is validated and committed using an atomic, non-overwriting hard link on the persistent filesystem. Existing files, including revoked credentials, always win. Remove the variable after provisioning and manage subsequent access with the existing operator commands against the volume. No bearer token belongs in configuration or source control.
+
+Railway's root-owned runtime mounts require a brief root entrypoint: prepare only the `/data` directory, then drop to UID/GID 10001 before starting the JVM. The image still defaults to non-root elsewhere. Portable Docker builds omit provider-specific BuildKit cache-mount identifiers. Local tests cover bootstrap validation/concurrency, privilege dropping, root-owned mount setup and revoked-access persistence across container replacement. Hosted acceptance, billing, backups/restoration and region availability require a connected Railway account; local configuration validation does not establish them. See [.railway/README.md](../.railway/README.md).

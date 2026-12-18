@@ -15,6 +15,8 @@
 !community/src/**
 !server/
 !server/Dockerfile
+!server/docker/
+!server/docker/entrypoint.sh
 !server/build.gradle.kts
 !server/src/
 !server/src/**
