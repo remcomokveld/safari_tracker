@@ -37,7 +37,7 @@ class SightingGroupsTest {
         for (a in groups.indices) for (b in a + 1 until groups.size) {
             val dx = groups[a].anchor.x - groups[b].anchor.x
             val dy = groups[a].anchor.y - groups[b].anchor.y
-            assertTrue(dx * dx + dy * dy >= 88f * 88f)
+            assertTrue(dx * dx + dy * dy >= 96f * 96f)
         }
         assertEquals(1, groupSightings(listOf(ProjectedSighting(sighting(1), 87f, 0f), ProjectedSighting(sighting(2), 89f, 0f))).size)
     }

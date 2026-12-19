@@ -9,7 +9,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,18 +35,10 @@ internal fun SightingGroupMarker(members: List<Sighting>, click: () -> Unit) {
         modifier = Modifier.width(64.dp).heightIn(min = 56.dp).semantics(mergeDescendants = true) { contentDescription = "${members.size} sightings. Tap to explore" }) {
         Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             if (members.all { it.animal.isoId == members.first().animal.isoId }) AnimalMapIcon(members.first().animal)
-            IconCount(members.size)
+            Text(members.size.toString(), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
         }
     }
 }
-
-@Composable
-private fun IconCount(count: Int) {
-    Text(count.toString(), style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.clearAndDescribe("$count sightings. Tap to explore"))
-}
-
-private fun Modifier.clearAndDescribe(label: String) = then(Modifier.semantics { contentDescription = label })
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +48,7 @@ internal fun SpeciesPicker(animals: List<Animal>, selected: List<String>, choose
 
 @Composable
 internal fun SpeciesChoices(animals: List<Animal>, selected: List<String>, choose: (List<String>) -> Unit, dismiss: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Species", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -62,8 +56,10 @@ internal fun SpeciesChoices(animals: List<Animal>, selected: List<String>, choos
             TextButton(onClick = dismiss) { Text("Done") }
         }
         Text(if (selected.isEmpty()) "Showing all species" else "${selected.size} selected", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
+            label = { Text("Find a species") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
         LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(animals, key = { it.isoId }) { animal ->
+            items(animals.filter { it.commonName.contains(query, ignoreCase = true) }, key = { it.isoId }) { animal ->
                 val checked = animal.isoId in selected
                 Row(Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = {
                     choose(if (checked) selected - animal.isoId else selected + animal.isoId)

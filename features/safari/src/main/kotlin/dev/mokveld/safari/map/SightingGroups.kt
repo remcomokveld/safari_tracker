@@ -7,7 +7,7 @@ internal data class ProjectedSighting(val sighting: Sighting, val x: Float, val 
 internal data class SightingGroup(val anchor: ProjectedSighting, val members: List<Sighting>)
 
 /** Screen-space groups preserve every visible observation, including equal-valued records. */
-internal fun groupSightings(points: List<ProjectedSighting>, spacing: Float = 88f): List<SightingGroup> {
+internal fun groupSightings(points: List<ProjectedSighting>, spacing: Float = 96f): List<SightingGroup> {
     require(spacing.isFinite() && spacing > 0)
     val groups = mutableListOf<Pair<ProjectedSighting, MutableList<Sighting>>>()
     val cells = mutableMapOf<Pair<Int, Int>, MutableList<Int>>()
