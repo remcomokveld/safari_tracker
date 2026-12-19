@@ -45,18 +45,21 @@ class CommunityMapTest {
     @Test fun `two stores retain distinct equal observations without author duplicates through uncertain ack and reopen`() = createGraph<TestGraph>().runTest {
         val animals = safari.animalDataSource
         val public = animals.loadAnimals().first { PublicSpecies.contains(it.isoId) }
-        val personal = animals.loadAnimals().first { !PublicSpecies.contains(it.isoId) }
+        val personal = animals.loadAnimals().first { it.isoId == "ZAF-KNP-MAM-021" }
         val urls = listOf("a", "b").map { "jdbc:sqlite:${File(directory, "$it.sqlite")}" }
         var a = JdbcSqliteDriver(urls[0]); var b = JdbcSqliteDriver(urls[1])
         SafariDatabase.Schema.awaitCreate(a); SafariDatabase.Schema.awaitCreate(b)
         fun source(d: JdbcSqliteDriver) = SafariDataSource(SqlDriverFactory { _, _ -> d }, animals, lazy { Clock.System }, scope.backgroundScope)
         try {
+            // Create a gap: hidden rowids would be renumbered by VACUUM without an explicit PK.
+            a.execute(null, "INSERT INTO sighting(safariId,time,location,animalId,operationId) VALUES ('temporary', '$observed', '-24.99:31.59', 'UNKNOWN', 'temporary')", 0)
             val author = source(a); val visitor = source(b)
             author.startSafari(point)
             author.addSighting(Sighting(observed, point.location, public), "one")
             author.addSighting(Sighting(observed, point.location, public), "two")
             author.addSighting(Sighting(observed, point.location, public), "two")
             author.addSighting(Sighting(observed, point.location, personal), "private")
+            a.execute(null, "DELETE FROM sighting WHERE operationId = 'temporary'", 0)
             val before = author.getMapSightings().first()
             assertEquals(3, before.size); assertEquals(3, before.map { it.id }.toSet().size)
             val remote = Remote()
@@ -111,4 +114,20 @@ class CommunityMapTest {
             assertEquals(2, source.communitySync.pendingWork().first().size)
         } finally { driver.close() }
     }
+    @Test fun `legacy ambiguity beyond upload batch never establishes ownership`() = createGraph<TestGraph>().runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        SafariDatabase.Schema.awaitCreate(driver)
+        try {
+            val species = safari.animalDataSource.loadAnimals().first { PublicSpecies.contains(it.isoId) }.isoId
+            driver.execute(null, "INSERT INTO sighting(safariId,time,location,animalId) VALUES ('old', '$observed', '-24.99:31.59', '$species')", 0)
+            repeat(102) { i ->
+                val time = if (i == 0 || i == 101) observed else observed + 1.hours
+                driver.execute(null, "INSERT INTO communityOutbox VALUES ('outgoing-$i', '$species', '$time', -24.99, 31.59)", 0)
+            }
+            driver.execute(null, "INSERT INTO communitySighting VALUES ('outgoing-0', 1, '$species', '$observed', -24.99, 31.59, '$observed')", 0)
+            val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+            assertEquals(2, source.getMapSightings().first().size)
+        } finally { driver.close() }
+    }
+
 }

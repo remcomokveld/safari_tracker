@@ -195,6 +195,14 @@ class CommunitySyncTest {
         try {
             val recovered = source()
             assertFalse(recovered.isSightingSaved("atomic-save"))
+            java.sql.DriverManager.getConnection(url).use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("SELECT count(*) FROM sightingPublicIdentity").use { rows ->
+                        assertTrue(rows.next())
+                        assertEquals(0, rows.getInt(1), "Failed outbox insertion must also roll back ownership")
+                    }
+                }
+            }
             assertTrue(recovered.getAllSightings().first().isEmpty())
             driver.execute(null, "DROP TRIGGER reject_queue", 0)
             recovered.addSighting(Sighting(point.time, point.location, lion), "atomic-save")
