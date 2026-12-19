@@ -30,6 +30,8 @@ context(safari: SafariState)
 fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSafariMapState(), bottomOverlay: Dp = 88.dp, prepareMaps: () -> Unit = {}) {
     val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     var rangeName by rememberSaveable { mutableStateOf(SightingRange.RECENT.name) }
+    var species by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var speciesPicker by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Sighting?>(null) }
     var fitRequest by remember { mutableIntStateOf(0) }
     var retry by remember { mutableIntStateOf(0) }
@@ -37,8 +39,8 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
     val now by produceState(Clock.System.now()) {
         while (true) { value = Clock.System.now(); delay(30_000) }
     }
-    val sightings = remember(state.sightings, rangeName, now) {
-        filterSightings(state.sightings, SightingRange.valueOf(rangeName), now)
+    val sightings = remember(state.sightings, rangeName, now, species) {
+        filterSpecies(filterSightings(state.sightings, SightingRange.valueOf(rangeName), now), species)
     }
     val visible = remember(state, sightings) { object : SafariMapState by state { override val sightings = sightings } }
     val context = LocalContext.current.applicationContext
@@ -79,7 +81,15 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
                 Text(if (preparedState.opening) "Opening map…" else "Map storage unavailable. Open Offline maps to retry.", Modifier.align(Alignment.Center).padding(24.dp))
             }
         }
-        MapFilters(rangeName, { rangeName = it }, state.currentDriveWaypoints.isNotEmpty(), { fitRequest++ })
+        if (sightings.isEmpty() && species.isNotEmpty()) {
+            Surface(Modifier.align(Alignment.Center).padding(24.dp), shape = MaterialTheme.shapes.medium) {
+                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("No sightings for these filters")
+                    TextButton(onClick = { species = emptyList(); rangeName = SightingRange.ALL.name }) { Text("Show all sightings") }
+                }
+            }
+        }
+        MapFilters(rangeName, { rangeName = it }, state.currentDriveWaypoints.isNotEmpty(), { fitRequest++ }, species.size, { speciesPicker = true })
         if (mapProblem && !failed) {
             Surface(Modifier.align(Alignment.TopCenter).padding(top = 56.dp), shape = MaterialTheme.shapes.medium) {
                 MapPreparationNotice(prepareMaps)
@@ -92,13 +102,14 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
             }
         }
     }
+    if (speciesPicker) SpeciesPicker(catalogue.species.sortedBy { it.commonName }, species, { species = it }, { speciesPicker = false })
     selected?.let { SightingDetails(it) { selected = null } }
 }
 
 private data class InitialJournal(val startedAt: Instant?, val sightings: List<Sighting>)
 
 @Composable
-private fun MapFilters(rangeName: String, select: (String) -> Unit, hasDrive: Boolean, fit: () -> Unit) {
+private fun MapFilters(rangeName: String, select: (String) -> Unit, hasDrive: Boolean, fit: () -> Unit, speciesCount: Int = 0, speciesClick: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(SightingRange.entries, key = { it.name }) { range ->
@@ -112,6 +123,9 @@ private fun MapFilters(rangeName: String, select: (String) -> Unit, hasDrive: Bo
                     })) })
             }
         }
+        FilterChip(selected = speciesCount > 0, onClick = speciesClick,
+            label = { Text(if (speciesCount == 0) "Species" else "Species ($speciesCount)") },
+            modifier = Modifier.padding(end = 8.dp))
         if (hasDrive) SmallFloatingActionButton(onClick = fit, modifier = Modifier.padding(end = 16.dp),
             containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.primary, shape = CircleShape) {
             Icon(Icons.Default.ZoomOutMap, stringResource(R.string.map_fit_drive))
