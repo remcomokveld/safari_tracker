@@ -4,7 +4,7 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Map display follow-up
 
-The map/logging feature chat owns `codex/map-clusters-species` from `origin/main` at `723d8e6`: counted dense-map groups, explicit group exploration and searchable multi-select species filtering. Presentation only; database/sync/provider/foreground-transfer behavior remains unchanged. See `work/map-clusters-species.md` for source and validation. Integration remains with the overseeing chat; no push/deployment is included.
+Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 (`480eb9e`). The current presentation follow-up is `codex/species-picker-groups` from that main checkpoint: opaque Species control and exclusive Big Five → Large cats → Other large mammals → Other species picker sections. Search and multi-select remain. No database/sync/provider change; see `work/map-clusters-species.md`.
 
 ## Current checkpoint: community-map beta
 
