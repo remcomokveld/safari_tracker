@@ -8,7 +8,7 @@ The user superseded the earlier ARM32/ARM64-only default. Normal app builds now 
 
 ## Map display follow-up
 
-Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 (`480eb9e`). The current presentation follow-up is `codex/species-picker-groups` from that main checkpoint: opaque Species control and exclusive Big Five → Large cats → Other large mammals → Other species picker sections. Search and multi-select remain. No database/sync/provider change; see `work/map-clusters-species.md`.
+Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 (`480eb9e`). The presentation follow-up started on `codex/species-picker-groups` from that main checkpoint: opaque Species control and exclusive Big Five → Large cats → Other large mammals → Other species picker sections. The size-priority correction is on stacked `codex/species-size-priority`: a conservative explicit large-mammal list replaces the overly broad catalogue type, with remaining animals under Other mammals. Search and multi-select remain. No database/sync/provider change; see `work/map-clusters-species.md`.
 
 ## Current checkpoint: community-map beta
 

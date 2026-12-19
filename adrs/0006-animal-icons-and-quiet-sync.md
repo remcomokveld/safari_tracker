@@ -69,3 +69,6 @@ A searchable, multi-select species sheet complements the existing observation-ti
 
 
 The user refined the species picker to prioritize Big Five, then large cats, then other large mammals; remaining species follow. Each species appears once, with lion/leopard kept in Big Five and both rhino species included there. Search retains the section order and hides empty sections. The Species map control uses opaque theme surfaces/selected colours matching the time controls. This does not change species publishing policy.
+
+
+The large-mammal picker section now uses a conservative explicit priority list rather than the catalogue's coarse LargeMammal type, which also includes mongooses, hares and other smaller animals. It contains giraffe, hippo, zebra, wildebeest and the larger antelopes; all remaining mammals use the neutral Other mammals section. Unknown/new catalogue IDs default there rather than being promoted by the coarse type. This is presentation ordering, not a new biological size taxonomy or a publishing-policy change.
