@@ -80,7 +80,7 @@ class CommunityAccessRepository(private val store: CommunityAccessStore, @Applic
         }
     }
 
-    private fun load() {
+    private suspend fun load() {
         if (loaded) return
         val stored = try {
             store.read()?.also {
@@ -94,7 +94,7 @@ class CommunityAccessRepository(private val store: CommunityAccessStore, @Applic
         publish()
     }
 
-    private fun save(value: StoredCommunityAccess?) {
+    private suspend fun save(value: StoredCommunityAccess?) {
         store.write(value)
         access = value
         loaded = true

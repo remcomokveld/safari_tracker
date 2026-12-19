@@ -1,31 +1,40 @@
 package dev.mokveld.safari.community
 
 import android.content.Context
-import android.content.SharedPreferences
 import dev.mokveld.features.safari.BuildConfig
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flowOf
+import dev.mokveld.foundation.common.datastore.DataStoreProvider
+import dev.mokveld.safari.overview.SafariGraph
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.*
+import kotlinx.serialization.builtins.serializer
 import kotlin.time.Clock
 
-/** Private debug-only diagnostics. Never retain exception messages, tokens, bodies or coordinates. */
-internal object CommunitySyncDiagnostics {
-    private fun preferences(context: Context) = context.getSharedPreferences("community-sync-diagnostics", Context.MODE_PRIVATE)
-
-    fun observe(context: Context) = if (!BuildConfig.DEBUG) flowOf<String?>(null) else callbackFlow {
-        val preferences = preferences(context)
-        fun report() { trySend("HTTPS diagnostics 2 · OkHttp\n" + (preferences.getString("result", null) ?: "No attempt recorded by this build.")) }
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> report() }
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-        report()
-        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+internal class CommunityDiagnosticStore(provider: DataStoreProvider) {
+    private val store = provider.get(Spec)
+    val latest get() = store.data
+    suspend fun record(result: String) { store.updateData { result } }
+    private object Spec : DataStoreProvider.Spec<String> {
+        override val fileName = "community-sync-diagnostics"
+        override val serializer = String.serializer()
+        override val backupEnabled = false
     }
+}
 
-    fun record(context: Context, stage: String, endpoint: String, attempt: Int, failure: Exception? = null) {
+/** Debug-only, DataStore-backed diagnostics never retain arbitrary exception messages. */
+internal object CommunitySyncDiagnostics {
+    private fun store(context: Context) = CommunityDiagnosticStore((context.applicationContext as SafariGraph.Owner).safariGraph.dataStoreProvider)
+
+    fun observe(context: Context) = if (!BuildConfig.DEBUG) flowOf<String?>(null) else store(context).latest
+        .map { "HTTPS diagnostics 3 · OkHttp\n" + (it ?: "No attempt recorded by this build.") }
+        .catch { emit("HTTPS diagnostics 3 · Storage unavailable") }
+
+    suspend fun record(context: Context, stage: String, endpoint: String, attempt: Int, failure: Exception? = null) {
         if (!BuildConfig.DEBUG) return
         val host = runCatching { java.net.URI(endpoint).host }.getOrNull() ?: "unknown host"
         val detail = failure?.let(::safeSyncFailure) ?: "Completed"
-        preferences(context).edit().putString("result", "${Clock.System.now()}\n$host · attempt ${attempt + 1}\n$stage: $detail").commit()
+        try { store(context).record("${Clock.System.now()}\n$host · attempt ${attempt + 1}\n$stage: $detail") }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { /* Diagnostic storage must not turn a successful sync into failure. */ }
     }
 }
 

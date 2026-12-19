@@ -56,7 +56,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
     private val execution = MutableStateFlow(DownloadQueueState())
     private val commandState = MutableStateFlow(DownloadQueueState())
     private val work by lazy { RequiredMapWork(application) }
-    private val requests = MapDownloadRequests(File(application.noBackupFilesDir, "map-download-${RequiredMapPlan.version}.json"))
+    private val requests = MapDownloadRequests((application as dev.mokveld.safari.overview.SafariGraph.Owner).safariGraph.dataStoreProvider, scope)
     private val transfers = dev.mokveld.safari.transfers.TransferExecution(scope) { executePendingRequest() }
     internal val durableDownloads by lazy {
         combine(requests.state, execution, commandState) { request, running, command ->

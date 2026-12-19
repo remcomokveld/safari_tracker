@@ -17,6 +17,8 @@ There is one shared transfer attempt per subsystem. A foreground owner survives 
 
 Persist selected map sections and pause/error state in a versioned, atomic app-owned request journal under noBackupFilesDir. Native map storage remains authoritative for actual content and readiness. WorkManager input data is scheduler metadata, not the download journal. Explicit Pause all commits paused intent before cancelling execution and scheduler work; the notification Pause action uses the same command. A paused request does not restart when the app opens or connectivity returns. Completion is conditional on the request generation so an old attempt cannot consume replacement intent.
 
+[ADR 0017](0017-datastore-for-non-database-state.md) implements this journal with typed DataStore, retaining the same pause, generation, atomic-update and no-backup rules.
+
 Community outbox/cache/cursor and credential deadlines retain their existing durable stores. Foreground sync status reflects actual transfer activity/results, so an old queued WorkManager retry cannot override a successful foreground pass. No database migrations or compatibility backfills are introduced. Prepared maps and recorded drives remain separate from scheduling.
 
 ## Consequences

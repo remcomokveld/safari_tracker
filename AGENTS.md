@@ -2,6 +2,7 @@
 
 - Use strong time types: `kotlin.time.Instant` for timestamps and `kotlin.time.Duration` for durations. Serialize timestamps as ISO 8601 strings in HTTP and SQLite; avoid epoch-millisecond fields. Convert durations to raw units only at platform API boundaries.
 - Use Ktor for HTTP clients and servers.
+- Use Jetpack DataStore exclusively for app-owned non-database persisted state. Reuse the typed DataStoreProvider for ordinary state; keep credentials encrypted with an Android Keystore-backed DataStore serializer. Do not introduce SharedPreferences or custom state files. Map/media content files and SDK-managed caches/databases retain their appropriate storage.
 - Package native libraries only for `armeabi-v7a` and `arm64-v8a` in app builds.
 - Deliver installable development builds through a Google Drive file link. Upload the verified ARM-only APK to the user's Drive and return the actual uploaded file URL. A local APK file is an intermediate artifact, not the final delivery. Keep sharing private unless the user explicitly requests broader access. Google Play publishing is not part of this workflow.
 
