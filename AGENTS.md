@@ -9,7 +9,7 @@
 - Make small, coherent Git commits at validated checkpoints during ongoing work. Do not leave an entire work session uncommitted.
 - Treat process death during a drive as normal. Persist recorded data and unfinished sighting input in durable storage; activity configuration handling and Compose memory are not persistence mechanisms.
 - Verify recovery by reopening storage and testing interrupted/retried operations. Keep demo data isolated from real sightings.
-- Until the user revokes this permission, all server data may be wiped when it simplifies development or testing. This standing authorization applies to server data; preserve local phone data under the existing recovery requirements.
+- Until the user revokes this permission, all server data and Safari Tracker app data on phones/emulators may be wiped, or an app-data wipe required for a development build, when it simplifies development or testing. Normal app persistence and process-death recovery remain product requirements; an intentional reset is not evidence that recovery works.
 - Read `WORKSTREAMS.md` for active feature ownership and integration agreements when coordinating work across chats.
 
 <!-- CODEGRAPH_START -->

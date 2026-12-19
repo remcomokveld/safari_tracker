@@ -41,7 +41,7 @@ Coordinate the intended parked/in-motion feature set, supported car-app category
 - Read `AGENTS.md` and relevant ADRs before starting. Inspect the current checkout rather than assuming another chat's state is present.
 - Use a separate worktree and `codex/` branch for each feature. Commit small, validated changes. Leave integration to the overseeing chat after review.
 - Keep changes within the milestone's ownership. Describe any needed shared interface changes before editing files owned by the other workstream.
-- Preserve existing drive data, drafts, demo isolation, and process-death recovery. Never clear application data to make a check pass.
+- Maintain drive/draft persistence, demo isolation and process-death recovery in normal operation. The user permits server and Safari Tracker phone/emulator app-data resets, including requiring a wipe for development builds, until revoked. Record intentional resets separately from recovery checks; wiping data does not verify recovery.
 - Record consequential decisions and implementation status in `adrs/`. Coordinate ADR numbering before adding a new numbered record; 0009 covers metadata sync, 0010 the versioned park catalogue, 0011 mandatory offline preparation, and 0012 the default development simulation. Broader release arrival/onboarding details remain design work; no further ADR number is reserved.
 - Finish a milestone with its commit IDs, behavior changes, validation evidence, remaining limitations, and any integration dependencies. Do not deploy or push as part of these milestones.
 - Integration includes reviewing the diff, resolving shared decisions, running checks appropriate to the combined changes, and updating this file.
