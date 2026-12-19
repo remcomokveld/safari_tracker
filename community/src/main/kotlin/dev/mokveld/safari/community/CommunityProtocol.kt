@@ -2,7 +2,7 @@ package dev.mokveld.safari.community
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.cio.CIO
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.bearerAuth
@@ -69,7 +69,8 @@ class HttpCommunityTransport(private val baseUrl: String, private val bearerToke
         require(bearerToken == null || bearerToken.matches(Regex("[A-Za-z0-9_-]{43,128}")))
     }
 
-    private val client = HttpClient(CIO) {
+    // Use platform TLS validation, including Android's hostname-aware network security rules.
+    private val client = HttpClient(OkHttp) {
         expectSuccess = false
         defaultRequest { bearerToken?.let { bearerAuth(it) } }
         followRedirects = false
