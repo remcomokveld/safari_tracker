@@ -4,6 +4,8 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Current checkpoint: community-map beta
 
+Early development uses one current database schema (ADR 0015). Migration files, legacy identity backfills and compatibility tests are removed. Incompatible upgrades may require clearing app data; do not implement compatibility or automatic recovery for schema changes unless the user requests it. Test ordinary process-death/retry behavior against the current schema.
+
 Consolidation and the community-map implementation are complete locally. Main includes the expedited-download baseline plus the reviewed identity/projection and map wiring through `d6b1f74`, strengthened regressions `e0c9526`, and independent HTTP acceptance `30e6abd`. Both builds, lint, 108 feature tests and 23 server tests pass with HTTP tests enabled and no skips. Read `work/two-person-beta-integration.md` and `work/two-person-beta.md` for evidence and the historical ownership limitation. Use main as the base for subsequent work; the feature chat milestone is finished. No push/deployment is included.
 
 Remaining acceptance is physical two-phone offline/reconnect/relaunch and background scheduling/notification behavior. No physical Android devices were attached during this work. Do not infer these results from JVM storage/HTTP tests or isolated Compose marker previews.

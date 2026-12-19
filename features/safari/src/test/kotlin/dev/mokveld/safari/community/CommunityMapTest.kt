@@ -1,7 +1,6 @@
 package dev.mokveld.safari.community
 
 import app.cash.sqldelight.async.coroutines.awaitCreate
-import app.cash.sqldelight.async.coroutines.awaitMigrate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
 import dev.mokveld.safari.TestGraph
@@ -81,53 +80,18 @@ class CommunityMapTest {
         } finally { a.close(); b.close() }
     }
 
-    @Test fun `v4 migration recovers only unique pending links and leaves unknown or private cache rows off the map`() = createGraph<TestGraph>().runTest {
-        val driver = JdbcSqliteDriver("jdbc:sqlite:${File(directory, "legacy.sqlite")}")
-        SafariDatabase.Schema.awaitCreate(driver)
-        fun sql(s: String) = driver.execute(null, s, 0)
-        try {
-            sql("DROP TABLE sightingPublicIdentity")
-            sql("DROP TABLE sighting")
-            sql("CREATE TABLE sighting(safariId TEXT NOT NULL, time TEXT NOT NULL, location TEXT NOT NULL, animalId TEXT NOT NULL, operationId TEXT)")
-            sql("CREATE UNIQUE INDEX sighting_operation_id ON sighting(operationId)")
-            sql("INSERT INTO safariSession VALUES ('old', '$observed', NULL)")
-            val species = safari.animalDataSource.loadAnimals().first { PublicSpecies.contains(it.isoId) }.isoId
-            for ((id, time) in listOf("unique" to observed, "ambiguous1" to observed + 1.hours, "ambiguous2" to observed + 1.hours)) {
-                sql("INSERT INTO sighting VALUES ('old', '$time', '-24.99:31.59', '$species', '$id')")
-            }
-            sql("INSERT INTO communityOutbox VALUES ('owned', '$species', '$observed', -24.99, 31.59)")
-            sql("INSERT INTO communityOutbox VALUES ('ambiguous', '$species', '${observed + 1.hours}', -24.99, 31.59)")
-            sql("INSERT INTO communitySighting VALUES ('owned', 1, '$species', '$observed', -24.99, 31.59, '$observed')")
-            sql("INSERT INTO communitySighting VALUES ('ambiguous', 2, '$species', '${observed + 1.hours}', -24.99, 31.59, '$observed')")
-            sql("INSERT INTO communitySighting VALUES ('private', 3, 'ZAF-KNP-MAM-021', '$observed', -24.99, 31.59, '$observed')")
-            sql("INSERT INTO communitySighting VALUES ('unknown', 4, 'UNKNOWN', '$observed', -24.99, 31.59, '$observed')")
-            sql("INSERT INTO sighting VALUES ('old', '$observed', '-24.99:31.59', 'UNKNOWN', 'unknown-local')")
-            SafariDatabase.Schema.awaitMigrate(driver, 4, 5)
-            val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
-            val rows = source.getMapSightings().first()
-            assertEquals(4, rows.size)
-            sql("VACUUM")
-            assertEquals(rows, source.getMapSightings().first())
-            assertFalse(rows.any { it.id == "public:owned" })
-            assertTrue(rows.any { it.id == "public:ambiguous" })
-            assertEquals(3, source.getAllSightings().first().size)
-            assertEquals(2, source.communitySync.pendingWork().first().size)
-        } finally { driver.close() }
-    }
-    @Test fun `legacy ambiguity beyond upload batch never establishes ownership`() = createGraph<TestGraph>().runTest {
+    @Test fun `unknown catalogue IDs and private cached observations stay off the community map`() = createGraph<TestGraph>().runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         SafariDatabase.Schema.awaitCreate(driver)
         try {
             val species = safari.animalDataSource.loadAnimals().first { PublicSpecies.contains(it.isoId) }.isoId
-            driver.execute(null, "INSERT INTO sighting(safariId,time,location,animalId) VALUES ('old', '$observed', '-24.99:31.59', '$species')", 0)
-            repeat(102) { i ->
-                val time = if (i == 0 || i == 101) observed else observed + 1.hours
-                driver.execute(null, "INSERT INTO communityOutbox VALUES ('outgoing-$i', '$species', '$time', -24.99, 31.59)", 0)
+            driver.execute(null, "INSERT INTO sighting(safariId,time,location,animalId) VALUES ('test', '$observed', '-24.99:31.59', 'UNKNOWN')", 0)
+            for ((index, id) in listOf(species, "UNKNOWN", "ZAF-KNP-MAM-021").withIndex()) {
+                driver.execute(null, "INSERT INTO communitySighting VALUES ('cached-$index', ${index + 1}, '$id', '$observed', -24.99, 31.59, '$observed')", 0)
             }
-            driver.execute(null, "INSERT INTO communitySighting VALUES ('outgoing-0', 1, '$species', '$observed', -24.99, 31.59, '$observed')", 0)
             val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
-            assertEquals(2, source.getMapSightings().first().size)
+            assertEquals(species, source.getMapSightings().first().single().animal.isoId)
+            assertTrue(source.getAllSightings().first().isEmpty())
         } finally { driver.close() }
     }
-
 }

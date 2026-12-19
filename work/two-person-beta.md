@@ -1,5 +1,7 @@
 # Cached community-map milestone
 
+Current policy: ADR 0015 removes schema migrations and legacy identity backfills during early development. Migration qualification below is historical evidence, not a continuing requirement. New builds may require clearing app data; current-schema offline/reopen/retry behavior remains supported.
+
 Branch `codex/community-map`, based on consolidated `3988682`. Source checkpoints: `2cc335d` durable projection/API, `21155cc` explicit stable local IDs, `d6b1f74` map wiring, `e0c9526` strengthened recovery regressions. Do not integrate the first checkpoint alone: the explicit-ID correction is required. ADR 0014 records the accepted identity/projection decision. No server protocol, database name/package identity, sync policy, deployment, push or APK upload changes.
 
 ## Final behavior

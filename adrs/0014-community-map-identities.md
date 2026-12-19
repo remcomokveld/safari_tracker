@@ -1,6 +1,7 @@
 # 0014: Durable community-map identity and offline projection
 
 - Status: Accepted
+- Compatibility policy: Superseded by [ADR 0015](0015-current-schema-only-during-development.md). Migration/backfill details below describe historical work that has been removed.
 - Date: 2026-12-19
 - Implementation: Integrated into the consolidated main baseline through `d6b1f74` with strengthened recovery checks `e0c9526` and independent real-HTTP acceptance `30e6abd`. All 108 feature tests and 23 server tests pass with HTTP tests enabled; debug/release builds and lint pass. Physical two-phone acceptance remains pending.
 

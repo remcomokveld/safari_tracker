@@ -152,7 +152,6 @@ class SafariDataSource(
 
     /** Offline-only map projection; public identities are never inferred from equal coordinates. */
     fun getMapSightings(): Flow<List<Sighting>> = flow {
-        recoverPendingIdentities(database)
         emitAll(combine(
             database.communityQueries.mapSightings().asFlow().mapToList(currentDispatchers().io),
             animalDataSource.catalogueStream(),

@@ -10,6 +10,7 @@
 - Treat process death during a drive as normal. Persist recorded data and unfinished sighting input in durable storage; activity configuration handling and Compose memory are not persistence mechanisms.
 - Verify recovery by reopening storage and testing interrupted/retried operations. Keep demo data isolated from real sightings.
 - Until the user revokes this permission, all server data and Safari Tracker app data on phones/emulators may be wiped, or an app-data wipe required for a development build, when it simplifies development or testing. Normal app persistence and process-death recovery remain product requirements; an intentional reset is not evidence that recovery works.
+- During early development, maintain only the current database schema. Do not add schema migrations, legacy data backfills or compatibility tests. Incompatible upgrades may fail and require clearing app data. Revisit upgrade compatibility only when the user requests it.
 - Read `WORKSTREAMS.md` for active feature ownership and integration agreements when coordinating work across chats.
 
 <!-- CODEGRAPH_START -->

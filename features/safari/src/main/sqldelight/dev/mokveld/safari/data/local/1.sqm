@@ -1,2 +1,0 @@
-ALTER TABLE sighting ADD COLUMN operationId TEXT DEFAULT NULL;
-CREATE UNIQUE INDEX sighting_operation_id ON sighting(operationId);

@@ -18,7 +18,7 @@ Final combined validation passes: 108 feature tests and 23 server tests, zero sk
 
 Physical acceptance still to run on two provisioned phones:
 
-1. Install the private beta APK while retaining existing data; prepare required maps on each phone.
+1. Install the private beta APK; clear app data if an incompatible development build requires it, then prepare required maps on each phone. Schema-upgrade compatibility is not part of acceptance during early development (ADR 0015).
 2. On A, disconnect, start a drive and save a public animal plus a personal/rhino observation. Check draft/drive recovery after a normal process interruption.
 3. Reconnect A and let pending sync finish. Open B and allow its ordinary sync to fetch the feed; verify one public observation and no personal/rhino disclosure. Use the time filters appropriately for the observation's age.
 4. Record a separate observation on B and exchange it back to A. Both records must remain distinct; incoming updates must leave the camera where the user placed it.

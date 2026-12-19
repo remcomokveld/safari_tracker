@@ -1,7 +1,6 @@
 package dev.mokveld.safari.community
 
 import app.cash.sqldelight.async.coroutines.awaitCreate
-import app.cash.sqldelight.async.coroutines.awaitMigrate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
 import dev.mokveld.safari.TestGraph
@@ -103,23 +102,6 @@ class CommunitySyncTest {
                 assertEquals(7, source().communitySync.refreshState().cursor)
             } finally { driver.close() }
         }
-
-    @Test
-    fun `migration preserves history without publishing legacy sightings`() = createGraph<TestGraph>().runTest {
-        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-        try {
-            SafariDatabase.Schema.awaitCreate(driver)
-            driver.execute(null, "DROP TABLE communityOutbox", 0)
-            driver.execute(null, "DROP TABLE communitySighting", 0)
-            driver.execute(null, "DROP TABLE communityRefresh", 0)
-            driver.execute(null, "INSERT INTO sighting(safariId,time,location,animalId,operationId) VALUES ('old', '2026-12-15T10:00:00Z', '-24.99:31.59', 'ZAF-KNP-MAM-070', NULL)", 0)
-            SafariDatabase.Schema.awaitMigrate(driver, 3, 4)
-            val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
-            assertEquals(1, source.getAllSightings().first().size)
-            assertTrue(source.communitySync.pendingWork().first().isEmpty())
-            assertEquals(0, source.communitySync.refreshState().cursor)
-        } finally { driver.close() }
-    }
 
     @Test
     fun `invalid downloaded page does not advance cursor or partially cache`() = createGraph<TestGraph>().runTest {

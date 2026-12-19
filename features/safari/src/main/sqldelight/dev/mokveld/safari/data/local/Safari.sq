@@ -64,6 +64,3 @@ WHERE NOT EXISTS (SELECT 1 FROM waypoint WHERE safariId = :safariId AND time = :
 
 lastSightingRowId:
 SELECT last_insert_rowid() AS localRowId;
-
-identityCandidates:
-SELECT localId, time, location, animalId FROM sighting;
