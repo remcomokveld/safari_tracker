@@ -19,6 +19,7 @@ import dev.mokveld.safari.demo.LocalSafariState
 import dev.mokveld.safari.map.SafariMap
 import dev.mokveld.safari.map.MapAttribution
 import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import dev.mokveld.safari.sightings.add.OpenAddSightingDialog
@@ -28,6 +29,12 @@ import dev.mokveld.safari.wishlist.OpenWishList
 fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightingDialog) {
     val catalogue = currentParkCatalogue()
     val safariState = LocalSafariState.current
+    var preparing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val demo = LocalDemoControls.current
+    if (preparing) {
+        dev.mokveld.safari.offline.PreparationScreen(close = { preparing = false }, practice = { preparing = false; demo?.choose?.invoke() })
+        return
+    }
     var controlsHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -45,6 +52,12 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
                         }
                         ParkName(catalogue.name, shortWindow)
                     }
+                    if (demo?.state == null) {
+                        androidx.compose.material3.IconButton(onClick = { preparing = true }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Download,
+                                contentDescription = "Offline maps")
+                        }
+                    }
                     if (shortWindow && LocalDemoControls.current?.state != null) {
                         DemoModeBanner(if (wideWindow) Modifier.weight(1f) else Modifier.width(160.dp), compact = true, showScenario = wideWindow)
                     } else {
@@ -55,15 +68,16 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
             if (!shortWindow) DemoModeBanner(compact = true)
             context(safariState) {
                 Box(Modifier.weight(1f)) {
-                    SafariMap(Modifier.fillMaxSize(), bottomOverlay = with(density) { controlsHeight.toDp() } + 8.dp)
+                    SafariMap(Modifier.fillMaxSize(), prepareMaps = { preparing = true }, bottomOverlay = with(density) { controlsHeight.toDp() } + 8.dp)
                     SafariControls(
                         openWishList = openWishList,
                         openAddSightingDialog = openAddSightingDialog,
+                        prepareMaps = { preparing = true },
                         modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { controlsHeight = it.height }.padding(bottom = 16.dp),
                     )
                 }
             }
-            MapAttribution()
+            MapAttribution(satellite = demo?.state != null && dev.mokveld.features.safari.BuildConfig.MAPTILER_API_KEY.isNotBlank())
         }
     }
 }

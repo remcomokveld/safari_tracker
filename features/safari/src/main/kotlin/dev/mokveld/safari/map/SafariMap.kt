@@ -21,12 +21,13 @@ import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
 context(safari: SafariState)
-fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSafariMapState(), bottomOverlay: Dp = 88.dp) {
+fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSafariMapState(), bottomOverlay: Dp = 88.dp, prepareMaps: () -> Unit = {}) {
     val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
     var rangeName by rememberSaveable { mutableStateOf(SightingRange.RECENT.name) }
     var selected by remember { mutableStateOf<Sighting?>(null) }
@@ -41,15 +42,49 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
     }
     val visible = remember(state, sightings) { object : SafariMapState by state { override val sightings = sightings } }
     val context = LocalContext.current.applicationContext
-    val satellite = remember(context) { PrototypeSatelliteMaps.get(context) }
-    val vector = remember(context) { PrototypeOfflineMaps.get(context) }
+    val preparation = dev.mokveld.safari.offline.RequiredOfflineMaps.get(androidx.compose.ui.platform.LocalContext.current)
+    val preparedState by preparation.state.collectAsState()
+    val demo = dev.mokveld.safari.demo.LocalDemoControls.current?.state != null
+    val source = dev.mokveld.safari.overview.LocalSafariGraph.current.safariDataSource
+    val initialJournal by produceState<InitialJournal?>(null, source, demo) {
+        if (!demo) value = InitialJournal(source.getActiveSessionStream().first()?.startTime, source.getAllSightings().first())
+    }
+    var initialContentSettled by remember { mutableStateOf(false) }
+    val matchesInitialJournal = initialJournal?.let { it.startedAt == state.driveStartedAt && state.sightings.containsAll(it.sightings) } == true
+    val contentReady = demo || initialContentSettled || matchesInitialJournal
+    LaunchedEffect(matchesInitialJournal) { if (matchesInitialJournal) initialContentSettled = true }
+    val launchReady = dev.mokveld.safari.startup.LocalLaunchReady.current
+    val activity = androidx.activity.compose.LocalActivity.current
+    LaunchedEffect(preparedState.opening, preparedState.ready, state.driveStartedAt, demo) {
+        if (!demo && !preparedState.opening && !preparedState.ready && state.driveStartedAt == null) {
+            launchReady(dev.mokveld.safari.startup.LaunchReadyReason.NonMap)
+        }
+    }
+    val mapProblem = !demo && state.driveStartedAt != null && !preparedState.opening && !preparedState.ready
+    val satellite = if (demo) remember(context) { runCatching { PrototypeSatelliteMaps.get(context) }.getOrNull() } else null
+    val vector = if (demo) remember(context) { runCatching { PrototypeOfflineMaps.get(context) }.getOrNull() } else null
     Box(modifier) {
         key(retry) {
-            ParkMapCanvas(visible, if (satellite.configured) satellite.runtime else vector.runtime,
-                if (satellite.configured) satellite.styleUrl else vector.styleUrl, fitRequest, { selected = it }, { failed = true },
-                topOverlay = 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.sightings.firstOrNull(), parkJson = catalogue.boundary.toString())
+            val resources = preparation.resources
+            val runtime = if (demo) { if (satellite?.configured == true) satellite.runtime else vector?.runtime } else resources?.runtime
+            val styleUrl = if (demo) { if (satellite?.configured == true) satellite.styleUrl else vector?.styleUrl } else resources?.styleUrl
+            if (runtime != null && styleUrl != null) {
+                ParkMapCanvas(visible, runtime, dev.mokveld.safari.development.developmentLaunchMapStyle(activity, styleUrl),
+                    fitRequest, { selected = it }, { failed = true },
+                    topOverlay = if (mapProblem) 112f else 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.sightings.firstOrNull(), parkJson = catalogue.boundary.toString(), initialContentReady = contentReady)
+            } else {
+                LaunchedEffect(preparedState.opening) {
+                    if (!preparedState.opening) launchReady(dev.mokveld.safari.startup.LaunchReadyReason.MapError)
+                }
+                Text(if (preparedState.opening) "Opening map…" else "Map storage unavailable. Open Offline maps to retry.", Modifier.align(Alignment.Center).padding(24.dp))
+            }
         }
         MapFilters(rangeName, { rangeName = it }, state.currentDriveWaypoints.isNotEmpty(), { fitRequest++ })
+        if (mapProblem && !failed) {
+            Surface(Modifier.align(Alignment.TopCenter).padding(top = 56.dp), shape = MaterialTheme.shapes.medium) {
+                MapPreparationNotice(prepareMaps)
+            }
+        }
         if (failed) Surface(Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 16.dp, end = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.map_unavailable), Modifier.weight(1f).padding(8.dp), style = MaterialTheme.typography.bodySmall)
@@ -59,6 +94,8 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
     }
     selected?.let { SightingDetails(it) { selected = null } }
 }
+
+private data class InitialJournal(val startedAt: Instant?, val sightings: List<Sighting>)
 
 @Composable
 private fun MapFilters(rangeName: String, select: (String) -> Unit, hasDrive: Boolean, fit: () -> Unit) {
@@ -105,4 +142,18 @@ interface SafariMapState {
 @Composable
 private fun MapFiltersPreview() {
     dev.mokveld.safari.overview.SafariTheme { MapFilters(SightingRange.RECENT.name, {}, true, {}) }
+}
+
+@Composable
+private fun MapPreparationNotice(review: () -> Unit) {
+    Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Offline maps incomplete", style = MaterialTheme.typography.labelMedium)
+        TextButton(onClick = review) { Text("Review") }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Composable
+private fun MapPreparationNoticePreview() {
+    dev.mokveld.safari.overview.SafariTheme { MapPreparationNotice({}) }
 }

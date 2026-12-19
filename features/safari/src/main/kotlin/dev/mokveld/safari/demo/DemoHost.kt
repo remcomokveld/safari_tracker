@@ -38,6 +38,11 @@ fun DemoHost(
     resetNavigation: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    if (dev.mokveld.features.safari.BuildConfig.DEBUG) {
+        // Debug source replacement uses the NORMAL journal and readiness guard, without scenario UX.
+        CompositionLocalProvider(LocalSightingScope provides "real", LocalSafariState provides realState, LocalDemoControls provides null) { content() }
+        return
+    }
     val repository = LocalSafariGraph.current.experienceRepository
     val controller = LocalSafariGraph.current.demoController
     val demo = controller.state

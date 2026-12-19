@@ -56,9 +56,11 @@ class SafariDataSource(
         safariId
     }
 
-    suspend fun finishActiveSafari() = sessionLock.withLock {
-        val session = getActiveSession() ?: return@withLock
+    suspend fun finishActiveSafari(expectedId: SafariId? = null): Boolean = sessionLock.withLock {
+        val session = getActiveSession() ?: return@withLock false
+        if (expectedId != null && session.id != expectedId) return@withLock false
         database.safariQueries.finishSession(clock.now(), session.id)
+        true
     }
 
     fun getActiveSessionStream(): Flow<SafariSession?> =

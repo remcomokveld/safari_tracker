@@ -1,0 +1,5 @@
+# Minimal sighting details
+
+Implemented on `codex/minimal-sighting-details` from merged main `331dd33`. The sheet retains the animal name, secondary time label and an accessible close icon. Today shows HH:mm, yesterday shows Yesterday, and older observations show N days ago without a calendar date. The label refreshes while open and uses the device's local calendar day, including daylight-saving boundaries. Storage and marker-age behavior are unchanged.
+
+Debug build passed. Feature suite: 75 passed, one opt-in socket test skipped. Two targeted tests cover local midnight, older sightings, daylight-saving and future clock skew. Today and Yesterday Compose previews were rendered and visually inspected at 360 dp and 320 dp. Preview files are in `features/safari/build/compose-previews/renders/SightingDetailsTodayPreview-d90d63d9.png` and `SightingDetailsYesterdayPreview-d5eb82bc.png`. Native verification could not run because no emulator/device was connected; no app data or emulator settings were changed.

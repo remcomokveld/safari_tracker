@@ -39,29 +39,40 @@ import kotlinx.coroutines.launch
 
 
 class MainActivity : FragmentActivity() {
+    private val launchSplash by lazy {
+        dev.mokveld.safari.startup.LaunchSplashGate(lifecycleScope, onReleased = { reason ->
+            if (BuildConfig.DEBUG) android.util.Log.d("SafariSplash", "Released: $reason")
+        })
+    }
+
+    override fun onDestroy() {
+        launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.Destroyed)
+        super.onDestroy()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dev.mokveld.safari.development.resumeDevelopmentDrive(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        // Remove at the first app frame: no timed hold, loading gate, or exit animation.
-        splash.setOnExitAnimationListener { it.remove() }
+        // Keep only the native overlay: the app and map must draw to produce Full events.
+        // Never use a pre-draw keep condition for map readiness.
+        splash.setOnExitAnimationListener { provider -> launchSplash.attach(provider::remove) }
         enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
-        val safariState = safariGraph.safariState
-        val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
-        lifecycleScope.launch {
-            repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) }
+        val prepared = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
+        val safariState = dev.mokveld.safari.development.developmentSafariState(this, prepared)
+        if (!BuildConfig.DEBUG) {
+            val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
+            lifecycleScope.launch { repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) } }
         }
 
         setContent {
-            CompositionLocalProvider(LocalSafariGraph provides safariGraph) {
-                val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-                LifecycleStartEffect(launcher) {
-                    if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                    onStopOrDispose {  }
-                }
+            CompositionLocalProvider(LocalSafariGraph provides safariGraph,
+                dev.mokveld.safari.startup.LocalLaunchReady provides launchSplash::release) {
                 context(safariState, appGraph) {
                     SafariTheme {
                         val darkTheme = isSystemInDarkTheme()
@@ -95,9 +106,12 @@ class MainActivity : FragmentActivity() {
                                             )
                                         }
                                         entry<AddSightingNavKey> {
+                                            LaunchedEffect(Unit) { launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
                                             AddSightingScreen(close = { backStack.removeLastOrNull() })
                                         }
-                                        entry<WishListNavKey> { }
+                                        entry<WishListNavKey> {
+                                            LaunchedEffect(Unit) { launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
+                                        }
                                     }
                                 )
                             }
