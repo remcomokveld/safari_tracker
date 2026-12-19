@@ -85,7 +85,7 @@ class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : Coro
                 catch (limited: CommunityRateLimitedException) { throw limited }
                 catch (denied: CommunityUnauthorizedException) { throw denied }
                 catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                catch (_: Exception) { catalogueFailed = true }
+                catch (failure: Exception) { logSyncFailure("Catalogue refresh", failure); catalogueFailed = true }
                 sync.sync(transport)
             }
             credentials.clearDelay(access.generation)
@@ -98,8 +98,20 @@ class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : Coro
             Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            logSyncFailure("Community sync", failure)
             Result.retry()
         }
     }
+}
+
+/** Debug diagnostics include types and frames only, never request headers, tokens or bodies. */
+private fun logSyncFailure(stage: String, failure: Exception) {
+    if (!dev.mokveld.features.safari.BuildConfig.DEBUG) return
+    val causes = generateSequence<Throwable>(failure) { it.cause }.take(4).joinToString(" <- ") { it.javaClass.name }
+    val reason = if (failure is java.security.cert.CertificateException && failure.message ==
+        "Domain specific configurations require that hostname aware checkServerTrusted(X509Certificate[], String, String) is used") {
+        " (Android requires hostname-aware certificate validation)"
+    } else ""
+    android.util.Log.w("CommunitySync", "$stage failed: $causes$reason\n${failure.stackTrace.take(12).joinToString("\n")}")
 }
