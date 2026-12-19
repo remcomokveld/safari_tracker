@@ -2,7 +2,7 @@
 
 - Date: 2026-12-18
 - Status: Accepted
-- Implementation: Required normal-app preparation, native pack verification and new-drive gating implemented on `codex/required-offline-preparation`, pending overseeing review. Whole-park vector baseline qualified on an emulator; physical-device acceptance remains follow-up.
+- Implementation: Required normal-app preparation, native pack verification and new-drive gating are integrated into main. Whole-park vector baseline qualified on an emulator; physical-device acceptance remains follow-up. ADR 0013 governs durable expedited download scheduling.
 
 ## Context
 

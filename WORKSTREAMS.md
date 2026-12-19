@@ -2,11 +2,17 @@
 
 This repository's ADRs are the shared source of product and architecture decisions. The overseeing chat manages priorities, cross-feature decisions, review, and integration. Feature chats implement bounded milestones in separate worktrees.
 
-## Active milestone: two-person safari beta
+## Current checkpoint: community-map beta
+
+Consolidation and the community-map implementation are complete locally. Main includes the expedited-download baseline plus the reviewed identity/projection and map wiring through `d6b1f74`, strengthened regressions `e0c9526`, and independent HTTP acceptance `30e6abd`. Both builds, lint, 108 feature tests and 23 server tests pass with HTTP tests enabled and no skips. Read `work/two-person-beta-integration.md` and `work/two-person-beta.md` for evidence and the historical ownership limitation. Use main as the base for subsequent work; the feature chat milestone is finished. No push/deployment is included.
+
+Remaining acceptance is physical two-phone offline/reconnect/relaunch and background scheduling/notification behavior. No physical Android devices were attached during this work. Do not infer these results from JVM storage/HTTP tests or isolated Compose marker previews.
+
+## Milestone scope and ownership
 
 The user approved consolidating the validated app source into main, then completing the cached community-map loop. The overseeing chat owns integration/review and the existing map/logging feature chat owns the bounded implementation. Use the consolidated baseline, including expedited map downloads `2c04969`, for all subsequent work. No push, deployment or data reset is requested.
 
-Community-map scope: present cached public observations alongside personal sightings through existing animal icons and observation-time filters; preserve durable identities so the author's upload/download round trip yields one marker. An incoming feed update must not move the camera. Demo/practice data remains isolated, personal species including rhino never enter the shared map, and saving/reading remains available offline. Preserve quiet sharing and existing detail presentation. Reserve ADR 0014 for durable map identity and projection if needed.
+Community-map scope: present cached public observations alongside personal sightings through existing animal icons and observation-time filters; preserve durable identities so the author's upload/download round trip yields one marker. An incoming feed update must not move the camera. Demo/practice data remains isolated, personal species including rhino never enter the shared map, and saving/reading remains available offline. Preserve quiet sharing and existing detail presentation. ADR 0014 records durable map identity and projection.
 
 Acceptance: two independent local stores/server clients exchange an offline-created public sighting after reconnect, with one marker per observation on both sides after storage reopen and offline reads; uncertain upload acknowledgement and retries must not duplicate records. Validate personal species exclusion, same-time nearby observations retaining distinct identities, unknown catalogue IDs, time filters and migration/recovery of existing records. Physical two-phone/background/quota acceptance must be reported separately from automated/native-emulator evidence.
 

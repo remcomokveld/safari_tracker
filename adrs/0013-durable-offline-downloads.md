@@ -2,7 +2,7 @@
 
 - Date: 2026-12-18
 - Status: Accepted
-- Implementation: Implemented and validated through `7d56426` on `codex/durable-offline-downloads`; awaiting overseeing integration.
+- Implementation: Integrated into main with expedited scheduling through `2c04969` in the consolidated two-person beta. Debug/release builds, app lint and the HTTP-enabled feature/server suites pass. Physical-device background/quota acceptance remains follow-up.
 
 ## Context
 

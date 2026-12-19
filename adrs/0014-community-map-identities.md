@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
-- Implementation: Implemented on codex/community-map through `d6b1f74`; storage/projection and map wiring validated. Physical two-phone acceptance remains pending.
+- Implementation: Integrated into the consolidated main baseline through `d6b1f74` with strengthened recovery checks `e0c9526` and independent real-HTTP acceptance `30e6abd`. All 108 feature tests and 23 server tests pass with HTTP tests enabled; debug/release builds and lint pass. Physical two-phone acceptance remains pending.
 
 ## Decision
 
