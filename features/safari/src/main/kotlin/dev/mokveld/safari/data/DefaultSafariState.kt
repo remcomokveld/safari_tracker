@@ -39,6 +39,9 @@ class DefaultSafariState @Inject internal constructor(
     override val sightings = dataSource.getAllSightings()
         .stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
 
+    override val mapSightings = dataSource.getMapSightings()
+        .stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
+
     override fun startFake() {
         fakeLocationProvider.start()
     }

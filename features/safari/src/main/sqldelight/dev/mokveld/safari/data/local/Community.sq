@@ -25,6 +25,12 @@ CREATE TABLE communityRefresh (
 );
 INSERT INTO communityRefresh VALUES (1, 0, NULL);
 
+-- Ownership survives outbox acknowledgement. Local rowids are stable without destructive rebuilds.
+CREATE TABLE sightingPublicIdentity (
+    localRowId INTEGER NOT NULL PRIMARY KEY,
+    publicId TEXT NOT NULL UNIQUE
+);
+
 pending:
 SELECT id, speciesId, observedAt, latitude, longitude FROM communityOutbox ORDER BY rowid LIMIT 100;
 
@@ -45,3 +51,23 @@ INSERT OR REPLACE INTO communitySighting VALUES (?, ?, ?, ?, ?, ?, ?);
 
 advance:
 UPDATE communityRefresh SET cursor = ?, refreshedAt = ? WHERE singleton = 1;
+
+
+linkIdentity:
+INSERT INTO sightingPublicIdentity(localRowId, publicId) VALUES (?, ?);
+
+identityLinks:
+SELECT localRowId, publicId FROM sightingPublicIdentity;
+
+mapSightings:
+SELECT 'personal:' || s.rowid AS identity, s.time AS observedAt, s.location AS localLocation,
+       s.animalId AS speciesId, NULL AS latitude, NULL AS longitude
+FROM sighting s
+UNION ALL
+SELECT 'public:' || c.id AS identity, c.observedAt, NULL AS localLocation,
+       c.speciesId, c.latitude, c.longitude
+FROM communitySighting c
+WHERE NOT EXISTS (SELECT 1 FROM sightingPublicIdentity l WHERE l.publicId = c.id);
+
+identityRecoveryPending:
+SELECT id, speciesId, observedAt, latitude, longitude FROM communityOutbox;

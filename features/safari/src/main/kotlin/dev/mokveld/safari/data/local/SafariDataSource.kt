@@ -1,5 +1,6 @@
 package dev.mokveld.safari.data.local
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
@@ -116,8 +117,11 @@ class SafariDataSource(
                 operationId = operationId,
             )
             if (inserted > 0 && dev.mokveld.safari.community.PublicSpecies.contains(sighting.animal.isoId)) {
+                val publicId = UUID.randomUUID().toString()
+                val localRowId = database.safariQueries.lastSightingRowId().awaitAsOne()
+                database.communityQueries.linkIdentity(localRowId, publicId)
                 database.communityQueries.queue(
-                    UUID.randomUUID().toString(), sighting.animal.isoId,
+                    publicId, sighting.animal.isoId,
                     sighting.time, sighting.location.lat, sighting.location.long,
                 )
             }
@@ -130,7 +134,7 @@ class SafariDataSource(
             animalDataSource.catalogueStream(),
         ) { rows, _ ->
             val animalsById = animalDataSource.loadAnimals().associateBy { it.isoId }
-            rows.map { Sighting(it.time, it.location, animalsById.getValue(it.animalId)) }
+            rows.mapNotNull { row -> animalsById[row.animalId]?.let { Sighting(row.time, row.location, it) } }
         })
     }
 
@@ -141,7 +145,26 @@ class SafariDataSource(
         ) { rows, _ ->
             // Resolve against the latest durable catalogue even if row/catalogue notifications race.
             val animalsById = animalDataSource.loadAnimals().associateBy { it.isoId }
-            rows.map { Sighting(it.time, it.location, animalsById.getValue(it.animalId)) }
+            rows.mapNotNull { row -> animalsById[row.animalId]?.let { Sighting(row.time, row.location, it) } }
+        })
+    }
+
+
+    /** Offline-only map projection; public identities are never inferred from equal coordinates. */
+    fun getMapSightings(): Flow<List<Sighting>> = flow {
+        recoverPendingIdentities(database)
+        emitAll(combine(
+            database.communityQueries.mapSightings().asFlow().mapToList(currentDispatchers().io),
+            animalDataSource.catalogueStream(),
+        ) { rows, _ ->
+            val animals = animalDataSource.loadAnimals().associateBy { it.isoId }
+            rows.mapNotNull { row ->
+                val personal = row.identity.startsWith("personal:")
+                if (!personal && !dev.mokveld.safari.community.PublicSpecies.contains(row.speciesId)) return@mapNotNull null
+                val animal = animals[row.speciesId] ?: return@mapNotNull null
+                val point = row.localLocation ?: Waypoint.Point(row.latitude ?: return@mapNotNull null, row.longitude ?: return@mapNotNull null)
+                Sighting(row.observedAt, point, animal, row.identity)
+            }.sortedWith(compareByDescending<Sighting> { it.time }.thenBy { it.id })
         })
     }
 

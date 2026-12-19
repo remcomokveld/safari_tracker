@@ -60,3 +60,9 @@ addWaypoint:
 INSERT INTO waypoint (safariId, time, location)
 SELECT :safariId, :time, :location
 WHERE NOT EXISTS (SELECT 1 FROM waypoint WHERE safariId = :safariId AND time = :time AND location = :location);
+
+lastSightingRowId:
+SELECT last_insert_rowid() AS localRowId;
+
+identityCandidates:
+SELECT rowid AS localRowId, time, location, animalId FROM sighting;

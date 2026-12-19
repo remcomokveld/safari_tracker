@@ -17,6 +17,7 @@ interface SafariState {
     fun onLocationUpdate(waypoint: Waypoint)
 
     val sightings: StateFlow<List<Sighting>>
+    val mapSightings: StateFlow<List<Sighting>> get() = sightings
     val activeSafari: StateFlow<Safari?>
 
     @Immutable
@@ -55,5 +56,6 @@ fun Location.asWayPoint() =
 data class Sighting(
     val time: Instant,
     val location: Waypoint.Point,
-    val animal: Animal
+    val animal: Animal,
+    val id: String? = null,
 )
