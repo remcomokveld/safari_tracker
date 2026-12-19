@@ -112,7 +112,7 @@ class CommunitySyncTest {
             driver.execute(null, "DROP TABLE communityOutbox", 0)
             driver.execute(null, "DROP TABLE communitySighting", 0)
             driver.execute(null, "DROP TABLE communityRefresh", 0)
-            driver.execute(null, "INSERT INTO sighting VALUES ('old', '2026-12-15T10:00:00Z', '-24.99:31.59', 'ZAF-KNP-MAM-070', NULL)", 0)
+            driver.execute(null, "INSERT INTO sighting(safariId,time,location,animalId,operationId) VALUES ('old', '2026-12-15T10:00:00Z', '-24.99:31.59', 'ZAF-KNP-MAM-070', NULL)", 0)
             SafariDatabase.Schema.awaitMigrate(driver, 3, 4)
             val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
             assertEquals(1, source.getAllSightings().first().size)

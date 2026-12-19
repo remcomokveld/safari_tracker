@@ -72,6 +72,7 @@ class CommunityMapTest {
             assertTrue(received.all { it.animal == public && it.time == observed })
             assertTrue(filterSightings(received, SightingRange.RECENT, observed + 24.hours).isEmpty())
             b.close(); b = JdbcSqliteDriver(urls[1]); a.close(); a = JdbcSqliteDriver(urls[0])
+            a.execute(null, "VACUUM", 0); b.execute(null, "VACUUM", 0)
             assertEquals(received, source(b).getMapSightings().first())
             assertEquals(before, source(a).getMapSightings().first())
         } finally { a.close(); b.close() }
@@ -83,6 +84,9 @@ class CommunityMapTest {
         fun sql(s: String) = driver.execute(null, s, 0)
         try {
             sql("DROP TABLE sightingPublicIdentity")
+            sql("DROP TABLE sighting")
+            sql("CREATE TABLE sighting(safariId TEXT NOT NULL, time TEXT NOT NULL, location TEXT NOT NULL, animalId TEXT NOT NULL, operationId TEXT)")
+            sql("CREATE UNIQUE INDEX sighting_operation_id ON sighting(operationId)")
             sql("INSERT INTO safariSession VALUES ('old', '$observed', NULL)")
             val species = safari.animalDataSource.loadAnimals().first { PublicSpecies.contains(it.isoId) }.isoId
             for ((id, time) in listOf("unique" to observed, "ambiguous1" to observed + 1.hours, "ambiguous2" to observed + 1.hours)) {
@@ -99,6 +103,8 @@ class CommunityMapTest {
             val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
             val rows = source.getMapSightings().first()
             assertEquals(4, rows.size)
+            sql("VACUUM")
+            assertEquals(rows, source.getMapSightings().first())
             assertFalse(rows.any { it.id == "public:owned" })
             assertTrue(rows.any { it.id == "public:ambiguous" })
             assertEquals(3, source.getAllSightings().first().size)

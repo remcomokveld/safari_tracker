@@ -25,9 +25,9 @@ CREATE TABLE communityRefresh (
 );
 INSERT INTO communityRefresh VALUES (1, 0, NULL);
 
--- Ownership survives outbox acknowledgement. Local rowids are stable without destructive rebuilds.
+-- Ownership survives outbox acknowledgement and VACUUM.
 CREATE TABLE sightingPublicIdentity (
-    localRowId INTEGER NOT NULL PRIMARY KEY,
+    localId INTEGER NOT NULL PRIMARY KEY,
     publicId TEXT NOT NULL UNIQUE
 );
 
@@ -54,13 +54,13 @@ UPDATE communityRefresh SET cursor = ?, refreshedAt = ? WHERE singleton = 1;
 
 
 linkIdentity:
-INSERT INTO sightingPublicIdentity(localRowId, publicId) VALUES (?, ?);
+INSERT INTO sightingPublicIdentity(localId, publicId) VALUES (?, ?);
 
 identityLinks:
-SELECT localRowId, publicId FROM sightingPublicIdentity;
+SELECT localId, publicId FROM sightingPublicIdentity;
 
 mapSightings:
-SELECT 'personal:' || s.rowid AS identity, s.time AS observedAt, s.location AS localLocation,
+SELECT 'personal:' || s.localId AS identity, s.time AS observedAt, s.location AS localLocation,
        s.animalId AS speciesId, NULL AS latitude, NULL AS longitude
 FROM sighting s
 UNION ALL

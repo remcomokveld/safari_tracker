@@ -8,7 +8,7 @@ internal suspend fun recoverPendingIdentities(database: SafariDatabase) {
     database.transaction {
         val linked = database.communityQueries.identityLinks().awaitAsList()
         val locals = database.safariQueries.identityCandidates().awaitAsList()
-            .filter { row -> linked.none { it.localRowId == row.localRowId } }
+            .filter { row -> linked.none { it.localId == row.localId } }
         val pending = database.communityQueries.identityRecoveryPending().awaitAsList()
             .filter { row -> linked.none { it.publicId == row.id } }
         for (outgoing in pending) {
@@ -17,7 +17,7 @@ internal suspend fun recoverPendingIdentities(database: SafariDatabase) {
             val duplicates = pending.count { it.observedAt == outgoing.observedAt && it.speciesId == outgoing.speciesId &&
                 it.latitude == outgoing.latitude && it.longitude == outgoing.longitude }
             if (candidates.size == 1 && duplicates == 1) {
-                database.communityQueries.linkIdentity(candidates.single().localRowId, outgoing.id)
+                database.communityQueries.linkIdentity(candidates.single().localId, outgoing.id)
             }
         }
     }

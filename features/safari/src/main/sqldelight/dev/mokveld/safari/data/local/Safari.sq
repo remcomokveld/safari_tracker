@@ -13,7 +13,8 @@ CREATE TABLE sighting(
     time TEXT AS Instant NOT NULL,
     location TEXT AS Point NOT NULL,
     animalId TEXT NOT NULL,
-    operationId TEXT DEFAULT NULL
+    operationId TEXT DEFAULT NULL,
+    localId INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT
 );
 
 CREATE UNIQUE INDEX sighting_operation_id ON sighting(operationId);
@@ -65,4 +66,4 @@ lastSightingRowId:
 SELECT last_insert_rowid() AS localRowId;
 
 identityCandidates:
-SELECT rowid AS localRowId, time, location, animalId FROM sighting;
+SELECT localId, time, location, animalId FROM sighting;
