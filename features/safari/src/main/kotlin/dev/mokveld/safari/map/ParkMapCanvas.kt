@@ -157,10 +157,15 @@ internal fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl:
         },
     )
     selectedGroup?.let { group ->
-        GroupSightings(group.members, if (current.zoom < 16.0) ({
-            val point = group.anchor.sighting.location
-            scope.launch { map.moveCamera(CameraUpdate(center = Position(longitude = point.long, latitude = point.lat), zoom = (current.zoom + 2).coerceAtMost(16.0))) }
+        val target = sightingGroupCamera(group.members, width.toDouble(), height.toDouble(),
+            topOverlay.toDouble(), bottomOverlay.toDouble(), minimum)
+        val canZoom = target != null && target.zoom > current.zoom + 0.05
+        GroupSightings(group.members, if (canZoom) ({
+            scope.launch { map.moveCamera(checkNotNull(target).toCameraUpdate()) }
             selectedGroup = null
-        }) else null, { selectedGroup = null; select(it) }, { selectedGroup = null })
+        }) else null,
+            locationHint = if (target == null) "These sightings share a location. Choose one below."
+                else if (!canZoom) "These sightings are close together. Choose one below." else null,
+            select = { selectedGroup = null; select(it) }, dismiss = { selectedGroup = null })
     }
 }

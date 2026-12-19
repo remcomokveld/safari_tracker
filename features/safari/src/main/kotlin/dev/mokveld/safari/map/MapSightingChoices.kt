@@ -76,7 +76,7 @@ internal fun SpeciesChoices(animals: List<Animal>, selected: List<String>, choos
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun GroupSightings(members: List<Sighting>, zoom: (() -> Unit)?, select: (Sighting) -> Unit, dismiss: () -> Unit) {
+internal fun GroupSightings(members: List<Sighting>, zoom: (() -> Unit)?, locationHint: String? = null, select: (Sighting) -> Unit, dismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -84,6 +84,8 @@ internal fun GroupSightings(members: List<Sighting>, zoom: (() -> Unit)?, select
                 if (zoom != null) TextButton(onClick = zoom) { Text("Zoom in") }
                 TextButton(onClick = dismiss) { Text("Close") }
             }
+            if (locationHint != null) Text(locationHint, Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(members) { sighting ->
                     ListItem(headlineContent = { Text(sighting.animal.commonName) },
