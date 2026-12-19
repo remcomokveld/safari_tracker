@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
-- Implementation: In progress on codex/community-map.
+- Implementation: Implemented on codex/community-map through `d6b1f74`; storage/projection and map wiring validated. Physical two-phone acceptance remains pending.
 
 ## Decision
 
@@ -17,3 +17,12 @@ Community updates change markers only. Camera fitting depends on existing person
 ## Validation
 
 Storage reopen, additive migration, rollback, uncertain acknowledgement, distinct same-value observations, unknown catalogue IDs, personal-species exclusion, observation-time filtering and two independent stores/transport must exercise the final projection. Physical two-phone acceptance is separate from automated or emulator checks.
+
+
+## Implementation evidence
+
+The additive schema version 5 migrates every existing sighting to an explicit AUTOINCREMENT local ID, preserving old rowids as initial IDs and rebuilding the operation-id index. This avoids hidden-rowid renumbering during VACUUM. New public saves commit their local/public relation and outgoing snapshot atomically; acknowledgement removes only the outgoing snapshot. Legacy recovery examines the entire pending set, not the 100-row upload page.
+
+`SafariDataSource.getMapSightings()` returns offline `Sighting` models with nonnull stable map IDs. Personal journal APIs remain separate; unknown catalogue IDs are skipped safely in both. Default real/debug safari state exposes the combined stream while legacy demo state defaults to its own isolated feed. The initial map snapshot uses the same projection as rendered content; personal-only save signals retain camera behavior independently of incoming feed changes.
+
+Full feature tests, debug/release builds and lint pass (107 tests: 106 passed, one opt-in HTTP test skipped). Follow-up targeted tests pass with a gapped local ID/VACUUM case and legacy ambiguity beyond the upload-page boundary; failed outbox writes also leave no ownership link. See `work/two-person-beta.md`. Independent real Ktor HTTP acceptance is owned by the overseeing integration chat and is not claimed by these fake-transport tests.
