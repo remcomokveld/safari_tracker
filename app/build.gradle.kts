@@ -8,7 +8,14 @@ android {
     namespace = "dev.mokveld.safari"
     defaultConfig {
         ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            // Reading through ProviderFactory makes the optional ABI a tracked configuration input.
+            // No filter means every ABI available in our native dependencies is packaged.
+            providers.gradleProperty("safari.abi").orNull?.let { abi ->
+                require(abi in setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")) {
+                    "Unsupported safari.abi '$abi'. Use armeabi-v7a, arm64-v8a, x86 or x86_64; omit the property for all ABIs."
+                }
+                abiFilters += abi
+            }
         }
     }
     buildFeatures.buildConfig = true

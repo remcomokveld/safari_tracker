@@ -2,9 +2,13 @@
 
 This repository's ADRs are the shared source of product and architecture decisions. The overseeing chat manages priorities, cross-feature decisions, review, and integration. Feature chats implement bounded milestones in separate worktrees.
 
+## APK ABI selection
+
+The user superseded the earlier ARM32/ARM64-only default. Normal app builds now include all available native ABIs; `-Psafari.abi=<abi>` optionally selects one through a configuration-cache-tracked Gradle property. Every requested upload must explicitly build with `-Psafari.abi=arm64-v8a` for Pixel 8, verify that exact ABI set, and use the private Google Drive workflow. See `app/README.md` and `work/abi-builds.md`. Historical artifact notes describe their original packaging.
+
 ## Map display follow-up
 
-The map/logging feature chat owns `codex/map-clusters-species` from `origin/main` at `723d8e6`: counted dense-map groups, explicit group exploration and searchable multi-select species filtering. Presentation only; database/sync/provider/foreground-transfer behavior remains unchanged. See `work/map-clusters-species.md` for source and validation. Integration remains with the overseeing chat; no push/deployment is included.
+Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 (`480eb9e`). The presentation follow-up started on `codex/species-picker-groups` from that main checkpoint: opaque Species control and exclusive Big Five → Large cats → Other large mammals → Other species picker sections. The size-priority correction is on stacked `codex/species-size-priority`: a conservative explicit large-mammal list replaces the overly broad catalogue type, with remaining animals under Other mammals. Search and multi-select remain. No database/sync/provider change; see `work/map-clusters-species.md`.
 
 ## Current checkpoint: community-map beta
 
