@@ -63,15 +63,17 @@ internal fun SightingDetails(sighting: Sighting, dismiss: () -> Unit) {
             kotlinx.coroutines.delay(30.seconds)
         }
     }
-    val zone = ZoneId.systemDefault()
-    val label = when (val days = sightingDaysAgo(sighting.time, now, zone)) {
-        0L -> DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.parse(sighting.time.toString()).atZone(zone))
-        1L -> stringResource(R.string.map_yesterday)
-        else -> pluralStringResource(R.plurals.map_days_ago, days.toInt(), days.toInt())
-    }
+    val label = sightingTimeLabel(sighting.time, now)
     ModalBottomSheet(onDismissRequest = dismiss) {
         SightingDetailsContent(sighting, label, dismiss)
     }
+}
+
+@Composable
+internal fun sightingTimeLabel(time: Instant, now: Instant): String = when (val days = sightingDaysAgo(time, now, ZoneId.systemDefault())) {
+    0L -> DateTimeFormatter.ofPattern("HH:mm").format(java.time.Instant.parse(time.toString()).atZone(ZoneId.systemDefault()))
+    1L -> stringResource(R.string.map_yesterday)
+    else -> pluralStringResource(R.plurals.map_days_ago, days.toInt(), days.toInt())
 }
 
 internal fun sightingDaysAgo(time: Instant, now: Instant, zone: ZoneId): Long = ChronoUnit.DAYS.between(
