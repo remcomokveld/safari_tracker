@@ -41,28 +41,18 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
         val shortWindow = maxHeight < 480.dp
         val wideWindow = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize()) {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (shortWindow) 0.dp else 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        if (!shortWindow) {
-                            Text("SAFARI TRACKER", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.primary)
-                        }
-                        ParkName(catalogue.name, shortWindow)
+            HomeHeader(catalogue.name, shortWindow) {
+                if (demo?.state == null) {
+                    dev.mokveld.safari.community.CommunitySyncIndicator()
+                    androidx.compose.material3.IconButton(onClick = { preparing = true }) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Download,
+                            contentDescription = "Offline maps")
                     }
-                    if (demo?.state == null) {
-                        androidx.compose.material3.IconButton(onClick = { preparing = true }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Download,
-                                contentDescription = "Offline maps")
-                        }
-                    }
-                    if (shortWindow && LocalDemoControls.current?.state != null) {
-                        DemoModeBanner(if (wideWindow) Modifier.weight(1f) else Modifier.width(160.dp), compact = true, showScenario = wideWindow)
-                    } else {
-                        DemoModeButton()
-                    }
+                }
+                if (shortWindow && demo?.state != null) {
+                    DemoModeBanner(if (wideWindow) Modifier.weight(1f) else Modifier.width(160.dp), compact = true, showScenario = wideWindow)
+                } else {
+                    DemoModeButton()
                 }
             }
             if (!shortWindow) DemoModeBanner(compact = true)
@@ -78,6 +68,23 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
                 }
             }
             MapAttribution(satellite = demo?.state != null && dev.mokveld.features.safari.BuildConfig.MAPTILER_API_KEY.isNotBlank())
+        }
+    }
+}
+
+
+@Composable
+internal fun HomeHeader(name: String, shortWindow: Boolean, actions: @Composable RowScope.() -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (shortWindow) 0.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (!shortWindow) Text("SAFARI TRACKER", style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ParkName(name, shortWindow)
+            }
+            actions()
         }
     }
 }

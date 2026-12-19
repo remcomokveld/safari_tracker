@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle.State.STARTED
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -38,6 +39,16 @@ import kotlinx.coroutines.launch
 
 
 class MainActivity : FragmentActivity() {
+    private val launchSplash by lazy {
+        dev.mokveld.safari.startup.LaunchSplashGate(lifecycleScope, onReleased = { reason ->
+            if (BuildConfig.DEBUG) android.util.Log.d("SafariSplash", "Released: $reason")
+        })
+    }
+
+    override fun onDestroy() {
+        launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.Destroyed)
+        super.onDestroy()
+    }
 
     override fun onStart() {
         super.onStart()
@@ -45,7 +56,11 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Keep only the native overlay: the app and map must draw to produce Full events.
+        // Never use a pre-draw keep condition for map readiness.
+        splash.setOnExitAnimationListener { provider -> launchSplash.attach(provider::remove) }
         enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
         val prepared = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
@@ -56,7 +71,8 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            CompositionLocalProvider(LocalSafariGraph provides safariGraph) {
+            CompositionLocalProvider(LocalSafariGraph provides safariGraph,
+                dev.mokveld.safari.startup.LocalLaunchReady provides launchSplash::release) {
                 context(safariState, appGraph) {
                     SafariTheme {
                         val darkTheme = isSystemInDarkTheme()
@@ -90,9 +106,12 @@ class MainActivity : FragmentActivity() {
                                             )
                                         }
                                         entry<AddSightingNavKey> {
+                                            LaunchedEffect(Unit) { launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
                                             AddSightingScreen(close = { backStack.removeLastOrNull() })
                                         }
-                                        entry<WishListNavKey> { }
+                                        entry<WishListNavKey> {
+                                            LaunchedEffect(Unit) { launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
+                                        }
                                     }
                                 )
                             }

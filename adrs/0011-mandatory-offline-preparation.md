@@ -2,7 +2,7 @@
 
 - Date: 2026-12-18
 - Status: Accepted
-- Implementation: Required normal-app preparation, native pack verification and new-drive gating implemented on `codex/required-offline-preparation`, pending overseeing review. Whole-park vector baseline qualified on an emulator; physical-device acceptance remains follow-up.
+- Implementation: Required normal-app preparation, native pack verification and new-drive gating are integrated into main. Whole-park vector baseline qualified on an emulator; physical-device acceptance remains follow-up. ADR 0013 governs durable expedited download scheduling.
 
 ## Context
 
@@ -36,7 +36,7 @@ Broader arrival/onboarding details remain design work. This ADR records the mand
 
 ## Implementation notes — whole-Kruger vector baseline
 
-The first required baseline is `kruger-vector-roads-v1`: eight south-to-north bounding-box sections covering longitude 30.88–32.04 and latitude -25.54–-22.32, through vector zoom 14. The app renders this data up to zoom 16 using the source's supported overzoom. It includes the bundled single-font Liberty style's roads, paths, water, places and POIs. It is not satellite imagery and does not assert perfect OSM feature completeness. Each section is separately initiated by the user to meet OpenFreeMap's published per-download limits (3,000 tiles, 50 MB, native default concurrency and identifying User-Agent). Existing preview packs do not qualify as this baseline.
+The first required baseline is `kruger-vector-roads-v1`: eight south-to-north bounding-box sections covering longitude 30.88–32.04 and latitude -25.54–-22.32, through vector zoom 14. The app renders this data up to zoom 16 using the source's supported overzoom. It includes the bundled single-font Liberty style's roads, paths, water, places and POIs. It is not satellite imagery and does not assert perfect OSM feature completeness. Each section remains a separate native download within OpenFreeMap's published per-download limits (3,000 tiles, 50 MB, native default concurrency and identifying User-Agent). The user's later Download all request explicitly starts the listed sections sequentially; individual section controls remain available. Existing preview packs do not qualify as this baseline.
 
 Required packs have a stable versioned identity and a dedicated native map store, separate from experimental caches and from the unchanged normal safari SQLite journal. Readiness is derived from every expected pack's exact definition and precise complete resource status, nonzero resources/tiles and provider budgets, plus local style verification and SQLite integrity at start. No saved setup Boolean, community access, catalogue refresh or live connection establishes readiness. Existing complete downloads are not invalidated or replaced by starting another section. An interrupted section reopens paused and resumes its existing pack. The bundled style can be reconstructed locally if missing or damaged.
 
@@ -45,3 +45,11 @@ Normal home and capture use this vector runtime. Preparation is reachable from t
 Qualification downloaded all eight sections (1,574–1,590 tiles and 24.1–28.8 MB of logical resources each; approximately 204.1 MB combined logical resources, with shared resources occupying a 48.9 MB native database at the captured checkpoint). Cold airplane-mode checks cleared ambient cache and rendered both the shared home renderer and actual capture map at nine locations from Berg-en-Dal to Crooks Corner, including camp-scale zooms 15/16 outside the sample route. Native first-install, interrupted/reopened/resumed download, missing section during a drive, normal save and next-start gating checks passed. See `work/required-offline-preparation.md` for exact evidence, limitations and commit checkpoints.
 
 The subsequent debug source replacement is governed by ADR 0012 on coordinating main: it also exercises this gate and uses the normal journal and publishing rules. Legacy isolated practice remains available in release's existing demo surface; automatic debug development no longer exposes the chooser. No new architecture record is allocated by this implementation.
+
+### Download all follow-up
+
+The user requested one Download all / Resume all action. It explicitly selects all eight listed required sections and uses one application-owned sequential queue, shared with individual downloads. Completed usable packs are skipped and never paused/recreated; existing partial packs resume by their native identity. Progress shows saved sections and the current section. Pause all, cancellation or an error stops advancement and retains progress; removals/reopening and other starts are blocked while the worker or its pause cleanup owns downloads. Navigation does not own or cancel the queue. Process death does not persist an auto-start intent: actual native packs are reopened and the user explicitly chooses Resume all. No provider limits, concurrency settings, region definitions or new-safari readiness checks are relaxed. See `work/download-all-offline.md`.
+
+### Durable scheduling follow-up
+
+[ADR 0013](0013-durable-offline-downloads.md) supersedes only the process-owned continuation described above. An explicit selection is now persisted as unique WorkManager work and can resume after process death. Pause all durably cancels that request; startup alone never creates a new one. Native content/readiness and all coverage/provider limits remain unchanged. See `work/durable-offline-downloads.md` for implementation checks and native acceptance limits.

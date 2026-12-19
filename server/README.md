@@ -23,7 +23,7 @@ TESTER_TOKENS_PATH=/tmp/safari-community-config/testers.json \
   server/build/install/server/bin/server /tmp/safari-community.sqlite 8787
 ```
 
-Local runs default to loopback. Keep the SQLite file between runs. Never clear application data to test recovery or change/reset a server database underneath an existing incremental cache.
+Local runs default to loopback. During early development, schema changes may require clearing app and server data; only the current schema is supported ([ADR 0015](../adrs/0015-current-schema-only-during-development.md)). Ordinary recovery tests still reopen current-schema storage without resetting it. Reset incremental client caches along with an intentionally reset server when needed.
 
 Install the Android debug build. Open its separate **Safari tester access** launcher entry, enter your HTTPS server URL and token, then choose Save access. For an emulator/local server, `http://10.0.2.2:8787` is allowed. For USB hardware, `adb reverse tcp:8787 tcp:8787` allows `http://127.0.0.1:8787`. Cleartext credentials are accepted only for the loopback/emulator development hosts. Hosted testing requires HTTPS ingress.
 

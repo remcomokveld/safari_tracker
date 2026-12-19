@@ -14,6 +14,8 @@ import androidx.work.WorkerParameters
 import dev.mokveld.safari.overview.SafariGraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
+import androidx.work.WorkInfo
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.minutes
@@ -28,6 +30,18 @@ object CommunityJobs {
 
     fun enabled(context: Context): Boolean = endpoint(context).isNotBlank()
     fun endpoint(context: Context): String = context.getString(dev.mokveld.features.safari.R.string.community_base_url)
+
+    internal fun observeWork(context: Context) = WorkManager.getInstance(context).let { manager ->
+        combine(manager.getWorkInfosForUniqueWorkFlow(IMMEDIATE), manager.getWorkInfosForUniqueWorkFlow(PERIODIC)) { immediate, periodic ->
+            val work = immediate + periodic
+            CommunityWorkStatus(
+                running = work.any { it.state == WorkInfo.State.RUNNING },
+                retrying = work.any { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 || it.state == WorkInfo.State.FAILED },
+                // Periodic work stays enqueued between refreshes; that alone is not a pending sync.
+                queued = immediate.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED },
+            )
+        }
+    }
 
     fun initialize(context: Context) {
         if (!enabled(context)) return

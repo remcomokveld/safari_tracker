@@ -25,8 +25,17 @@ CREATE TABLE communityRefresh (
 );
 INSERT INTO communityRefresh VALUES (1, 0, NULL);
 
+-- Ownership survives outbox acknowledgement and VACUUM.
+CREATE TABLE sightingPublicIdentity (
+    localId INTEGER NOT NULL PRIMARY KEY,
+    publicId TEXT NOT NULL UNIQUE
+);
+
 pending:
 SELECT id, speciesId, observedAt, latitude, longitude FROM communityOutbox ORDER BY rowid LIMIT 100;
+
+pendingCount:
+SELECT count(*) FROM communityOutbox;
 
 queue:
 INSERT INTO communityOutbox VALUES (?, ?, ?, ?, ?);
@@ -45,3 +54,17 @@ INSERT OR REPLACE INTO communitySighting VALUES (?, ?, ?, ?, ?, ?, ?);
 
 advance:
 UPDATE communityRefresh SET cursor = ?, refreshedAt = ? WHERE singleton = 1;
+
+
+linkIdentity:
+INSERT INTO sightingPublicIdentity(localId, publicId) VALUES (?, ?);
+
+mapSightings:
+SELECT 'personal:' || s.localId AS identity, s.time AS observedAt, s.location AS localLocation,
+       s.animalId AS speciesId, NULL AS latitude, NULL AS longitude
+FROM sighting s
+UNION ALL
+SELECT 'public:' || c.id AS identity, c.observedAt, NULL AS localLocation,
+       c.speciesId, c.latitude, c.longitude
+FROM communitySighting c
+WHERE NOT EXISTS (SELECT 1 FROM sightingPublicIdentity l WHERE l.publicId = c.id);

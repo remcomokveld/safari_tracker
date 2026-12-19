@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="safari_launcher_background">#285B40</color>
+    <color name="safari_window_background">#F9FAF5</color>
+    <color name="safari_splash_mark">#285B40</color>
+    <bool name="safari_light_system_bars">true</bool>
+
+    <style name="Theme.Safari.Base" parent="android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/safari_window_background</item>
+        <item name="android:statusBarColor">@color/safari_window_background</item>
+        <!-- Android 26 has light navigation buttons; keep their backdrop dark. -->
+        <item name="android:navigationBarColor">@color/safari_launcher_background</item>
+        <item name="android:windowLightStatusBar">@bool/safari_light_system_bars</item>
+        <item name="android:colorAccent">@color/safari_launcher_background</item>
+    </style>
+
+    <style name="Theme.Safari" parent="Theme.Safari.Base" />
+
+    <style name="Theme.Safari.Starting.Base" parent="Theme.SplashScreen">
+        <item name="android:navigationBarColor">@color/safari_launcher_background</item>
+        <item name="windowSplashScreenBackground">@color/safari_window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_safari_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Safari</item>
+        <item name="android:windowLightStatusBar">@bool/safari_light_system_bars</item>
+    </style>
+    <style name="Theme.Safari.Starting" parent="Theme.Safari.Starting.Base" />
+</resources>

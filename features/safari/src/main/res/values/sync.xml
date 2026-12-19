@@ -1,0 +1,37 @@
+<resources>
+    <string name="community_sync">Community sync</string>
+    <string name="sync_indicator_description">Community sync: %1$s</string>
+    <string name="sync_loading">Checking sync status</string>
+    <string name="sync_unavailable">Sharing unavailable</string>
+    <string name="sync_access">Connection needed</string>
+    <string name="sync_paused">Sync paused</string>
+    <string name="sync_offline">Offline</string>
+    <string name="sync_retrying">Waiting to retry</string>
+    <string name="sync_running">Syncing</string>
+    <string name="sync_waiting">Waiting to share</string>
+    <string name="sync_waiting_update">Waiting for an update</string>
+    <string name="sync_synced">Synced</string>
+    <string name="sync_loading_description">Checking saved sightings and community updates.</string>
+    <string name="sync_unavailable_description">Community sharing is not enabled in this build. Your sightings are saved on this phone.</string>
+    <string name="sync_access_description">Connect community sharing to send sightings and receive updates. Your sightings are saved on this phone.</string>
+    <string name="sync_paused_description">Your community connection needs attention. Your sightings are saved on this phone.</string>
+    <string name="sync_offline_description">Your sightings are saved on this phone. Community sharing will continue automatically when you reconnect.</string>
+    <string name="sync_deferred_description">The community service asked us to wait. Sharing will retry automatically.</string>
+    <string name="sync_running_description">Sharing saved sightings and checking for community updates.</string>
+    <string name="sync_retrying_description">The last sync did not finish. We will retry automatically.</string>
+    <string name="sync_waiting_description">Community sharing is queued and will continue automatically.</string>
+    <string name="sync_synced_description">Your shared sightings have been sent. Community sightings are available as of the last update below.</string>
+    <plurals name="sync_pending">
+        <item quantity="one">%d sighting waiting to share</item>
+        <item quantity="other">%d sightings waiting to share</item>
+    </plurals>
+    <string name="sync_status_with_pending">%1$s · %2$s</string>
+    <string name="sync_no_pending">No sightings waiting to share</string>
+    <string name="sync_last_update">Last community update: %1$s</string>
+    <string name="sync_never_updated">No community update yet</string>
+    <string name="sync_just_now">Just now</string>
+    <string name="sync_retry_time">Next retry: %1$s</string>
+    <string name="sync_review_connection">Review connection</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_close">Close</string>
+</resources>

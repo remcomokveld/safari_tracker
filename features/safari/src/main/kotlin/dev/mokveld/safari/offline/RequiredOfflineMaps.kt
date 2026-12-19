@@ -43,6 +43,34 @@ class RequiredOfflineMaps private constructor(application: Application) {
         private set
     private var openedResources: PreparedMapResources? = null
     private val blocked = mutableSetOf<String>()
+    private val queue = RequiredDownloadQueue(scope,
+        completedIds = { nativeStatuses().filter { it.usable }.mapTo(mutableSetOf()) { it.id } },
+        downloadAndAwait = ::downloadAndAwait,
+        pauseAndAwait = ::pauseAndAwait,
+    )
+    internal val downloads get() = durableDownloads
+
+    private val workerLease = DownloadExecutionLease()
+    private val commands = Mutex()
+    private val execution = MutableStateFlow(DownloadQueueState())
+    private val commandState = MutableStateFlow(DownloadQueueState())
+    private val work by lazy { RequiredMapWork(application) }
+    internal val durableDownloads by lazy {
+        combine(work.infos, execution, commandState) { infos, running, command ->
+            val info = RequiredMapWork.latest(infos)
+            val pending = info != null && !info.state.isFinished
+            val cleaning = running.active && info?.state?.isFinished == true
+            DownloadQueueState(
+                active = pending || running.active || command.active,
+                currentId = if (info?.state == androidx.work.WorkInfo.State.RUNNING) running.currentId ?: info.progress.getString(RequiredMapWork.CURRENT) else null,
+                stopping = command.stopping || cleaning,
+                paused = info?.state == androidx.work.WorkInfo.State.CANCELLED,
+                error = command.error ?: info?.outputData?.getString(RequiredMapWork.ERROR),
+                waiting = pending && info?.state != androidx.work.WorkInfo.State.RUNNING,
+            )
+        }.catch { emit(DownloadQueueState(error = "Download scheduling is unavailable. Free storage and reopen preparation.")) }
+            .stateIn(scope, SharingStarted.Eagerly, DownloadQueueState(loading = true))
+    }
 
     private var openingJob: Job = scope.launch { open() }
 
@@ -104,7 +132,8 @@ class RequiredOfflineMaps private constructor(application: Application) {
             healthy?.completedResourceCount ?: 0, healthy?.requiredResourceCount ?: 0,
             healthy?.completedResourceBytes ?: 0, healthy?.completedTileCount ?: 0,
             healthy?.status == DownloadStatus.Downloading,
-            if (progress is DownloadProgress.Error) "Download interrupted. Check connection and available storage, then resume." else null,
+            if (id in blocked) "Provider download limit reached. This section cannot qualify; keep other saved sections."
+            else if (progress is DownloadProgress.Error) "Download interrupted. Check connection and available storage, then resume." else null,
             reported = progress is DownloadProgress.Healthy || progress is DownloadProgress.Error)
     }
 
@@ -136,38 +165,149 @@ class RequiredOfflineMaps private constructor(application: Application) {
             error = if (!healthy && snapshot.value.packs.isNotEmpty()) "Required map files are missing or damaged. Free storage and retry opening maps." else null)
     }
 
-    internal suspend fun download(id: String) = mutex.withLock {
+    private fun nativeStatuses(): List<LocalPackStatus> {
+        val storage = resources?.runtime?.offlineStorage ?: return emptyList()
+        return (storage.state.value as? OfflineStorageState.Ready)?.packs.orEmpty().map { status(it, it.downloadProgress.value) }
+    }
+
+    internal fun downloadAll() = requestDownloads(RequiredMapPlan.sections.map { it.id })
+    internal fun download(id: String) = requestDownloads(listOf(id))
+
+    private fun command(pausing: Boolean = false, action: suspend () -> Unit) {
+        scope.launch {
+            commands.withLock {
+                commandState.value = DownloadQueueState(active = true, stopping = pausing)
+                var failure: String? = null
+                try { withContext(NonCancellable) { action() } }
+                catch (error: Exception) { failure = error.message ?: "Could not update the download request. Try again." }
+                finally { commandState.value = DownloadQueueState(error = failure) }
+            }
+        }
+    }
+
+    private fun requestDownloads(ids: List<String>) {
+        command {
+            mutex.withLock {
+                check(!state.value.opening && state.value.error == null) { "Retry opening saved maps before downloading." }
+                work.request(ids)
+            }
+        }
+    }
+
+    internal fun pauseAll() {
+        command(pausing = true) {
+            work.pause() // Persist cancellation first: no retry may resurrect an acknowledged Pause.
+            workerLease.withLock {
+                nativeStatuses().filter { it.downloading }.forEach { pauseAndAwait(it.id) }
+            }
+        }
+    }
+
+    internal suspend fun executeRequested(ids: List<String>, progress: suspend (MapDownloadProgress) -> Unit) = workerLease.withLock {
+        execution.value = DownloadQueueState(active = true)
+        try {
+            val opened = withTimeoutOrNull(15.seconds) { state.first { !it.opening } }
+                ?: throw OfflineDownloadFailure("Saved maps did not open. Open preparation and retry map storage.")
+            // Native may lazily create its cache database with the first pack. An empty Ready
+            // store plus the verified bundled style can prepare content; it never means Ready
+            // for a safari. Existing packs still require the normal file verification.
+            val emptyStyleHealthy = opened.packs.isEmpty() && withContext(Dispatchers.IO) {
+                runCatching { style.isFile && style.readBytes().contentEquals(expectedStyle) }.getOrDefault(false)
+            }
+            downloadCheck(downloadStoreCanPrepare(opened.error, opened.filesHealthy, opened.packs.isEmpty(), emptyStyleHealthy)) { opened.error ?: "Map storage is unavailable. Open preparation and retry." }
+            // Also handles a previous attempt whose SDK stop acknowledgement was interrupted.
+            nativeStatuses().filter { it.downloading }.forEach { pauseAndAwait(it.id) }
+            queue.execute(ids) { id ->
+                execution.value = DownloadQueueState(active = true, currentId = id)
+                progress(MapDownloadProgress(id, nativeStatuses().count { it.usable }))
+            }
+            progress(MapDownloadProgress(null, nativeStatuses().count { it.usable }))
+        } finally {
+            execution.value = DownloadQueueState()
+        }
+    }
+
+    private data class StartedPack(val pack: OfflinePack, val previous: DownloadProgress?, val resumed: Boolean)
+
+    private suspend fun startPack(id: String): StartedPack = mutex.withLock {
         problem.value = null
         val section = RequiredMapPlan.sections.single { it.id == id }
-        check(section.tileCount() <= RequiredMapPlan.maxTiles)
+        downloadCheck(section.tileCount() <= RequiredMapPlan.maxTiles)
+        val maps = resources ?: throw OfflineDownloadFailure("Map storage is unavailable. Retry opening saved maps.")
+        val storage = maps.runtime.offlineStorage
+        val local = storage.state.first { it !is OfflineStorageState.Loading }
+        downloadCheck(local is OfflineStorageState.Ready) { "Map storage is unavailable. Retry opening saved maps." }
+        downloadCheck(id !in blocked) { "Provider limit reached for this section. Existing sections remain saved." }
+        downloadCheck(local.packs.none { it.downloadProgress.value.let { p -> p is DownloadProgress.Healthy && p.status == DownloadStatus.Downloading } }) { "Pause the current section before starting another." }
+        val definition = OfflinePackDefinition.TilePyramid(maps.styleUrl, section.bounds, pixelRatio, 0.0, RequiredMapPlan.maxZoom.toDouble())
+        val existing = local.packs.firstOrNull { it.metadata.value?.decodeToString() == id && it.definition == definition }
+        if (existing != null && status(existing, existing.downloadProgress.value).usable) return@withLock StartedPack(existing, null, false)
+        downloadCheck(existing != null || local.packs.none { it.metadata.value?.decodeToString() == id }) { "This section uses a different map configuration. Remove it before downloading it again." }
         val network = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
-        check(network?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true) {
+        downloadCheck(network?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true, retryable = true) {
             "No connection. Connect to Wi-Fi or mobile data, then resume this section."
         }
         org.maplibre.compose.network.MapConnectivity.mode = org.maplibre.compose.network.ConnectivityMode.Automatic
-        check(directory.usableSpace > RequiredMapPlan.maxBytes + 10_000_000) { "Not enough free space. Free at least 60 MB, then resume." }
-        val maps = checkNotNull(resources) { "Map storage is unavailable. Retry opening saved maps." }
-        val storage = maps.runtime.offlineStorage
-        val local = storage.state.first { it !is OfflineStorageState.Loading }
-        check(local is OfflineStorageState.Ready) { "Map storage is unavailable. Retry opening saved maps." }
-        check(id !in blocked) { "Provider limit reached for this section. Existing sections remain saved." }
-        check(local.packs.none { it.downloadProgress.value.let { p -> p is DownloadProgress.Healthy && p.status == DownloadStatus.Downloading } }) { "Pause the current section before starting another." }
-        val definition = OfflinePackDefinition.TilePyramid(maps.styleUrl, section.bounds, pixelRatio, 0.0, RequiredMapPlan.maxZoom.toDouble())
-        val existing = local.packs.firstOrNull { it.metadata.value?.decodeToString() == id && it.definition == definition }
+        downloadCheck(directory.usableSpace > RequiredMapPlan.maxBytes + 10_000_000) { "Not enough free space. Free at least 60 MB, then resume." }
         val pack = existing ?: storage.create(definition, id.encodeToByteArray())
         val current = status(pack, pack.downloadProgress.value)
-        check(current.bytes < RequiredMapPlan.maxBytes && current.tiles <= RequiredMapPlan.maxTiles) { "Provider limit reached for this section." }
-        if (!current.usable) storage.resume(pack)
+        downloadCheck(current.bytes < RequiredMapPlan.maxBytes && current.tiles <= RequiredMapPlan.maxTiles) { "Provider limit reached for this section." }
+        if (current.usable) return@withLock StartedPack(pack, null, false)
+        val previous = pack.downloadProgress.value
+        storage.resume(pack)
+        StartedPack(pack, previous, true)
+    }
+
+    private suspend fun downloadAndAwait(id: String) {
+        // Finish local create/resume before cancellation cleanup pauses it. Navigation and Pause
+        // cannot abandon an in-flight SDK creation and let a later command duplicate that pack.
+        val started = withContext(NonCancellable) { startPack(id) }
+        currentCoroutineContext().ensureActive()
+        if (!started.resumed) return
+        val maps = resources ?: throw OfflineDownloadFailure("Map storage is unavailable. Retry opening saved maps.")
+        val progress = combine(maps.runtime.offlineStorage.state, started.pack.downloadProgress) { storage, value ->
+            downloadCheck(storage is OfflineStorageState.Ready) { "Map storage is unavailable. Retry opening saved maps." }
+            value
+        }
+        // Ignore the pre-resume paused/error snapshot until native acknowledges this request.
+        val acknowledged = withTimeoutOrNull(15.seconds) { progress.first { value ->
+            when (value) {
+                is DownloadProgress.Healthy -> value.status == DownloadStatus.Downloading || value.status == DownloadStatus.Complete
+                is DownloadProgress.Error -> value != started.previous
+                else -> false
+            }
+        } } ?: throw OfflineDownloadFailure("Download did not restart. Waiting to retry with connection.", retryable = true)
+        val terminal = if (acknowledged is DownloadProgress.Healthy && acknowledged.status == DownloadStatus.Downloading) {
+            progress.first { value -> value is DownloadProgress.Error || value is DownloadProgress.Healthy && value.status != DownloadStatus.Downloading }
+        } else acknowledged
+        downloadCheck(status(started.pack, terminal).usable, retryable = terminal is DownloadProgress.Error && id !in blocked) {
+            if (terminal is DownloadProgress.Error) "Download interrupted. Check connection and available storage, then resume."
+            else "Section paused or incomplete. Resume to finish preparing it."
+        }
     }
 
     internal fun pause(id: String) {
+        pauseAll()
+    }
+
+    private fun pauseNative(id: String) {
         val storage = resources?.runtime?.offlineStorage ?: return
         (storage.state.value as? OfflineStorageState.Ready)?.packs.orEmpty()
             .filter { it.metadata.value?.decodeToString() == id }.forEach(storage::pause)
     }
 
-    internal suspend fun retryStorage() {
+    private suspend fun pauseAndAwait(id: String) {
+        // Complete packs need no stop command and must keep their last-good usable status.
+        if (nativeStatuses().any { it.id == id && it.usable }) return
+        pauseNative(id)
+        downloadCheck(withTimeoutOrNull(5.seconds) {
+            state.first { snapshot -> snapshot.packs.none { it.id == id && it.downloading } }
+        } != null) { "Pausing is taking longer than expected. Wait before resuming, or retry opening maps." }
+    }
+
+    internal suspend fun retryStorage() = commands.withLock {
         mutex.withLock {
+            check(!workerLease.isLocked && !work.hasPending() && nativeStatuses().none { it.downloading }) { "Pause downloads before reopening maps." }
             if (snapshot.value.error != null || resources == null) {
                 openingJob.cancelAndJoin()
                 openedResources?.runtime?.close()
@@ -179,12 +319,13 @@ class RequiredOfflineMaps private constructor(application: Application) {
         }
     }
 
-    internal suspend fun remove(id: String) = mutex.withLock {
+    internal suspend fun remove(id: String) = commands.withLock { mutex.withLock {
+        check(!workerLease.isLocked && !work.hasPending() && nativeStatuses().none { it.downloading }) { "Pause all downloads before removing a section." }
         val storage = resources?.runtime?.offlineStorage ?: return@withLock
         (storage.state.value as? OfflineStorageState.Ready)?.packs.orEmpty()
             .filter { it.metadata.value?.decodeToString() == id }.forEach { storage.delete(it) }
         blocked -= id
-    }
+    } }
     companion object {
         private var instance: RequiredOfflineMaps? = null
         @Synchronized fun get(context: android.content.Context): RequiredOfflineMaps = instance

@@ -4,6 +4,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOne
 import dev.mokveld.safari.data.local.SafariDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
@@ -20,6 +21,8 @@ class CommunitySync(private val database: SafariDatabase) {
     fun cachedFeed() = queries.cached().asFlow().mapToList(Dispatchers.IO)
         .map { rows -> rows.sortedByDescending { it.observedAt } }
     fun pendingWork() = queries.pending().asFlow().mapToList(Dispatchers.IO)
+    fun pendingCount() = queries.pendingCount().asFlow().mapToOne(Dispatchers.IO)
+    fun lastRefresh() = queries.refreshState().asFlow().mapToOne(Dispatchers.IO).map { it.refreshedAt }
     suspend fun refreshState() = queries.refreshState().awaitAsOne()
 
     /** One bounded pass; WorkManager retries pending work after failure or process death. */

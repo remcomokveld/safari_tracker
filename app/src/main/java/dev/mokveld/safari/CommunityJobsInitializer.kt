@@ -5,7 +5,7 @@ import androidx.startup.Initializer
 import androidx.work.WorkManagerInitializer
 import dev.mokveld.safari.community.CommunityJobs
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import inc.dna.coroutines.dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
@@ -19,14 +19,14 @@ class CommunityJobsInitializer : Initializer<Unit> {
         if (!CommunityJobs.enabled(application)) return
         val graph = application.appGraph.safariGraph
         val sync = graph.safariDataSource.communitySync
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        scope.launch { BuildCommunityAccess.provision(application, graph.communityAccessRepository) }
-        scope.launch {
+        val scope = CoroutineScope(SupervisorJob())
+        scope.launch(scope.dispatchers.io) { BuildCommunityAccess.provision(application, graph.communityAccessRepository) }
+        scope.launch(scope.dispatchers.io) {
             sync.pendingWork().collect { pending ->
                 if (pending.isNotEmpty()) CommunityJobs.schedule(application, immediate = true)
             }
         }
-        scope.launch {
+        scope.launch(scope.dispatchers.io) {
             graph.communityAccessRepository.status.map { it.generation }.distinctUntilChanged().collect { generation ->
                 if (generation != null) CommunityJobs.schedule(application, immediate = true, replaceExisting = true)
             }

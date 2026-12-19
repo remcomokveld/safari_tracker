@@ -17,6 +17,9 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0010](0010-versioned-park-catalogue.md) | Versioned park catalogue with offline caching | Accepted |
 | [0011](0011-mandatory-offline-preparation.md) | Mandatory offline preparation before a real safari | Accepted |
 | [0012](0012-default-development-drive-simulation.md) | Default Skukuza development location and foreground drive simulation | Accepted |
+| [0013](0013-durable-offline-downloads.md) | Durable user-requested offline map downloads with WorkManager | Accepted |
+| [0014](0014-community-map-identities.md) | Durable community-map identity and offline projection | Accepted |
+| [0015](0015-current-schema-only-during-development.md) | One current schema during early development | Accepted |
 
 ## Keeping these records current
 

@@ -1,7 +1,6 @@
 package dev.mokveld.safari.community
 
 import app.cash.sqldelight.async.coroutines.awaitCreate
-import app.cash.sqldelight.async.coroutines.awaitMigrate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
 import dev.mokveld.safari.TestGraph
@@ -105,23 +104,6 @@ class CommunitySyncTest {
         }
 
     @Test
-    fun `migration preserves history without publishing legacy sightings`() = createGraph<TestGraph>().runTest {
-        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-        try {
-            SafariDatabase.Schema.awaitCreate(driver)
-            driver.execute(null, "DROP TABLE communityOutbox", 0)
-            driver.execute(null, "DROP TABLE communitySighting", 0)
-            driver.execute(null, "DROP TABLE communityRefresh", 0)
-            driver.execute(null, "INSERT INTO sighting VALUES ('old', '2026-12-15T10:00:00Z', '-24.99:31.59', 'ZAF-KNP-MAM-070', NULL)", 0)
-            SafariDatabase.Schema.awaitMigrate(driver, 3, 4)
-            val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
-            assertEquals(1, source.getAllSightings().first().size)
-            assertTrue(source.communitySync.pendingWork().first().isEmpty())
-            assertEquals(0, source.communitySync.refreshState().cursor)
-        } finally { driver.close() }
-    }
-
-    @Test
     fun `invalid downloaded page does not advance cursor or partially cache`() = createGraph<TestGraph>().runTest {
         val sync = safari.safariDataSource.communitySync
         val transport = object : CommunityTransport {
@@ -195,6 +177,14 @@ class CommunitySyncTest {
         try {
             val recovered = source()
             assertFalse(recovered.isSightingSaved("atomic-save"))
+            java.sql.DriverManager.getConnection(url).use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("SELECT count(*) FROM sightingPublicIdentity").use { rows ->
+                        assertTrue(rows.next())
+                        assertEquals(0, rows.getInt(1), "Failed outbox insertion must also roll back ownership")
+                    }
+                }
+            }
             assertTrue(recovered.getAllSightings().first().isEmpty())
             driver.execute(null, "DROP TRIGGER reject_queue", 0)
             recovered.addSighting(Sighting(point.time, point.location, lion), "atomic-save")
@@ -251,6 +241,38 @@ class CommunitySyncTest {
             assertEquals(0, downloads)
             assertEquals(2, source.communitySync.pendingWork().first().size)
         }
+    }
+
+    @Test
+    fun `status counts the whole outbox and retains refresh information after reopen`() = createGraph<TestGraph>().runTest {
+        val url = "jdbc:sqlite:${File(directory, "status.sqlite")}"
+        var driver = JdbcSqliteDriver(url)
+        SafariDatabase.Schema.awaitCreate(driver)
+        fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+        try {
+            val first = source()
+            val time = Instant.parse("2026-12-19T10:00:00Z")
+            val point = Waypoint(time, -24.99, 31.59)
+            first.startSafari(point)
+            val animals = safari.animalDataSource.loadAnimals()
+            val lion = animals.first { it.isoId == "ZAF-KNP-MAM-077" }
+            repeat(105) { first.addSighting(Sighting(time, point.location, lion), "status-$it") }
+            first.addSighting(Sighting(time, point.location, animals.first { it.isoId == "ZAF-KNP-MAM-021" }), "personal")
+            assertEquals(100, first.communitySync.pendingWork().first().size)
+            assertEquals(105L, first.communitySync.pendingCount().first())
+            assertNull(first.communitySync.lastRefresh().first())
+            val remote = Remote().apply { loseAcknowledgement = false }
+            first.communitySync.sync(remote)
+            assertEquals(5L, first.communitySync.pendingCount().first())
+            val refreshed = first.communitySync.lastRefresh().first()
+            assertNotNull(refreshed)
+            driver.close(); driver = JdbcSqliteDriver(url)
+            val reopened = source()
+            assertEquals(5L, reopened.communitySync.pendingCount().first())
+            assertEquals(refreshed, reopened.communitySync.lastRefresh().first())
+            reopened.communitySync.sync(remote)
+            assertEquals(0L, reopened.communitySync.pendingCount().first())
+        } finally { driver.close() }
     }
 
 }

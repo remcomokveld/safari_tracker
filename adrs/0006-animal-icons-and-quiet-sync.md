@@ -26,6 +26,10 @@ Icons need accessible animal names and must remain distinguishable without colou
 
 The complete icon set, marker clustering, catalogue search for less common animals, and final sync-activity presentation remain undecided.
 
+## Implementation notes — community sync status
+
+The user requested visible sync indicators. The home header now provides a compact community-sync action beside Offline maps, with distinct icons for offline, queued, syncing, synced, retry and access-attention states, plus a badge showing all sightings waiting to share. Tapping it shows pending uploads, the last durable community refresh, and applicable retry/access actions. Running state comes from WorkManager rather than connectivity alone. Manual sync respects offline state, active work and server retry deadlines. Isolated practice keeps this real-community indicator hidden. There are no new recording-form notices, sharing toggles, schema changes, migrations or background schedulers.
+
 ## Implementation notes — 2026-12-16
 
 Short home windows combine the park title and compact demo controls into one row. The map consumes safe drawing insets, leaves a separate attribution strip below floating drive actions, and places Fit drive beside a horizontally scrollable filter list. Drive fitting reserves more vertical room for overlays on short maps. The existing full-park minimum zoom and center constraints remain unchanged.

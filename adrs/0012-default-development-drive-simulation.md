@@ -2,7 +2,7 @@
 
 - Date: 2026-12-18
 - Status: Accepted
-- Implementation: Requested and dispatched to the active map/offline-preparation workstream; implementation and verification pending.
+- Implementation: Integrated into main: idle Skukuza location, foreground route playback, normal preparation/journal/draft/sync paths and persistent replay recovery. Automated storage/recovery tests pass; physical-device drive/background acceptance remains follow-up.
 
 ## Context
 

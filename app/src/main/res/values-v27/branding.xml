@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Safari" parent="Theme.Safari.Base">
+        <item name="android:navigationBarColor">@color/safari_window_background</item>
+        <item name="android:windowLightNavigationBar">@bool/safari_light_system_bars</item>
+    </style>
+    <style name="Theme.Safari.Starting" parent="Theme.Safari.Starting.Base">
+        <item name="android:navigationBarColor">@color/safari_window_background</item>
+        <item name="android:windowLightNavigationBar">@bool/safari_light_system_bars</item>
+    </style>
+</resources>

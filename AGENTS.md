@@ -2,11 +2,15 @@
 
 - Use strong time types: `kotlin.time.Instant` for timestamps and `kotlin.time.Duration` for durations. Serialize timestamps as ISO 8601 strings in HTTP and SQLite; avoid epoch-millisecond fields. Convert durations to raw units only at platform API boundaries.
 - Use Ktor for HTTP clients and servers.
+- Package native libraries only for `armeabi-v7a` and `arm64-v8a` in app builds.
+- Deliver installable development builds through a Google Drive file link. Upload the verified ARM-only APK to the user's Drive and return the actual uploaded file URL. A local APK file is an intermediate artifact, not the final delivery. Keep sharing private unless the user explicitly requests broader access. Google Play publishing is not part of this workflow.
 
 - Read `adrs/README.md` before consequential product or architecture changes. Record agreed decisions in `adrs/` and keep implementation status current.
 - Make small, coherent Git commits at validated checkpoints during ongoing work. Do not leave an entire work session uncommitted.
 - Treat process death during a drive as normal. Persist recorded data and unfinished sighting input in durable storage; activity configuration handling and Compose memory are not persistence mechanisms.
 - Verify recovery by reopening storage and testing interrupted/retried operations. Keep demo data isolated from real sightings.
+- Until the user revokes this permission, all server data and Safari Tracker app data on phones/emulators may be wiped, or an app-data wipe required for a development build, when it simplifies development or testing. Normal app persistence and process-death recovery remain product requirements; an intentional reset is not evidence that recovery works.
+- During early development, maintain only the current database schema. Do not add schema migrations, legacy data backfills or compatibility tests. Incompatible upgrades may fail and require clearing app data. Revisit upgrade compatibility only when the user requests it.
 - Read `WORKSTREAMS.md` for active feature ownership and integration agreements when coordinating work across chats.
 
 <!-- CODEGRAPH_START -->
