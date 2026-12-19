@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -59,16 +60,24 @@ internal fun SpeciesChoices(animals: List<Animal>, selected: List<String>, choos
         OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
             label = { Text("Find a species") }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
         LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(animals.filter { it.commonName.contains(query, ignoreCase = true) }, key = { it.isoId }) { animal ->
-                val checked = animal.isoId in selected
-                Row(Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = {
-                    choose(if (checked) selected - animal.isoId else selected + animal.isoId)
-                }).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AnimalMapIcon(animal)
-                    Text(animal.commonName, Modifier.weight(1f))
-                    Checkbox(checked = checked, onCheckedChange = null)
+            val sections = speciesSections(animals, query)
+            if (sections.isEmpty()) item { Text("No species found", Modifier.padding(16.dp)) }
+            sections.forEach { section ->
+                item(key = section.title) {
+                    Text(section.title, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 }
+                items(section.animals, key = { it.isoId }) { animal ->
+                    val checked = animal.isoId in selected
+                    Row(Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = {
+                        choose(if (checked) selected - animal.isoId else selected + animal.isoId)
+                    }).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AnimalMapIcon(animal)
+                        Text(animal.commonName, Modifier.weight(1f))
+                        Checkbox(checked = checked, onCheckedChange = null)
+                    }
+            }
             }
         }
     }

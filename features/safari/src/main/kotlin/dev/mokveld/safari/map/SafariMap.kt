@@ -103,7 +103,7 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
             }
         }
     }
-    if (speciesPicker) SpeciesPicker(catalogue.species.sortedBy { it.commonName }, species, { species = it }, { speciesPicker = false })
+    if (speciesPicker) SpeciesPicker(catalogue.species, species, { species = it }, { speciesPicker = false })
     selected?.let { SightingDetails(it) { selected = null } }
 }
 
@@ -124,7 +124,9 @@ private fun MapFilters(rangeName: String, select: (String) -> Unit, hasDrive: Bo
                     })) })
             }
         }
-        FilterChip(selected = speciesCount > 0, onClick = speciesClick,
+        FilterChip(selected = speciesCount > 0, onClick = speciesClick, shape = CircleShape,
+            colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface,
+                selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
             label = { Text(if (speciesCount == 0) "Species" else "Species ($speciesCount)") },
             modifier = Modifier.padding(end = 8.dp))
         if (hasDrive) SmallFloatingActionButton(onClick = fit, modifier = Modifier.padding(end = 16.dp),
@@ -159,7 +161,9 @@ interface SafariMapState {
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun MapFiltersPreview() {
-    dev.mokveld.safari.overview.SafariTheme { MapFilters(SightingRange.RECENT.name, {}, true, {}) }
+    dev.mokveld.safari.overview.SafariTheme {
+        Surface(color = MaterialTheme.colorScheme.primaryContainer) { MapFilters(SightingRange.RECENT.name, {}, true, {}) }
+    }
 }
 
 @Composable
