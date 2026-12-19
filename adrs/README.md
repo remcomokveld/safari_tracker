@@ -19,6 +19,8 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0012](0012-default-development-drive-simulation.md) | Default Skukuza development location and foreground drive simulation | Accepted |
 | [0013](0013-durable-offline-downloads.md) | Durable user-requested offline map downloads with WorkManager | Accepted |
 
+| [0014](0014-community-map-identities.md) | Durable community-map identity and offline projection | Accepted |
+
 ## Keeping these records current
 
 - Add an ADR when we agree on a consequential architecture, data, or UX decision. Routine implementation details do not need one.

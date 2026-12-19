@@ -13,7 +13,8 @@ CREATE TABLE sighting(
     time TEXT AS Instant NOT NULL,
     location TEXT AS Point NOT NULL,
     animalId TEXT NOT NULL,
-    operationId TEXT DEFAULT NULL
+    operationId TEXT DEFAULT NULL,
+    localId INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT
 );
 
 CREATE UNIQUE INDEX sighting_operation_id ON sighting(operationId);
@@ -60,3 +61,9 @@ addWaypoint:
 INSERT INTO waypoint (safariId, time, location)
 SELECT :safariId, :time, :location
 WHERE NOT EXISTS (SELECT 1 FROM waypoint WHERE safariId = :safariId AND time = :time AND location = :location);
+
+lastSightingRowId:
+SELECT last_insert_rowid() AS localRowId;
+
+identityCandidates:
+SELECT localId, time, location, animalId FROM sighting;

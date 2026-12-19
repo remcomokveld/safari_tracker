@@ -24,6 +24,7 @@ class CommunitySync(private val database: SafariDatabase) {
 
     /** One bounded pass; WorkManager retries pending work after failure or process death. */
     suspend fun sync(transport: CommunityTransport) = lock.withLock {
+        dev.mokveld.safari.data.local.recoverPendingIdentities(database)
         var failure: Exception? = null
         for (row in queries.pending().awaitAsList()) {
             try {
