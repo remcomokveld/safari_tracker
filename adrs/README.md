@@ -21,6 +21,7 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0014](0014-community-map-identities.md) | Durable community-map identity and offline projection | Accepted |
 | [0015](0015-current-schema-only-during-development.md) | One current schema during early development | Accepted |
 | [0016](0016-foreground-transfer-execution.md) | Foreground transfers independent of WorkManager entry points | Accepted |
+| [0017](0017-datastore-for-non-database-state.md) | DataStore for app-owned non-database state | Accepted |
 
 ## Keeping these records current
 

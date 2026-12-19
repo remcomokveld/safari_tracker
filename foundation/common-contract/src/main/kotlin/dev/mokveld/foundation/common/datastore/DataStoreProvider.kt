@@ -20,5 +20,7 @@ interface DataStoreProvider {
     interface Spec<T: Any> {
         val fileName: String
         val serializer: KSerializer<T>
+        /** Device-specific state must not be restored onto a different installation. */
+        val backupEnabled: Boolean get() = true
     }
 }
