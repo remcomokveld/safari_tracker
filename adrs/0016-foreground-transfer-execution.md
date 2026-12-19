@@ -1,7 +1,7 @@
 # 0016: Foreground transfer execution independent of WorkManager
 
 - Status: Accepted
-- Implementation: Foreground/background execution separation implemented; validation in progress.
+- Implementation: Implemented. HTTP-enabled feature/server tests, debug/release builds and app lint pass. Native hosted reconnect and app-owned map-request reopen checks pass; active background map transfer and physical-device quota acceptance remain separate.
 
 ## Context
 

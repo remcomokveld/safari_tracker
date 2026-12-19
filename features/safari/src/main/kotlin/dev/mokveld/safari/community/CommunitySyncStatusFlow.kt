@@ -28,12 +28,7 @@ internal fun observeCommunitySyncStatus(context: Context, sync: CommunitySync, c
     } else {
         credentials.current()
         val work = combine(CommunityJobs.observeWork(context), CommunityTransfers.get(context).state) { scheduled, transfer ->
-            CommunityWorkStatus(
-                running = transfer.running,
-                retrying = transfer.outcome == dev.mokveld.safari.transfers.TransferOutcome.Retry ||
-                    transfer.outcome == null && scheduled.retrying,
-                queued = transfer.outcome == null && scheduled.queued,
-            )
+            communityTransferWorkStatus(scheduled, transfer)
         }
         emitAll(combine(data, credentials.status, work, connectedNetwork(context), syncStatusClock()) {
                 (pending, updated, diagnostics), access, work, connected, now ->

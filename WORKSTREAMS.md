@@ -4,7 +4,7 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Current checkpoint: community-map beta
 
-The user confirmed hosted sync eventually succeeded on the phone. The next accepted change is ADR 0016: foreground community/map transfers start directly, while WorkManager provides background entry points to the same coordinator. The overseeing chat owns this implementation on `codex/foreground-transfers`; lifecycle/recovery acceptance is in progress.
+The user confirmed hosted sync eventually succeeded on the phone. ADR 0016 is implemented on `codex/foreground-transfers`: foreground community/map transfers start directly, while WorkManager provides background entry points to the same coordinator. Both builds, app lint, 120 feature tests and 23 server tests pass with HTTP enabled. Native hosted reconnect, completed-map request recovery without a map worker and paused-request reopen pass. See `work/foreground-transfers.md` for evidence and remaining physical/background-transfer limits.
 
 Hosted Android HTTPS first-refresh correction: the shared Ktor client now uses OkHttp with platform hostname-aware certificate validation. Fresh API 37 emulator hosted sync and offline cold reopen pass; both builds, app lint and all 133 HTTP-enabled feature/server tests pass. See `work/hosted-https-sync.md`. Physical-phone confirmation remains outstanding.
 

@@ -41,3 +41,14 @@ internal fun communitySyncStatus(
     }
     return CommunitySyncStatus(mode, pending, lastUpdated, access.retryNotBefore, now)
 }
+
+/** Scheduler history must not override the result of actual foreground execution. */
+internal fun communityTransferWorkStatus(
+    scheduled: CommunityWorkStatus,
+    transfer: dev.mokveld.safari.transfers.TransferActivity,
+) = CommunityWorkStatus(
+    running = transfer.running,
+    retrying = transfer.outcome == dev.mokveld.safari.transfers.TransferOutcome.Retry ||
+        transfer.outcome == null && scheduled.retrying,
+    queued = transfer.outcome == null && scheduled.queued,
+)

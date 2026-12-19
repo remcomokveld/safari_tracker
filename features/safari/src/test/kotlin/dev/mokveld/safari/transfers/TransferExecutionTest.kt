@@ -77,4 +77,23 @@ class TransferExecutionTest {
         assertEquals(2, calls)
         execution.setForeground(false)
     }
+    @Test fun `foreground takeover waits for cancelled worker cleanup then starts without retry delay`() = runTest {
+        var calls = 0
+        val cleanup = CompletableDeferred<Unit>()
+        val execution = TransferExecution(backgroundScope) {
+            calls++
+            if (calls == 1) try { awaitCancellation() }
+            finally { withContext(NonCancellable) { cleanup.await() } }
+            TransferOutcome.Complete
+        }
+        val worker = launch { execution.fromBackground() }; runCurrent()
+        worker.cancel(); runCurrent()
+        execution.setForeground(true); runCurrent()
+        assertEquals(1, calls)
+        cleanup.complete(Unit); runCurrent()
+        assertEquals(2, calls)
+        worker.join()
+        execution.setForeground(false)
+    }
+
 }
