@@ -2,6 +2,10 @@
 
 This repository's ADRs are the shared source of product and architecture decisions. The overseeing chat manages priorities, cross-feature decisions, review, and integration. Feature chats implement bounded milestones in separate worktrees.
 
+## Map display follow-up
+
+The map/logging feature chat owns `codex/map-clusters-species` from `origin/main` at `723d8e6`: counted dense-map groups, explicit group exploration and searchable multi-select species filtering. Presentation only; database/sync/provider/foreground-transfer behavior remains unchanged. See `work/map-clusters-species.md` for source and validation. Integration remains with the overseeing chat; no push/deployment is included.
+
 ## Current checkpoint: community-map beta
 
 ADR 0017 adopts DataStore for all app-owned non-database state. Implemented on `codex/datastore-state`, stacked on the foreground-transfer work: diagnostics, map intent and provisioning use the existing typed provider; credentials use an encrypted DataStore serializer with Android Keystore. Both builds, app lint and 147 feature/foundation/server tests pass. Native provisioning/hosted sync, offline reopen and cleared-access persistence pass. See `work/datastore-state.md`. Use an intentional app-data reset for this development build; do not add legacy preference/file imports.
