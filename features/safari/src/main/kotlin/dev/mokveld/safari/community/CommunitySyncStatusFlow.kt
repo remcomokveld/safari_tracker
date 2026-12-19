@@ -17,16 +17,19 @@ import kotlin.time.Duration.Companion.seconds
 /** Observes durable data and existing workers; collecting status never schedules network work. */
 internal fun observeCommunitySyncStatus(context: Context, sync: CommunitySync, credentials: CommunityAccessRepository) = flow {
     val enabled = CommunityJobs.enabled(context)
-    val data = combine(sync.pendingCount(), sync.lastRefresh()) { pending, updated -> pending to updated }
+    val data = combine(sync.pendingCount(), sync.lastRefresh(), CommunitySyncDiagnostics.observe(context)) { pending, updated, diagnostics ->
+        Triple(pending, updated, diagnostics)
+    }
     if (!enabled) {
-        emitAll(data.combine(syncStatusClock()) { (pending, updated), now ->
+        emitAll(data.combine(syncStatusClock()) { (pending, updated, diagnostics), now ->
             CommunitySyncStatus(CommunitySyncMode.Unavailable, pending, updated, now = now)
+                .copy(debugDetails = diagnostics)
         })
     } else {
         credentials.current()
         emitAll(combine(data, credentials.status, CommunityJobs.observeWork(context), connectedNetwork(context), syncStatusClock()) {
-                (pending, updated), access, work, connected, now ->
-            communitySyncStatus(enabled, access, connected, work, pending, updated, now)
+                (pending, updated, diagnostics), access, work, connected, now ->
+            communitySyncStatus(enabled, access, connected, work, pending, updated, now).copy(debugDetails = diagnostics)
         })
     }
 }

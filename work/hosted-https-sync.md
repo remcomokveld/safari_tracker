@@ -13,3 +13,11 @@ Validation:
 - APK signature verification passes. Native ABI and uploaded private Drive artifact verification are required before delivery.
 
 This is hosted Android-emulator acceptance. Physical-phone confirmation remains outstanding. No database migration or server deployment is required.
+
+## Phone failure follow-up
+
+The user reports sync still failing after the APK update. Do not treat emulator success as a resolution of that report. The hosted environment remains healthy, and an upgrade preserving the emulator's existing app data also syncs successfully.
+
+Debug builds now expose a selectable `HTTPS diagnostics 2 · OkHttp` section in the existing sync dialog. It retains the most recent worker result, ISO timestamp, endpoint hostname, retry attempt, exception types and three stack frames in private app preferences. Only an exact transport-generated `Community HTTP NNN` message is allowed; arbitrary exception messages and cause messages are excluded. Release builds neither collect nor display diagnostics. No reset is required to install this update.
+
+Debug/release builds and app lint pass. All 112 feature tests pass with HTTP enabled, including two privacy regressions for exception and cause messages. The native dialog was inspected, a manual hosted refresh completed, and the same diagnostic timestamp survived process termination/reopen. The actual phone failure still needs its diagnostic result.

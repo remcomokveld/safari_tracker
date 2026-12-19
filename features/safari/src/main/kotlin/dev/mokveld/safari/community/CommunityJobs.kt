@@ -85,21 +85,29 @@ class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : Coro
                 catch (limited: CommunityRateLimitedException) { throw limited }
                 catch (denied: CommunityUnauthorizedException) { throw denied }
                 catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                catch (failure: Exception) { logSyncFailure("Catalogue refresh", failure); catalogueFailed = true }
+                catch (failure: Exception) {
+                    logSyncFailure("Catalogue refresh", failure)
+                    CommunitySyncDiagnostics.record(applicationContext, "Catalogue refresh", access.endpoint, runAttemptCount, failure)
+                    catalogueFailed = true
+                }
                 sync.sync(transport)
             }
             credentials.clearDelay(access.generation)
+            if (!catalogueFailed) CommunitySyncDiagnostics.record(applicationContext, "Community sync", access.endpoint, runAttemptCount)
             if (!catalogueFailed && sync.pendingWork().first().isEmpty()) Result.success() else Result.retry()
         } catch (limited: CommunityRateLimitedException) {
+            CommunitySyncDiagnostics.record(applicationContext, "Rate limited", access.endpoint, runAttemptCount, limited)
             credentials.defer(access.generation, limited.retryAt)
             Result.retry()
         } catch (denied: CommunityUnauthorizedException) {
+            CommunitySyncDiagnostics.record(applicationContext, "Access rejected", access.endpoint, runAttemptCount, denied)
             credentials.pause(access.generation)
             Result.success()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             logSyncFailure("Community sync", failure)
+            CommunitySyncDiagnostics.record(applicationContext, "Community sync", access.endpoint, runAttemptCount, failure)
             Result.retry()
         }
     }

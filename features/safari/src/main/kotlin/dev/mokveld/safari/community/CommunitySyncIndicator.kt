@@ -132,6 +132,11 @@ internal fun SyncStatusDetails(state: CommunitySyncStatus) {
         if (state.mode == CommunitySyncMode.Deferred) state.retryAt?.let {
             Text(stringResource(R.string.sync_retry_time, relativeSyncTime(it, state.now, future = true)), style = MaterialTheme.typography.bodySmall)
         }
+        if (BuildConfig.DEBUG) state.debugDetails?.let {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
 

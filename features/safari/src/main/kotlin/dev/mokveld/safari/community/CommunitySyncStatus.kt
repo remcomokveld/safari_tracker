@@ -13,6 +13,7 @@ internal data class CommunitySyncStatus(
     val lastUpdated: Instant? = null,
     val retryAt: Instant? = null,
     val now: Instant = Clock.System.now(),
+    val debugDetails: String? = null,
 ) {
     val canSync get() = mode in setOf(CommunitySyncMode.Waiting, CommunitySyncMode.Retrying, CommunitySyncMode.Synced)
     val needsAccess get() = mode == CommunitySyncMode.NeedsAccess || mode == CommunitySyncMode.Paused
