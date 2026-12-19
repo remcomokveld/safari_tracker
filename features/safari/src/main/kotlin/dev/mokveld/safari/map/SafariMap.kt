@@ -38,7 +38,7 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
         while (true) { value = Clock.System.now(); delay(30_000) }
     }
     val sightings = remember(state.sightings, rangeName, now) {
-        filterSightings(state.sightings, SightingRange.valueOf(rangeName), now).distinct()
+        filterSightings(state.sightings, SightingRange.valueOf(rangeName), now)
     }
     val visible = remember(state, sightings) { object : SafariMapState by state { override val sightings = sightings } }
     val context = LocalContext.current.applicationContext
@@ -47,7 +47,7 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
     val demo = dev.mokveld.safari.demo.LocalDemoControls.current?.state != null
     val source = dev.mokveld.safari.overview.LocalSafariGraph.current.safariDataSource
     val initialJournal by produceState<InitialJournal?>(null, source, demo) {
-        if (!demo) value = InitialJournal(source.getActiveSessionStream().first()?.startTime, source.getAllSightings().first())
+        if (!demo) value = InitialJournal(source.getActiveSessionStream().first()?.startTime, source.getMapSightings().first())
     }
     var initialContentSettled by remember { mutableStateOf(false) }
     val matchesInitialJournal = initialJournal?.let { it.startedAt == state.driveStartedAt && state.sightings.containsAll(it.sightings) } == true
@@ -71,7 +71,7 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
             if (runtime != null && styleUrl != null) {
                 ParkMapCanvas(visible, runtime, dev.mokveld.safari.development.developmentLaunchMapStyle(activity, styleUrl),
                     fitRequest, { selected = it }, { failed = true },
-                    topOverlay = if (mapProblem) 112f else 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.sightings.firstOrNull(), parkJson = catalogue.boundary.toString(), initialContentReady = contentReady)
+                    topOverlay = if (mapProblem) 112f else 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.personalSightings.firstOrNull(), parkJson = catalogue.boundary.toString(), initialContentReady = contentReady)
             } else {
                 LaunchedEffect(preparedState.opening) {
                     if (!preparedState.opening) launchReady(dev.mokveld.safari.startup.LaunchReadyReason.MapError)
@@ -123,10 +123,12 @@ private fun MapFilters(rangeName: String, select: (String) -> Unit, hasDrive: Bo
 context(safari: SafariState)
 fun rememberSafariMapState(): SafariMapState {
     val active by safari.activeSafari.collectAsStateWithLifecycle()
-    val sightings by safari.sightings.collectAsStateWithLifecycle()
-    return remember(active, sightings) { object : SafariMapState {
+    val personal by safari.sightings.collectAsStateWithLifecycle()
+    val sightings by safari.mapSightings.collectAsStateWithLifecycle()
+    return remember(active, sightings, personal) { object : SafariMapState {
         override val driveStartedAt = active?.startedAt
         override val sightings = sightings
+        override val personalSightings = personal
         override val currentDriveWaypoints = active?.waypoints.orEmpty()
     } }
 }
@@ -134,6 +136,7 @@ fun rememberSafariMapState(): SafariMapState {
 @Stable
 interface SafariMapState {
     val sightings: List<Sighting>
+    val personalSightings: List<Sighting> get() = sightings
     val driveStartedAt: Instant?
     val currentDriveWaypoints: List<Waypoint>
 }
