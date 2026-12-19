@@ -43,7 +43,7 @@ internal fun SightingGroupMarker(members: List<Sighting>, click: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SpeciesPicker(animals: List<Animal>, selected: List<String>, choose: (List<String>) -> Unit, dismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = dismiss) { SpeciesChoices(animals, selected, choose, dismiss) }
+    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { SpeciesChoices(animals, selected, choose, dismiss) }
 }
 
 @Composable
@@ -77,7 +77,7 @@ internal fun SpeciesChoices(animals: List<Animal>, selected: List<String>, choos
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GroupSightings(members: List<Sighting>, zoom: (() -> Unit)?, select: (Sighting) -> Unit, dismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = dismiss) {
+    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${members.size} sightings", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)

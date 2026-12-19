@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -111,7 +112,7 @@ private data class InitialJournal(val startedAt: Instant?, val sightings: List<S
 @Composable
 private fun MapFilters(rangeName: String, select: (String) -> Unit, hasDrive: Boolean, fit: () -> Unit, speciesCount: Int = 0, speciesClick: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(Modifier.weight(1f).clipToBounds(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(SightingRange.entries, key = { it.name }) { range ->
                 FilterChip(selected = range.name == rangeName, onClick = { select(range.name) }, shape = CircleShape,
                     colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface,
