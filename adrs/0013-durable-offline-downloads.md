@@ -1,7 +1,7 @@
 # 0013: Durable user-requested offline map downloads
 
 - Date: 2026-12-18
-- Status: Accepted
+- Status: Superseded by [ADR 0016](0016-foreground-transfer-execution.md) for request intent and execution ownership; bounded packs and background scheduling remain in force.
 - Implementation: Integrated into main with expedited scheduling through `2c04969` in the consolidated two-person beta. Debug/release builds, app lint and the HTTP-enabled feature/server suites pass. Physical-device background/quota acceptance remains follow-up.
 
 ## Context

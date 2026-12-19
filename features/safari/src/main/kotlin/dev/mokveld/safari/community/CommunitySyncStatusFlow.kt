@@ -27,7 +27,10 @@ internal fun observeCommunitySyncStatus(context: Context, sync: CommunitySync, c
         })
     } else {
         credentials.current()
-        emitAll(combine(data, credentials.status, CommunityJobs.observeWork(context), connectedNetwork(context), syncStatusClock()) {
+        val work = combine(CommunityJobs.observeWork(context), CommunityTransfers.get(context).state) { scheduled, transfer ->
+            communityTransferWorkStatus(scheduled, transfer)
+        }
+        emitAll(combine(data, credentials.status, work, connectedNetwork(context), syncStatusClock()) {
                 (pending, updated, diagnostics), access, work, connected, now ->
             communitySyncStatus(enabled, access, connected, work, pending, updated, now).copy(debugDetails = diagnostics)
         })

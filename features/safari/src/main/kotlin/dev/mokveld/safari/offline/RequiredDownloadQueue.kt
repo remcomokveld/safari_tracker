@@ -25,7 +25,7 @@ internal class RequiredDownloadQueue(
     val state = snapshot.asStateFlow()
     private var worker: Job? = null
 
-    /** WorkManager owns the coroutine lifetime; the repository supplies the SDK execution lease. */
+    /** The caller owns the coroutine lifetime; the repository supplies the SDK execution lease. */
     suspend fun execute(ids: List<String>, currentSection: suspend (String) -> Unit = {}) {
         var current: String? = null
         try {
