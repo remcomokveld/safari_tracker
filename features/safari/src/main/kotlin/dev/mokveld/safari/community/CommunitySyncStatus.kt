@@ -5,7 +5,7 @@ import kotlin.time.Instant
 
 internal enum class CommunitySyncMode { Loading, Unavailable, NeedsAccess, Paused, Offline, Deferred, Syncing, Retrying, Waiting, Synced }
 
-internal data class CommunityWorkStatus(val running: Boolean = false, val retrying: Boolean = false)
+internal data class CommunityWorkStatus(val running: Boolean = false, val retrying: Boolean = false, val queued: Boolean = false)
 
 internal data class CommunitySyncStatus(
     val mode: CommunitySyncMode = CommunitySyncMode.Loading,
@@ -35,7 +35,7 @@ internal fun communitySyncStatus(
         access.retryNotBefore?.let { now < it } == true -> CommunitySyncMode.Deferred
         work.running -> CommunitySyncMode.Syncing
         work.retrying -> CommunitySyncMode.Retrying
-        pending > 0 || lastUpdated == null -> CommunitySyncMode.Waiting
+        work.queued || pending > 0 || lastUpdated == null -> CommunitySyncMode.Waiting
         else -> CommunitySyncMode.Synced
     }
     return CommunitySyncStatus(mode, pending, lastUpdated, access.retryNotBefore, now)

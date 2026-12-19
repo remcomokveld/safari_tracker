@@ -37,6 +37,8 @@ object CommunityJobs {
             CommunityWorkStatus(
                 running = work.any { it.state == WorkInfo.State.RUNNING },
                 retrying = work.any { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 || it.state == WorkInfo.State.FAILED },
+                // Periodic work stays enqueued between refreshes; that alone is not a pending sync.
+                queued = immediate.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.BLOCKED },
             )
         }
     }

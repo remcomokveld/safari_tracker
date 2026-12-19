@@ -29,6 +29,7 @@ class CommunitySyncStatusTest {
     }
 
     @Test fun `actual worker activity differs from queued retries`() {
+        assertEquals(CommunitySyncMode.Waiting, status(work = CommunityWorkStatus(queued = true)).mode)
         assertEquals(CommunitySyncMode.Syncing, status(work = CommunityWorkStatus(running = true), pending = 1).mode)
         assertFalse(status(work = CommunityWorkStatus(running = true)).canSync)
         assertEquals(CommunitySyncMode.Retrying, status(work = CommunityWorkStatus(retrying = true)).mode)
