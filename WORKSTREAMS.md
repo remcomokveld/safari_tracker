@@ -4,6 +4,8 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Current checkpoint: community-map beta
 
+Map readiness refresh is hardened on `codex/map-readiness-refresh`: returning home rereads current native statuses, refresh publication is serialized and completion explicitly refreshes readiness. Both builds, app lint and 152 feature/foundation/server tests pass. Actual native download/removal/redownload/Back and offline cold reopen pass; the original intermittent phone failure remains unconfirmed. See `work/map-readiness-refresh.md`.
+
 ADR 0017 adopts DataStore for all app-owned non-database state. Implemented on `codex/datastore-state`, stacked on the foreground-transfer work: diagnostics, map intent and provisioning use the existing typed provider; credentials use an encrypted DataStore serializer with Android Keystore. Both builds, app lint and 147 feature/foundation/server tests pass. Native provisioning/hosted sync, offline reopen and cleared-access persistence pass. See `work/datastore-state.md`. Use an intentional app-data reset for this development build; do not add legacy preference/file imports.
 
 The user confirmed hosted sync eventually succeeded on the phone. ADR 0016 is implemented on `codex/foreground-transfers`: foreground community/map transfers start directly, while WorkManager provides background entry points to the same coordinator. Both builds, app lint, 120 feature tests and 23 server tests pass with HTTP enabled. Native hosted reconnect, completed-map request recovery without a map worker and paused-request reopen pass. See `work/foreground-transfers.md` for evidence and remaining physical/background-transfer limits.
