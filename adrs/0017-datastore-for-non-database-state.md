@@ -1,7 +1,7 @@
 # 0017: DataStore for app-owned non-database state
 
 - Status: Accepted
-- Implementation: DataStore conversion implemented; validation in progress.
+- Implementation: Implemented. Both builds, app lint and 147 HTTP-enabled feature/foundation/server tests pass. Native Android Keystore provisioning, hosted sync, cold offline reopen, map-intent completion and cleared-access persistence pass.
 
 ## Context
 
