@@ -2,6 +2,10 @@
 
 This repository's ADRs are the shared source of product and architecture decisions. The overseeing chat manages priorities, cross-feature decisions, review, and integration. Feature chats implement bounded milestones in separate worktrees.
 
+## APK ABI selection
+
+The user superseded the earlier ARM32/ARM64-only default. Normal app builds now include all available native ABIs; `-Psafari.abi=<abi>` optionally selects one through a configuration-cache-tracked Gradle property. Every requested upload must explicitly build with `-Psafari.abi=arm64-v8a` for Pixel 8, verify that exact ABI set, and use the private Google Drive workflow. See `app/README.md` and `work/abi-builds.md`. Historical artifact notes describe their original packaging.
+
 ## Map display follow-up
 
 Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 (`480eb9e`). The current presentation follow-up is `codex/species-picker-groups` from that main checkpoint: opaque Species control and exclusive Big Five → Large cats → Other large mammals → Other species picker sections. Search and multi-select remain. No database/sync/provider change; see `work/map-clusters-species.md`.
