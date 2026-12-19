@@ -4,6 +4,8 @@ This repository's ADRs are the shared source of product and architecture decisio
 
 ## Current checkpoint: community-map beta
 
+Hosted Android HTTPS first-refresh correction: the shared Ktor client now uses OkHttp with platform hostname-aware certificate validation. Fresh API 37 emulator hosted sync and offline cold reopen pass; both builds, app lint and all 133 HTTP-enabled feature/server tests pass. See `work/hosted-https-sync.md`. Physical-phone confirmation remains outstanding.
+
 Visible community sync status is implemented through `02c5e8f`: home-header icons, a full pending-outbox badge and tap-to-open freshness/retry/access details. 110 HTTP-enabled feature tests, both builds and lint pass; Compose normal/compact/large-text renders and a native offline/pending/cold-reopen check passed. See `work/community-sync-status.md`.
 
 Early development uses one current database schema (ADR 0015). Migration files, legacy identity backfills and compatibility tests are removed. Incompatible upgrades may require clearing app data; do not implement compatibility or automatic recovery for schema changes unless the user requests it. Test ordinary process-death/retry behavior against the current schema.
