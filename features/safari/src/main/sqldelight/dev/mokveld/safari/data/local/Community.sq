@@ -34,6 +34,9 @@ CREATE TABLE sightingPublicIdentity (
 pending:
 SELECT id, speciesId, observedAt, latitude, longitude FROM communityOutbox ORDER BY rowid LIMIT 100;
 
+pendingCount:
+SELECT count(*) FROM communityOutbox;
+
 queue:
 INSERT INTO communityOutbox VALUES (?, ?, ?, ?, ?);
 

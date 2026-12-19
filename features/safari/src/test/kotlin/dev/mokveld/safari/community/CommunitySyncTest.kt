@@ -243,4 +243,36 @@ class CommunitySyncTest {
         }
     }
 
+    @Test
+    fun `status counts the whole outbox and retains refresh information after reopen`() = createGraph<TestGraph>().runTest {
+        val url = "jdbc:sqlite:${File(directory, "status.sqlite")}"
+        var driver = JdbcSqliteDriver(url)
+        SafariDatabase.Schema.awaitCreate(driver)
+        fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+        try {
+            val first = source()
+            val time = Instant.parse("2026-12-19T10:00:00Z")
+            val point = Waypoint(time, -24.99, 31.59)
+            first.startSafari(point)
+            val animals = safari.animalDataSource.loadAnimals()
+            val lion = animals.first { it.isoId == "ZAF-KNP-MAM-077" }
+            repeat(105) { first.addSighting(Sighting(time, point.location, lion), "status-$it") }
+            first.addSighting(Sighting(time, point.location, animals.first { it.isoId == "ZAF-KNP-MAM-021" }), "personal")
+            assertEquals(100, first.communitySync.pendingWork().first().size)
+            assertEquals(105L, first.communitySync.pendingCount().first())
+            assertNull(first.communitySync.lastRefresh().first())
+            val remote = Remote().apply { loseAcknowledgement = false }
+            first.communitySync.sync(remote)
+            assertEquals(5L, first.communitySync.pendingCount().first())
+            val refreshed = first.communitySync.lastRefresh().first()
+            assertNotNull(refreshed)
+            driver.close(); driver = JdbcSqliteDriver(url)
+            val reopened = source()
+            assertEquals(5L, reopened.communitySync.pendingCount().first())
+            assertEquals(refreshed, reopened.communitySync.lastRefresh().first())
+            reopened.communitySync.sync(remote)
+            assertEquals(0L, reopened.communitySync.pendingCount().first())
+        } finally { driver.close() }
+    }
+
 }
