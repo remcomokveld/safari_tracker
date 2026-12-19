@@ -36,11 +36,20 @@ class MapCameraFitTest {
             assertTrue(target.zoom <= 16)
             assertTrue(target.center.longitude in 31.59..31.594)
             val world = 512 * 2.0.pow(target.zoom)
-            for (row in rows) {
+            val projected = rows.map { row ->
                 val x = width / 2 + (row.location.long - target.center.longitude) / 360 * world
                 val y = height / 2 + (mercatorY(row.location.lat) - mercatorY(target.center.latitude)) * world
                 assertTrue(x in 31.9..(width - 31.9), "All group members must stay visible horizontally")
                 assertTrue(y in 0.0..height, "All group members must stay visible vertically")
+                ProjectedSighting(row, x.toFloat(), y.toFloat())
+            }
+            if (height >= 600) {
+                assertTrue(groupSightings(projected).size > 1, "The fitted portrait view must actually break up the group")
+                val oldWorld = 512 * 2.0.pow(overview.zoom + 2)
+                val oldPoints = rows.map { row -> ProjectedSighting(row,
+                    ((row.location.long - rows.first().location.long) / 360 * oldWorld).toFloat(),
+                    ((mercatorY(row.location.lat) - mercatorY(rows.first().location.lat)) * oldWorld).toFloat()) }
+                assertEquals(1, groupSightings(oldPoints).size, "Fixture must reproduce the old fixed-step failure")
             }
         }
     }
