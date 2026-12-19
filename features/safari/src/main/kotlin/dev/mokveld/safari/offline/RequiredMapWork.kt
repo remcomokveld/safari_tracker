@@ -69,7 +69,7 @@ class RequiredMapDownloadWorker : CoroutineWorker {
         backend = object : MapDownloadBackend {
             override suspend fun execute(ids: List<String>, progress: suspend (MapDownloadProgress) -> Unit) {
                 withContext(Dispatchers.Main.immediate) {
-                    RequiredOfflineMaps.get(applicationContext).executeRequested(ids, progress)
+                    RequiredOfflineMaps.get(applicationContext).fromBackground(progress)
                 }
             }
         }
@@ -116,10 +116,21 @@ class RequiredMapDownloadWorker : CoroutineWorker {
             .setContentText(if (progress.currentId == null) "Starting map downloads" else "${progress.saved} of 8 saved · Downloading section $section")
             .setProgress(8, progress.saved, progress.currentId == null)
             .setContentIntent(PendingIntent.getActivity(context, 2, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            .addAction(0, "Pause all", WorkManager.getInstance(context).createCancelPendingIntent(workId))
+            .addAction(0, "Pause all", PendingIntent.getBroadcast(context, 3,
+                Intent(context, PauseMapDownloadsReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
         return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(1003, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         else ForegroundInfo(1003, notification)
+    }
+}
+
+/** Pause changes durable user intent, rather than cancelling just one scheduler entry point. */
+class PauseMapDownloadsReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+            try { RequiredOfflineMaps.get(context).pauseAll().join() } finally { pending.finish() }
+        }
     }
 }

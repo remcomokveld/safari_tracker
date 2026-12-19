@@ -52,7 +52,8 @@ internal fun CommunitySyncIndicator() {
                     }) { Text(stringResource(R.string.sync_review_connection)) }
                 } else if (state.mode != CommunitySyncMode.Unavailable && !state.needsAccess) {
                     TextButton(enabled = state.canSync, onClick = {
-                        CommunityJobs.schedule(application, immediate = true, replaceExisting = true)
+                        CommunityTransfers.get(application).request()
+                        CommunityJobs.schedule(application, immediate = true)
                     }) { Text(stringResource(R.string.sync_now)) }
                 }
             },

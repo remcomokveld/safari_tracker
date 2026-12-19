@@ -14,6 +14,7 @@ import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.offline.*
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.minutes
 
 internal data class PreparationState(
     val opening: Boolean = true,
@@ -55,21 +56,60 @@ class RequiredOfflineMaps private constructor(application: Application) {
     private val execution = MutableStateFlow(DownloadQueueState())
     private val commandState = MutableStateFlow(DownloadQueueState())
     private val work by lazy { RequiredMapWork(application) }
+    private val requests = MapDownloadRequests(File(application.noBackupFilesDir, "map-download-${RequiredMapPlan.version}.json"))
+    private val transfers = dev.mokveld.safari.transfers.TransferExecution(scope) { executePendingRequest() }
     internal val durableDownloads by lazy {
-        combine(work.infos, execution, commandState) { infos, running, command ->
-            val info = RequiredMapWork.latest(infos)
-            val pending = info != null && !info.state.isFinished
-            val cleaning = running.active && info?.state?.isFinished == true
+        combine(requests.state, execution, commandState) { request, running, command ->
             DownloadQueueState(
-                active = pending || running.active || command.active,
-                currentId = if (info?.state == androidx.work.WorkInfo.State.RUNNING) running.currentId ?: info.progress.getString(RequiredMapWork.CURRENT) else null,
-                stopping = command.stopping || cleaning,
-                paused = info?.state == androidx.work.WorkInfo.State.CANCELLED,
-                error = command.error ?: info?.outputData?.getString(RequiredMapWork.ERROR),
-                waiting = pending && info?.state != androidx.work.WorkInfo.State.RUNNING,
+                active = request.pending || running.active || command.active,
+                currentId = running.currentId,
+                stopping = command.stopping,
+                paused = request.paused,
+                error = command.error ?: request.error,
+                waiting = request.pending && !running.active,
+                loading = !request.loaded,
             )
-        }.catch { emit(DownloadQueueState(error = "Download scheduling is unavailable. Free storage and reopen preparation.")) }
-            .stateIn(scope, SharingStarted.Eagerly, DownloadQueueState(loading = true))
+        }.stateIn(scope, SharingStarted.Eagerly, DownloadQueueState(loading = true))
+    }
+
+    init { scope.launch { requests.current() } }
+
+    fun setForeground(value: Boolean) = transfers.setForeground(value)
+    fun connectionAvailable() = transfers.request()
+
+    internal suspend fun fromBackground(progress: suspend (MapDownloadProgress) -> Unit) = coroutineScope {
+        val updates = launch {
+            execution.collect { running -> progress(MapDownloadProgress(running.currentId, nativeStatuses().count { it.usable })) }
+        }
+        try {
+            when (val result = transfers.fromBackground()) {
+                dev.mokveld.safari.transfers.TransferOutcome.Complete -> Unit
+                dev.mokveld.safari.transfers.TransferOutcome.Retry -> throw OfflineDownloadFailure("Download interrupted", retryable = true)
+                is dev.mokveld.safari.transfers.TransferOutcome.Failed -> throw OfflineDownloadFailure(result.message)
+            }
+        } finally { updates.cancelAndJoin() }
+    }
+
+    private suspend fun executePendingRequest(): dev.mokveld.safari.transfers.TransferOutcome {
+        val request = requests.current()
+        if (!request.pending) return dev.mokveld.safari.transfers.TransferOutcome.Complete
+        return try {
+            val finished = withTimeoutOrNull(8.minutes) {
+                executeRequested(request.ids) { }
+                true
+            } ?: false
+            if (finished) {
+                requests.complete(request.generation)
+                dev.mokveld.safari.transfers.TransferOutcome.Complete
+            } else dev.mokveld.safari.transfers.TransferOutcome.Retry
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: OfflineDownloadFailure) {
+            if (failure.retryable) dev.mokveld.safari.transfers.TransferOutcome.Retry else {
+                val message = failure.message ?: "Map download cannot continue."
+                requests.fail(request.generation, message)
+                dev.mokveld.safari.transfers.TransferOutcome.Failed(message)
+            }
+        } catch (_: Exception) { dev.mokveld.safari.transfers.TransferOutcome.Retry }
     }
 
     private var openingJob: Job = scope.launch { open() }
@@ -173,15 +213,13 @@ class RequiredOfflineMaps private constructor(application: Application) {
     internal fun downloadAll() = requestDownloads(RequiredMapPlan.sections.map { it.id })
     internal fun download(id: String) = requestDownloads(listOf(id))
 
-    private fun command(pausing: Boolean = false, action: suspend () -> Unit) {
-        scope.launch {
-            commands.withLock {
-                commandState.value = DownloadQueueState(active = true, stopping = pausing)
-                var failure: String? = null
-                try { withContext(NonCancellable) { action() } }
-                catch (error: Exception) { failure = error.message ?: "Could not update the download request. Try again." }
-                finally { commandState.value = DownloadQueueState(error = failure) }
-            }
+    private fun command(pausing: Boolean = false, action: suspend () -> Unit) = scope.launch {
+        commands.withLock {
+            commandState.value = DownloadQueueState(active = true, stopping = pausing)
+            var failure: String? = null
+            try { withContext(NonCancellable) { action() } }
+            catch (error: Exception) { failure = error.message ?: "Could not update the download request. Try again." }
+            finally { commandState.value = DownloadQueueState(error = failure) }
         }
     }
 
@@ -189,17 +227,19 @@ class RequiredOfflineMaps private constructor(application: Application) {
         command {
             mutex.withLock {
                 check(!state.value.opening && state.value.error == null) { "Retry opening saved maps before downloading." }
+                requests.request(ids)
+                transfers.request()
                 work.request(ids)
             }
         }
     }
 
-    internal fun pauseAll() {
-        command(pausing = true) {
-            work.pause() // Persist cancellation first: no retry may resurrect an acknowledged Pause.
-            workerLease.withLock {
-                nativeStatuses().filter { it.downloading }.forEach { pauseAndAwait(it.id) }
-            }
+    internal fun pauseAll() = command(pausing = true) {
+        requests.pause() // Commit intent before cancelling either execution entry point.
+        transfers.stop()
+        work.pause()
+        workerLease.withLock {
+            nativeStatuses().filter { it.downloading }.forEach { pauseAndAwait(it.id) }
         }
     }
 
@@ -307,7 +347,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
 
     internal suspend fun retryStorage() = commands.withLock {
         mutex.withLock {
-            check(!workerLease.isLocked && !work.hasPending() && nativeStatuses().none { it.downloading }) { "Pause downloads before reopening maps." }
+            check(!workerLease.isLocked && !requests.current().pending && nativeStatuses().none { it.downloading }) { "Pause downloads before reopening maps." }
             if (snapshot.value.error != null || resources == null) {
                 openingJob.cancelAndJoin()
                 openedResources?.runtime?.close()
@@ -320,7 +360,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
     }
 
     internal suspend fun remove(id: String) = commands.withLock { mutex.withLock {
-        check(!workerLease.isLocked && !work.hasPending() && nativeStatuses().none { it.downloading }) { "Pause all downloads before removing a section." }
+        check(!workerLease.isLocked && !requests.current().pending && nativeStatuses().none { it.downloading }) { "Pause all downloads before removing a section." }
         val storage = resources?.runtime?.offlineStorage ?: return@withLock
         (storage.state.value as? OfflineStorageState.Ready)?.packs.orEmpty()
             .filter { it.metadata.value?.decodeToString() == id }.forEach { storage.delete(it) }

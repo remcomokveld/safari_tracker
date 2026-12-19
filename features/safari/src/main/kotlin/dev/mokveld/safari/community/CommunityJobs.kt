@@ -11,9 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import dev.mokveld.safari.overview.SafariGraph
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import androidx.work.WorkInfo
 import kotlinx.coroutines.withContext
@@ -71,55 +69,10 @@ object CommunityJobs {
 /** WorkManager owns persistence, constraints, backoff and coroutine cancellation. */
 class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        if (!CommunityJobs.enabled(applicationContext)) return@withContext Result.success()
-        val graph = (applicationContext as SafariGraph.Owner).safariGraph
-        val credentials = graph.communityAccessRepository
-        val access = credentials.current() ?: return@withContext Result.success()
-        if (access.paused) return@withContext Result.success()
-        if (access.retryNotBefore?.let { kotlin.time.Clock.System.now() < it } == true) return@withContext Result.retry()
-        try {
-            val sync = graph.safariDataSource.communitySync
-            var catalogueFailed = false
-            HttpCommunityTransport(access.endpoint, access.token).use { transport ->
-                try { graph.parkCatalogueRepository.refresh(transport) }
-                catch (limited: CommunityRateLimitedException) { throw limited }
-                catch (denied: CommunityUnauthorizedException) { throw denied }
-                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                catch (failure: Exception) {
-                    logSyncFailure("Catalogue refresh", failure)
-                    CommunitySyncDiagnostics.record(applicationContext, "Catalogue refresh", access.endpoint, runAttemptCount, failure)
-                    catalogueFailed = true
-                }
-                sync.sync(transport)
-            }
-            credentials.clearDelay(access.generation)
-            if (!catalogueFailed) CommunitySyncDiagnostics.record(applicationContext, "Community sync", access.endpoint, runAttemptCount)
-            if (!catalogueFailed && sync.pendingWork().first().isEmpty()) Result.success() else Result.retry()
-        } catch (limited: CommunityRateLimitedException) {
-            CommunitySyncDiagnostics.record(applicationContext, "Rate limited", access.endpoint, runAttemptCount, limited)
-            credentials.defer(access.generation, limited.retryAt)
-            Result.retry()
-        } catch (denied: CommunityUnauthorizedException) {
-            CommunitySyncDiagnostics.record(applicationContext, "Access rejected", access.endpoint, runAttemptCount, denied)
-            credentials.pause(access.generation)
-            Result.success()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            logSyncFailure("Community sync", failure)
-            CommunitySyncDiagnostics.record(applicationContext, "Community sync", access.endpoint, runAttemptCount, failure)
-            Result.retry()
+        when (CommunityTransfers.get(applicationContext).fromBackground()) {
+            dev.mokveld.safari.transfers.TransferOutcome.Complete -> Result.success()
+            dev.mokveld.safari.transfers.TransferOutcome.Retry -> Result.retry()
+            is dev.mokveld.safari.transfers.TransferOutcome.Failed -> Result.failure()
         }
     }
-}
-
-/** Debug diagnostics include types and frames only, never request headers, tokens or bodies. */
-private fun logSyncFailure(stage: String, failure: Exception) {
-    if (!dev.mokveld.features.safari.BuildConfig.DEBUG) return
-    val causes = generateSequence<Throwable>(failure) { it.cause }.take(4).joinToString(" <- ") { it.javaClass.name }
-    val reason = if (failure is java.security.cert.CertificateException && failure.message ==
-        "Domain specific configurations require that hostname aware checkServerTrusted(X509Certificate[], String, String) is used") {
-        " (Android requires hostname-aware certificate validation)"
-    } else ""
-    android.util.Log.w("CommunitySync", "$stage failed: $causes$reason\n${failure.stackTrace.take(12).joinToString("\n")}")
 }
