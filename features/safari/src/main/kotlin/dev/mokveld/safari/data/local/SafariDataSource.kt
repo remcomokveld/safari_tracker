@@ -39,6 +39,7 @@ class SafariDataSource(
     private val clock by lazyClock
     private val database = createSafariDatabase(driverFactory)
     val communitySync = dev.mokveld.safari.community.CommunitySync(database)
+    val confirmations = dev.mokveld.safari.community.ConfirmationSync(database)
 
     private val sessionLock = Mutex()
 

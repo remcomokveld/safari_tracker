@@ -26,6 +26,9 @@ fun createSafariDatabase(driverFactory: SqlDriverFactory) = SafariDatabase(
         observedAtAdapter = InstantAdapter,
         receivedAtAdapter = InstantAdapter,
     ),
+    confirmationOwnAdapter = ConfirmationOwn.Adapter(observedAtAdapter = InstantAdapter),
+    communityConfirmationAdapter = CommunityConfirmation.Adapter(observedAtAdapter = InstantAdapter, receivedAtAdapter = InstantAdapter),
+    confirmationRefreshAdapter = ConfirmationRefresh.Adapter(refreshedAtAdapter = InstantAdapter),
     communityRefreshAdapter = CommunityRefresh.Adapter(
         refreshedAtAdapter = InstantAdapter,
     ),

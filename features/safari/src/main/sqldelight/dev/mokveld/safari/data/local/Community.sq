@@ -35,7 +35,7 @@ pending:
 SELECT id, speciesId, observedAt, latitude, longitude FROM communityOutbox ORDER BY rowid LIMIT 100;
 
 pendingCount:
-SELECT count(*) FROM communityOutbox;
+SELECT (SELECT count(*) FROM communityOutbox) + (SELECT count(*) FROM confirmationOwn WHERE uploaded = 0);
 
 queue:
 INSERT INTO communityOutbox VALUES (?, ?, ?, ?, ?);

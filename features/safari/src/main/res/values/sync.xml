@@ -22,11 +22,11 @@
     <string name="sync_waiting_description">Community sharing is queued and will continue automatically.</string>
     <string name="sync_synced_description">Your shared sightings have been sent. Community sightings are available as of the last update below.</string>
     <plurals name="sync_pending">
-        <item quantity="one">%d sighting waiting to share</item>
-        <item quantity="other">%d sightings waiting to share</item>
+        <item quantity="one">%d update waiting to share</item>
+        <item quantity="other">%d updates waiting to share</item>
     </plurals>
     <string name="sync_status_with_pending">%1$s · %2$s</string>
-    <string name="sync_no_pending">No sightings waiting to share</string>
+    <string name="sync_no_pending">No updates waiting to share</string>
     <string name="sync_last_update">Last community update: %1$s</string>
     <string name="sync_never_updated">No community update yet</string>
     <string name="sync_just_now">Just now</string>

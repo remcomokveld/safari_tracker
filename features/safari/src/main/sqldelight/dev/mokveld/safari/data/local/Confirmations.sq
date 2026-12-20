@@ -1,0 +1,64 @@
+import kotlin.time.Instant;
+
+CREATE TABLE confirmationOwn (
+    id TEXT NOT NULL PRIMARY KEY,
+    sightingId TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    observedAt TEXT AS Instant NOT NULL,
+    uploaded INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE communityConfirmation (
+    id TEXT NOT NULL PRIMARY KEY,
+    sequence INTEGER NOT NULL UNIQUE,
+    sightingId TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    observedAt TEXT AS Instant NOT NULL,
+    receivedAt TEXT AS Instant NOT NULL
+);
+
+CREATE TABLE confirmationRefresh (
+    singleton INTEGER NOT NULL PRIMARY KEY CHECK(singleton = 1),
+    cursor INTEGER NOT NULL,
+    refreshedAt TEXT AS Instant
+);
+INSERT INTO confirmationRefresh VALUES (1, 0, NULL);
+
+pending:
+SELECT * FROM confirmationOwn WHERE uploaded = 0 ORDER BY rowid LIMIT 100;
+
+ownById:
+SELECT * FROM confirmationOwn WHERE id = ?;
+
+queue:
+INSERT INTO confirmationOwn(id, sightingId, kind, observedAt) VALUES (?, ?, ?, ?);
+
+acknowledge:
+UPDATE confirmationOwn SET uploaded = 1 WHERE id = ?;
+
+eligible:
+SELECT c.id, c.observedAt FROM communitySighting c
+WHERE 'public:' || c.id = :identity
+   OR EXISTS (SELECT 1 FROM sightingPublicIdentity l WHERE l.publicId = c.id AND 'personal:' || l.localId = :identity);
+
+parent:
+SELECT id, observedAt FROM communitySighting WHERE id = ?;
+
+reports:
+SELECT id, kind, observedAt, 0 AS pending FROM communityConfirmation WHERE sightingId = :sightingId
+UNION ALL
+SELECT o.id, o.kind, o.observedAt, CASE WHEN o.uploaded = 0 THEN 1 ELSE 0 END AS pending
+FROM confirmationOwn o WHERE o.sightingId = :sightingId
+AND NOT EXISTS (SELECT 1 FROM communityConfirmation c WHERE c.id = o.id);
+
+refreshState:
+SELECT cursor, refreshedAt FROM confirmationRefresh WHERE singleton = 1;
+
+cachedById:
+SELECT * FROM communityConfirmation WHERE id = ?;
+
+cache:
+INSERT OR REPLACE INTO communityConfirmation VALUES (?, ?, ?, ?, ?, ?);
+
+advance:
+UPDATE confirmationRefresh SET cursor = ?, refreshedAt = ? WHERE singleton = 1;
