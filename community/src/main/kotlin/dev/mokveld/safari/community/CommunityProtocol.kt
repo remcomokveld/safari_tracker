@@ -61,7 +61,7 @@ interface CommunityTransport {
 }
 
 /** Shared Ktor client; Instant's standard serializer uses ISO 8601 strings. */
-class HttpCommunityTransport(private val baseUrl: String, private val bearerToken: String? = null, private val clock: Clock = Clock.System) : CommunityTransport, CatalogueTransport, AutoCloseable {
+class HttpCommunityTransport(private val baseUrl: String, private val bearerToken: String? = null, private val clock: Clock = Clock.System) : CommunityTransport, CatalogueTransport, ConfirmationTransport, AutoCloseable {
     private val endpoint = "${baseUrl.trimEnd('/')}/v1/sightings"
 
     init {
@@ -103,6 +103,17 @@ class HttpCommunityTransport(private val baseUrl: String, private val bearerToke
         require(body.length <= 2_000_000) { "Catalogue is too large" }
         return Json.decodeFromString<ParkCatalogue>(body).validate()
     }
+
+    override suspend fun publishConfirmation(value: SightingConfirmation) {
+        checked(client.post("${baseUrl.trimEnd('/')}/v1/confirmations") {
+            contentType(ContentType.Application.Json)
+            setBody(value)
+        }).bodyAsText()
+    }
+
+    override suspend fun downloadConfirmations(after: Long): ConfirmationPage = checked(client.get("${baseUrl.trimEnd('/')}/v1/confirmations") {
+        url { parameters.append("after", after.toString()); parameters.append("limit", "100") }
+    }).body()
 
     private suspend fun checked(response: HttpResponse): HttpResponse {
         when (response.status) {

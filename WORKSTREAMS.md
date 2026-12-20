@@ -12,6 +12,8 @@ Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 
 
 ## Current checkpoint: community-map beta
 
+The next accepted milestone is the Still there? confirmation loop (ADR 0004), owned by this chat on `codex/sighting-confirmations` from main `46910d3`. Implement authenticated immutable confirmation events, durable local outgoing/cached state and timestamped sighting-detail actions. No migrations, automatic deletion/expiry or photo work are part of this milestone. Validation is in progress.
+
 Map readiness refresh is hardened on `codex/map-readiness-refresh`: returning home rereads current native statuses, refresh publication is serialized and completion explicitly refreshes readiness. Both builds, app lint and 152 feature/foundation/server tests pass. Actual native download/removal/redownload/Back and offline cold reopen pass; the original intermittent phone failure remains unconfirmed. See `work/map-readiness-refresh.md`.
 
 ADR 0017 adopts DataStore for all app-owned non-database state. Implemented on `codex/datastore-state`, stacked on the foreground-transfer work: diagnostics, map intent and provisioning use the existing typed provider; credentials use an encrypted DataStore serializer with Android Keystore. Both builds, app lint and 147 feature/foundation/server tests pass. Native provisioning/hosted sync, offline reopen and cleared-access persistence pass. See `work/datastore-state.md`. Use an intentional app-data reset for this development build; do not add legacy preference/file imports.
