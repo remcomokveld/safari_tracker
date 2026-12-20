@@ -12,7 +12,7 @@ Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 
 
 ## Current checkpoint: community-map beta
 
-The next accepted milestone is the Still there? confirmation loop (ADR 0004), owned by this chat on `codex/sighting-confirmations` from main `46910d3`. Implement authenticated immutable confirmation events, durable local outgoing/cached state and timestamped sighting-detail actions. No migrations, automatic deletion/expiry or photo work are part of this milestone. Validation is in progress.
+The Still there? confirmation loop (ADR 0004) is implemented on `codex/sighting-confirmations` from main `46910d3`: authenticated immutable events, durable local outgoing/cached state and timestamped detail actions. All 143 feature and 27 server tests pass with HTTP enabled, as do both ARM64 builds and app lint. Normal/large-text previews and native offline/restart/reconnect/shared-cache checks pass. See `work/sighting-confirmations.md`. Deploy the server before distributing the new-schema phone build; clear app data rather than adding migrations. Marker expiry/freshness filtering and photos remain later work.
 
 Map readiness refresh is hardened on `codex/map-readiness-refresh`: returning home rereads current native statuses, refresh publication is serialized and completion explicitly refreshes readiness. Both builds, app lint and 152 feature/foundation/server tests pass. Actual native download/removal/redownload/Back and offline cold reopen pass; the original intermittent phone failure remains unconfirmed. See `work/map-readiness-refresh.md`.
 

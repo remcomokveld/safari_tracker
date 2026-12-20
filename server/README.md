@@ -41,6 +41,14 @@ server/build/install/server/bin/server revoke-token alice /tmp/safari-community-
 
 The server rereads the file on each authentication attempt, so atomic revocation is immediate. A missing/malformed file fails closed. Mount the **directory**, not an individual file, when using Docker, so atomic replacement of `testers.json` becomes visible inside the running container. An optional `expiresAt` timestamp can be included when preparing credential entries. Revocation does not delete published sightings or a tester's personal data.
 
+## Timestamped sighting confirmations
+
+Authenticated `POST /v1/confirmations` accepts `{id, sightingId, kind, observedAt}`. Both IDs are canonical UUID strings; `kind` is `seen` or `not_found`, and `observedAt` is ISO 8601. The target must already be a public sighting. Observations cannot predate their sighting or be more than five minutes ahead of the server clock. Reports use the same per-tester upload limit as sightings.
+
+Identical ID/payload/tester retries return 200 after the initial 201. A changed payload or tester returns 409; an unknown sighting returns 404. Reports are immutable and never delete or alter the original sighting. Public `GET /v1/confirmations?after=N&limit=100` means the authenticated community feed: it returns sequenced report metadata and a next cursor, not tester identities or credentials. Observation and server receipt timestamps remain separate so a late offline upload does not become a fresh observation.
+
+Deploy this server version before distributing the confirmation-capable app. That app expects both sighting and confirmation feeds; the previous server has no confirmation endpoint. The unreleased app schema adds current confirmation tables directly and requires an intentional app-data reset rather than migrations. Native and JVM acceptance use isolated local current-schema servers; do not confuse that with hosted deployment acceptance.
+
 ## Docker image
 
 ```sh
