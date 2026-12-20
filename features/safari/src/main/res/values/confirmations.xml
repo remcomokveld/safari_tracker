@@ -1,0 +1,12 @@
+<resources>
+    <string name="confirmation_title">Still there?</string>
+    <string name="confirmation_seen">I can see it</string>
+    <string name="confirmation_not_found">I looked but couldn’t find it</string>
+    <string name="confirmation_last_seen">Last confirmed: %1$s</string>
+    <string name="confirmation_last_not_found">Last looked, not found: %1$s</string>
+    <string name="confirmation_uncertain">An unsuccessful search doesn’t mean the animal has left.</string>
+    <string name="confirmation_pending">Your report: %1$s · %2$s\nWaiting to share</string>
+    <string name="confirmation_seen_short">Seen</string>
+    <string name="confirmation_not_found_short">Not found</string>
+    <string name="confirmation_save_error">Could not save this update. Please try again.</string>
+</resources>
