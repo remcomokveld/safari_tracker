@@ -1,46 +1,6 @@
-import java.util.Properties
+plugins { id("convention-application") }
 
-plugins {
-    alias(libs.plugins.conventionAppliction)
-}
-
-val maptilerLocalProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.isFile) file.inputStream().use { load(it) }
-}
-val maptilerKey = providers.environmentVariable("MAPTILER_API_KEY")
-    .orElse(maptilerLocalProperties.getProperty("MAPTILER_API_KEY", "")).get().trim()
-require(maptilerKey.matches(Regex("[A-Za-z0-9_-]*"))) { "MAPTILER_API_KEY contains unsupported characters" }
-
-android {
-    namespace = "dev.mokveld.safari"
-    defaultConfig {
-        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
-        buildConfigField("String", "MAPTILER_API_KEY", "\"$maptilerKey\"")
-        ndk {
-            // Reading through ProviderFactory makes the optional ABI a tracked configuration input.
-            // No filter means every ABI available in our native dependencies is packaged.
-            providers.gradleProperty("safari.abi").orNull?.let { abi ->
-                require(abi in setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")) {
-                    "Unsupported safari.abi '$abi'. Use armeabi-v7a, arm64-v8a, x86 or x86_64; omit the property for all ABIs."
-                }
-                abiFilters += abi
-            }
-        }
-    }
-    buildFeatures.buildConfig = true
-    buildFeatures.resValues = true
-    buildTypes {
-        debug {
-            manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security"
-        }
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-        }
-    }
-}
+android { namespace = "dev.mokveld.safari" }
 
 dependencies {
     implementation(libs.dna.dispatchers)

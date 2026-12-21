@@ -1,0 +1,60 @@
+# Build conventions
+
+Module build scripts declare convention plugins, dependencies and small pieces of
+module identity. Shared build policy belongs here. This follows the approach in
+Square's [Herding Elephants](https://developer.squareup.com/blog/herding-elephants/)
+and [ADR 0019](../adrs/0019-shared-build-conventions.md).
+
+| Convention | Role |
+| --- | --- |
+| `convention-root` | Root lifecycle and wrapper policy |
+| `convention-application` | Android application, SDK/compiler defaults, ABI selection, map key and release policy |
+| `convention-module` | Android library defaults |
+| `convention-development-tools` | Android development library and validated community connection inputs |
+| `convention-multiplatform-jvm` | JVM multiplatform target and `jvmAndAndroidMain` source group |
+| `convention-multiplatform` | Adds the Android library target to the JVM convention |
+| `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests |
+| `convention-database` | Asynchronous SQLDelight generation; module declares schema name and package |
+| `convention-jvm` | Kotlin/JVM, serialization, Java 17 and JUnit Platform |
+| `convention-jvm-application` | Adds application packaging to the JVM convention |
+
+For example, the server declares its role and entry point, then its product
+dependencies:
+
+```kotlin
+plugins { id("convention-jvm-application") }
+
+application { mainClass.set("dev.mokveld.safari.server.CommunityServerKt") }
+
+dependencies {
+    implementation(project(":community"))
+    // Server libraries belong here.
+}
+```
+
+The `jvm` build-logic subproject contains conventions without Android plugin
+dependencies. Both the normal build and `server-build` use these exact plugins;
+the standalone server and Docker build need no Android SDK. The Android
+conventions compose the JVM conventions through an implementation dependency.
+
+Configure each consuming project through its plugin. Avoid cross-project
+configuration and `afterEvaluate`. Use Gradle providers for build inputs so
+configuration-cache reuse tracks changes. Keep dependencies describing product
+relationships in the module; centralize shared compiler, target, test and
+packaging defaults here. Declare external plugin versions in the version
+catalogue and add their implementations to the appropriate convention project.
+
+Run the functional consumer tests with:
+
+```sh
+./gradlew -p build-logic test :jvm:test
+```
+
+They exercise ABI input changes and configuration-cache reuse, release policy,
+development endpoint validation, Java bytecode level, JVM tests/application
+packaging and shared multiplatform source compilation. Also validate actual app
+and standalone server builds when changing their conventions.
+
+Production code targets Java 17. Shared JVM and Android host tests run on Java 21
+because their coroutine dependencies require it; the server application and its
+tests use Java 17.

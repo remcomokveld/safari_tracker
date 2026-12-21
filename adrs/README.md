@@ -23,6 +23,7 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0016](0016-foreground-transfer-execution.md) | Foreground transfers independent of WorkManager entry points | Accepted |
 | [0017](0017-datastore-for-non-database-state.md) | DataStore for app-owned non-database state | Accepted |
 | [0018](0018-incremental-multiplatform-adoption.md) | Incremental multiplatform adoption | Accepted |
+| [0019](0019-shared-build-conventions.md) | Shared build conventions and declarative modules | Accepted |
 
 ## Keeping these records current
 

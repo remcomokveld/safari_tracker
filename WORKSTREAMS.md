@@ -12,6 +12,8 @@ Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 
 
 ## Current checkpoint: community-map beta
 
+Shared build conventions are restored on `codex/build-conventions` from main `5136b48` under ADR 0019. App/library/feature/server modules declare roles, dependencies and small identity metadata. Both ARM64 app variants, 171 HTTP-enabled integration tests, four functional convention tests and real-build configuration-cache reuse pass. Standalone server tests/packaging need no Android SDK. See `work/build-conventions.md` for validation and Docker details.
+
 The Still there? confirmation loop (ADR 0004) is implemented on `codex/sighting-confirmations` from main `46910d3`: authenticated immutable events, durable local outgoing/cached state and timestamped detail actions. All 143 feature and 27 server tests pass with HTTP enabled, as do both ARM64 builds and app lint. Normal/large-text previews and native offline/restart/reconnect/shared-cache checks pass. See `work/sighting-confirmations.md`. Deploy the server before distributing the new-schema phone build; clear app data rather than adding migrations. Marker expiry/freshness filtering and photos remain later work.
 
 Map readiness refresh is hardened on `codex/map-readiness-refresh`: returning home rereads current native statuses, refresh publication is serialized and completion explicitly refreshes readiness. Both builds, app lint and 152 feature/foundation/server tests pass. Actual native download/removal/redownload/Back and offline cold reopen pass; the original intermittent phone failure remains unconfirmed. See `work/map-readiness-refresh.md`.

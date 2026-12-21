@@ -1,0 +1,15 @@
+plugins {
+    `kotlin-dsl`
+}
+
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
+tasks.test { systemProperty("conventions.repo", rootDir.parentFile.absolutePath) }
+
+dependencies {
+    testImplementation(gradleTestKit())
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+    implementation(libs.kotlin.gradlePlugin)
+    implementation(libs.kotlin.serializationGradlePlugin)
+}

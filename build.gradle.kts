@@ -1,3 +1,1 @@
-tasks.wrapper {
-    distributionType = Wrapper.DistributionType.ALL
-}
+plugins { id("convention-root") }

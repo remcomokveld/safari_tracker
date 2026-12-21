@@ -5,8 +5,10 @@ WORKDIR /workspace
 COPY gradlew ./gradlew
 COPY gradle/wrapper ./gradle/wrapper
 COPY gradle/libs.versions.toml ./gradle/libs.versions.toml
+COPY build-logic ./build-logic
 COPY server-build ./server-build
 COPY community/build.gradle.kts ./community/build.gradle.kts
+COPY community/server-build.gradle.kts ./community/server-build.gradle.kts
 COPY community/src ./community/src
 COPY server/build.gradle.kts ./server/build.gradle.kts
 COPY server/src ./server/src
