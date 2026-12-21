@@ -6,6 +6,8 @@ plugins {
 }
 
 kotlin {
+    iosArm64()
+    iosSimulatorArm64()
     android {
         namespace = "dev.mokveld" + project.path.trim(':').replace(':', '.').replace('-', '.').let { if (it.isEmpty()) "" else ".$it" }
         compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -13,5 +15,11 @@ kotlin {
         androidResources.enable = true
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
-    sourceSets.androidMain.get().dependsOn(sourceSets.getByName("jvmAndAndroidMain"))
+    sourceSets {
+        androidMain.get().dependsOn(getByName("jvmAndAndroidMain"))
+        val iosMain = maybeCreate("iosMain")
+        iosMain.dependsOn(commonMain.get())
+        getByName("iosArm64Main").dependsOn(iosMain)
+        getByName("iosSimulatorArm64Main").dependsOn(iosMain)
+    }
 }

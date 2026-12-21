@@ -1,5 +1,8 @@
+@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+
 package dev.mokveld.safari.community
 
+import dev.mokveld.safari.data.local.safariIoDispatcher
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
@@ -7,13 +10,12 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import dev.mokveld.safari.data.local.SafariDatabase
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -30,16 +32,16 @@ internal fun summarizeConfirmations(values: List<ConfirmationEvidence>) = Confir
 class ConfirmationSync(private val database: SafariDatabase) {
     private val queries = database.confirmationsQueries
     private val lock = Mutex()
-    suspend fun publicIdentity(mapIdentity: String) = withContext(Dispatchers.IO) { queries.eligible(mapIdentity).awaitAsOneOrNull()?.id }
-    internal fun publicIdentityFlow(mapIdentity: String) = queries.eligible(mapIdentity).asFlow().mapToList(Dispatchers.IO).map { it.firstOrNull()?.id }
-    internal fun summary(sightingId: String) = queries.reports(sightingId).asFlow().mapToList(Dispatchers.IO).map { rows ->
+    suspend fun publicIdentity(mapIdentity: String) = withContext(safariIoDispatcher) { queries.eligible(mapIdentity).awaitAsOneOrNull()?.id }
+    internal fun publicIdentityFlow(mapIdentity: String) = queries.eligible(mapIdentity).asFlow().mapToList(safariIoDispatcher).map { it.firstOrNull()?.id }
+    internal fun summary(sightingId: String) = queries.reports(sightingId).asFlow().mapToList(safariIoDispatcher).map { rows ->
         summarizeConfirmations(rows.map { ConfirmationEvidence(ConfirmationKind.valueOf(it.kind), it.observedAt, it.pending != 0L) })
     }
 
-    suspend fun record(sightingId: String, kind: ConfirmationKind, observedAt: Instant, id: String = UUID.randomUUID().toString()) =
-        withContext(Dispatchers.IO + NonCancellable) {
-            require(UUID.fromString(id).toString() == id)
-            require(UUID.fromString(sightingId).toString() == sightingId)
+    suspend fun record(sightingId: String, kind: ConfirmationKind, observedAt: Instant, id: String = Uuid.random().toString()) =
+        withContext(safariIoDispatcher + NonCancellable) {
+            require(Uuid.parse(id).toString() == id)
+            require(Uuid.parse(sightingId).toString() == sightingId)
             val parent = queries.parent(sightingId).awaitAsOneOrNull() ?: error("This shared sighting is not available on this phone.")
             require(observedAt >= parent.observedAt)
             database.transaction {
@@ -67,8 +69,8 @@ class ConfirmationSync(private val database: SafariDatabase) {
             require(page.items.map { it.id }.distinct().size == page.items.size)
             var previous = cursor
             for (record in page.items) {
-                require(UUID.fromString(record.id).toString() == record.id)
-                require(UUID.fromString(record.sightingId).toString() == record.sightingId)
+                require(Uuid.parse(record.id).toString() == record.id)
+                require(Uuid.parse(record.sightingId).toString() == record.sightingId)
                 require(record.sequence > previous)
                 val existing = queries.cachedById(record.id).awaitAsOneOrNull()
                 if (existing != null) require(existing.sequence == record.sequence && existing.sightingId == record.sightingId &&

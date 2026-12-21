@@ -7,7 +7,9 @@ database { schema("SafariDatabase", packageName = "dev.mokveld.safari.data.local
 
 dependencies {
     commonMainApi(project(":community"))
-    jvmAndAndroidMainApi(project(":foundation:common-contract"))
+    commonMainApi(project(":foundation:common-contract"))
+    commonMainImplementation(libs.sqldelight.coroutines)
+    commonMainImplementation(libs.sqldelight.async)
     jvmAndAndroidMainImplementation(libs.kotlinx.serializationJson)
     jvmAndAndroidMainImplementation(libs.dna.dispatchers)
     androidMainImplementation(androidx.work.workRuntime)
