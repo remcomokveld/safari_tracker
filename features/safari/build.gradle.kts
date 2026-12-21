@@ -32,6 +32,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":community"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
@@ -41,7 +42,6 @@ kotlin {
             dependsOn(commonMain.get())
             dependencies {
                 api(project(":foundation:common-contract"))
-                implementation(project(":community"))
                 implementation(libs.kotlinx.serializationJson)
                 implementation(libs.dna.dispatchers)
             }
@@ -76,7 +76,6 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(project(":server"))
             implementation(project(":foundation:common"))
-            implementation(project.dependencies.testFixtures(project(":foundation:common")))
             implementation(libs.sqldelight.sqliteDriver)
             implementation(libs.dna.dispatchersTest)
             implementation(libs.kotlinx.coroutineTest)
