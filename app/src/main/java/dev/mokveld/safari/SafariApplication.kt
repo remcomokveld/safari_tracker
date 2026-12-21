@@ -5,6 +5,15 @@ import androidx.startup.AppInitializer
 import dev.mokveld.safari.overview.SafariGraph
 
 class SafariApplication : Application(), SafariGraph.Owner {
+    val configuration: dev.mokveld.safari.configuration.SafariConfiguration =
+        object : dev.mokveld.safari.configuration.SafariConfiguration {
+            override val developmentMode = BuildConfig.DEBUG
+            override val mapTilerKey = BuildConfig.MAPTILER_API_KEY
+            override val communityEndpoint = BuildConfig.COMMUNITY_ENDPOINT
+        }
+    val communityProvisioning: CommunityProvisioning = BuildCommunityAccess(BuildConfig.COMMUNITY_TESTER_TOKEN)
+    val development by lazy { dev.mokveld.safari.development.createDevelopmentFeatures() }
+
     override val safariGraph: SafariGraph by lazy {
         AppInitializer.getInstance(this)
             .initializeComponent(AppGraphInitializer::class.java).safariGraph

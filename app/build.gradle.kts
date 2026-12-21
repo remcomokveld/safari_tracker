@@ -1,12 +1,24 @@
 import java.net.URI
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.conventionAppliction)
 }
 
+val maptilerLocalProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+val maptilerKey = providers.environmentVariable("MAPTILER_API_KEY")
+    .orElse(maptilerLocalProperties.getProperty("MAPTILER_API_KEY", "")).get().trim()
+require(maptilerKey.matches(Regex("[A-Za-z0-9_-]*"))) { "MAPTILER_API_KEY contains unsupported characters" }
+
 android {
     namespace = "dev.mokveld.safari"
     defaultConfig {
+        buildConfigField("String", "MAPTILER_API_KEY", "\"$maptilerKey\"")
+        buildConfigField("String", "COMMUNITY_TESTER_TOKEN", "\"\"")
+        buildConfigField("String", "COMMUNITY_ENDPOINT", "\"\"")
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a")
         }
@@ -26,7 +38,7 @@ android {
             require(token.isEmpty() || token.matches(Regex("[A-Za-z0-9_-]{43,128}"))) {
                 "Invalid community tester token format"
             }
-            resValue("string", "community_base_url", endpoint)
+            buildConfigField("String", "COMMUNITY_ENDPOINT", "\"$endpoint\"")
             // Personal debug APK only. Release never receives this field or its value.
             buildConfigField("String", "COMMUNITY_TESTER_TOKEN", "\"$token\"")
         }
@@ -44,6 +56,8 @@ dependencies {
     implementation(androidx.composeMaterial3.material3)
     implementation(androidx.navigation3.navigation3Ui)
     implementation(androidx.lifecycle.lifecycleViewmodelNavigation3)
+    debugImplementation(libs.maplibre.compose)
+    debugImplementation(libs.kotlinx.serializationJson)
     implementation(project(":features:safari"))
     implementation(project(":foundation:common"))
 }

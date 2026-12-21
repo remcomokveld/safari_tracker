@@ -1,0 +1,84 @@
+package dev.mokveld.safari.development
+
+import dev.mokveld.safari.configuration.DevelopmentFeatures
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
+import dev.mokveld.safari.data.SafariState
+import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.overview.SafariGraph
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+
+private fun developmentSafariState(activity: ComponentActivity, normal: SafariState): SafariState {
+    val graph = (activity.application as SafariGraph.Owner).safariGraph
+    return object : SafariState by normal {
+        override suspend fun start(waypoint: Waypoint) {
+            // Never reinterpret a pre-existing real drive as a replay.
+            if (graph.safariDataSource.hasActiveSafari()) return
+            // SQL activation replaces the idle Compose branch and cancels its scope. Finish this
+            // bounded durable transition even when that branch is disposed.
+            withContext(NonCancellable) {
+                graph.experienceRepository.setDevelopmentReplayPending(Clock.System.now())
+                try { normal.start(waypoint) }
+                catch (failure: Exception) {
+                    // A known failed start has no replay intent to recover. Process death leaves it durable.
+                    graph.experienceRepository.setDevelopmentReplayPending(null)
+                    throw failure
+                }
+                val session = graph.safariDataSource.getActiveSessionStream().first { it != null }!!
+                graph.experienceRepository.setDevelopmentReplayDrive(session.startTime)
+                activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+            }
+        }
+        override fun finish() {
+            activity.stopService(Intent(activity, DevelopmentReplayService::class.java))
+            normal.finish()
+        }
+    }
+}
+
+private fun resumeDevelopmentDrive(activity: ComponentActivity) {
+    activity.lifecycleScope.launch {
+        val graph = (activity.application as SafariGraph.Owner).safariGraph
+        val session = graph.safariDataSource.getActiveSessionStream().first()
+        if (session != null) {
+            val first = graph.safariDataSource.getWaypoints(session.id).first().firstOrNull()
+            if (graph.experienceRepository.recoverDevelopmentReplay(session.startTime, first?.location == developmentIdleWaypoint().location)) {
+                // Opening storage can finish after the user backgrounds this activity. Android
+                // permits this recovery start only while visible; keep the journal untouched.
+                activity.lifecycle.withResumed {
+                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        try { activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java)) }
+                        catch (_: android.app.ForegroundServiceStartNotAllowedException) {
+                            android.util.Log.i("SafariReplay", "Replay recovery deferred until the next visible launch")
+                        }
+                    } else activity.startForegroundService(Intent(activity, DevelopmentReplayService::class.java))
+                }
+            }
+        }
+    }
+}
+
+fun developmentIdleWaypoint(): Waypoint = Waypoint(Clock.System.now(), -25.005378, 31.5948369)
+
+private fun stopDevelopmentDrive(context: android.content.Context) {
+    context.stopService(Intent(context, DevelopmentReplayService::class.java))
+}
+
+/** Read-only native failure probe; never changes a saved pack or journal. */
+private fun developmentLaunchMapStyle(activity: android.app.Activity?, styleUrl: String): String =
+    if (activity?.intent?.getBooleanExtra("dev.mokveld.safari.TEST_FAILED_LAUNCH_STYLE", false) == true)
+        "file:///android_asset/missing-launch-verification-style.json" else styleUrl
+
+internal fun createDevelopmentFeatures(): DevelopmentFeatures = object : DevelopmentFeatures {
+    override fun safariState(activity: ComponentActivity, normal: SafariState) = developmentSafariState(activity, normal)
+    override fun resume(activity: ComponentActivity) = resumeDevelopmentDrive(activity)
+    override fun idleWaypoint() = developmentIdleWaypoint()
+    override fun stop(context: android.content.Context) = stopDevelopmentDrive(context)
+    override fun launchMapStyle(activity: android.app.Activity?, styleUrl: String) = developmentLaunchMapStyle(activity, styleUrl)
+}

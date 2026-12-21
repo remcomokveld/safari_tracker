@@ -7,9 +7,8 @@ import kotlinx.coroutines.CancellationException
 import java.io.File
 
 /** One-time personal debug build provisioning; manual settings and paused credentials win. */
-internal object BuildCommunityAccess {
-    suspend fun provision(context: Context, repository: CommunityAccessRepository) {
-        val token = BuildConfig.COMMUNITY_TESTER_TOKEN
+internal class BuildCommunityAccess(private val token: String) : CommunityProvisioning {
+    override suspend fun provision(context: Context, repository: CommunityAccessRepository) {
         if (token.isBlank()) return
         val marker = File(context.noBackupFilesDir, "community-build-access-provisioned")
         try {

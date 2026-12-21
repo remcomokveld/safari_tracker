@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 class MainActivity : FragmentActivity() {
     private val launchSplash by lazy {
         dev.mokveld.safari.startup.LaunchSplashGate(lifecycleScope, onReleased = { reason ->
-            if (BuildConfig.DEBUG) android.util.Log.d("SafariSplash", "Released: $reason")
+            if (appGraph.safariGraph.configuration.developmentMode) android.util.Log.d("SafariSplash", "Released: $reason")
         })
     }
 
@@ -52,7 +52,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        dev.mokveld.safari.development.resumeDevelopmentDrive(this)
+        appGraph.safariGraph.development.resume(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,8 +64,8 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
         val prepared = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
-        val safariState = dev.mokveld.safari.development.developmentSafariState(this, prepared)
-        if (!BuildConfig.DEBUG) {
+        val safariState = safariGraph.development.safariState(this, prepared)
+        if (!safariGraph.configuration.developmentMode) {
             val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
             lifecycleScope.launch { repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) } }
         }

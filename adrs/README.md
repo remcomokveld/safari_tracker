@@ -20,6 +20,7 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0013](0013-durable-offline-downloads.md) | Durable user-requested offline map downloads with WorkManager | Accepted |
 | [0014](0014-community-map-identities.md) | Durable community-map identity and offline projection | Accepted |
 | [0015](0015-current-schema-only-during-development.md) | One current schema during early development | Accepted |
+| [0016](0016-incremental-multiplatform-adoption.md) | Incremental multiplatform adoption | Accepted |
 
 ## Keeping these records current
 
