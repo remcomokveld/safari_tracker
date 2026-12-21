@@ -22,5 +22,3 @@ fun retryAfterInstant(value: String?, now: Instant): Instant {
     }.getOrNull() ?: (now + 1.minutes)
     return maxOf(now + 1.seconds, deadline)
 }
-
-internal expect fun parseHttpDate(value: String): Instant?

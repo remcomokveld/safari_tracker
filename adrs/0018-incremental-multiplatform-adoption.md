@@ -18,7 +18,7 @@ Adopt Compose Multiplatform with Android as the only target. Keep existing sourc
 
 The Android KMP library has one variant. Android UI, manifests, resources and assets remain in the Android source set. Compose dependencies are available in `commonMain` for shared UI as targets are added. SQLDelight schemas and their models live in the common source set. Host tests remain Android host tests until the JVM target is introduced.
 
-The community module keeps HTTP engine selection, HTTP date parsing and bundled catalogue loading in its Android and JVM source set. The foundation implementation shares its DataStore provider and network executor. Platform source sets provide storage locations, SQL drivers, resources and HTTP clients through Metro. The standalone server build continues to use the JVM target without Android tooling.
+The community module parses HTTP dates in common code with kotlinx-datetime. HTTP engine selection and bundled catalogue loading remain in its Android and JVM source set. The foundation implementation shares its DataStore provider and network executor. Platform source sets provide storage locations, SQL drivers, resources and HTTP clients through Metro. The standalone server build continues to use the JVM target without Android tooling.
 
 ## Open questions
 
