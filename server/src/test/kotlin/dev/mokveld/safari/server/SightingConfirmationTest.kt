@@ -2,10 +2,14 @@ package dev.mokveld.safari.server
 
 import dev.mokveld.safari.community.*
 import io.ktor.client.request.*
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -71,7 +75,12 @@ class SightingConfirmationTest {
         assertEquals(HttpStatusCode.NotFound, post(value.copy(id = UUID.randomUUID().toString(), sightingId = UUID.randomUUID().toString())))
         assertEquals(HttpStatusCode.BadRequest, client.get("/v1/confirmations?after=-1") { bearerAuth(token) }.status)
         assertEquals(HttpStatusCode.BadRequest, client.get("/v1/confirmations?limit=101") { bearerAuth(token) }.status)
-        assertEquals(HttpStatusCode.OK, client.get("/v1/confirmations?after=0&limit=100") { bearerAuth(token) }.status)
+        assertEquals(HttpStatusCode.Created, post(value.copy(id = UUID.randomUUID().toString(), kind = ConfirmationKind.NotFound)))
+        val feed = client.get("/v1/confirmations?after=0&limit=100") { bearerAuth(token) }
+        assertEquals(HttpStatusCode.OK, feed.status)
+        val kinds = Json.parseToJsonElement(feed.bodyAsText()).jsonObject.getValue("items").jsonArray
+            .map { it.jsonObject.getValue("kind").jsonPrimitive.content }
+        assertEquals(listOf("Seen", "NotFound"), kinds)
     }
 
     @Test fun `real shared Ktor client exchanges confirmations with the server`() = runBlocking {

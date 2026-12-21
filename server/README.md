@@ -43,7 +43,7 @@ The server rereads the file on each authentication attempt, so atomic revocation
 
 ## Timestamped sighting confirmations
 
-Authenticated `POST /v1/confirmations` accepts `{id, sightingId, kind, observedAt}`. Both IDs are canonical UUID strings; `kind` is `seen` or `not_found`, and `observedAt` is ISO 8601. The target must already be a public sighting. Observations cannot predate their sighting or be more than five minutes ahead of the server clock. Reports use the same per-tester upload limit as sightings.
+Authenticated `POST /v1/confirmations` accepts `{id, sightingId, kind, observedAt}`. Both IDs are canonical UUID strings; `kind` uses the enum entry names `Seen` or `NotFound`, and `observedAt` is ISO 8601. The target must already be a public sighting. Observations cannot predate their sighting or be more than five minutes ahead of the server clock. Reports use the same per-tester upload limit as sightings.
 
 Identical ID/payload/tester retries return 200 after the initial 201. A changed payload or tester returns 409; an unknown sighting returns 404. Reports are immutable and never delete or alter the original sighting. Authenticated `GET /v1/confirmations?after=N&limit=100` returns sequenced report metadata and a next cursor, not tester identities or credentials. Observation and server receipt timestamps remain separate so a late offline upload does not become a fresh observation.
 

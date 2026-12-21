@@ -26,6 +26,8 @@ Confirmation eligibility, abuse prevention, marker expiry/fading rules, movement
 
 ## First closed-test implementation
 
+Confirmation kinds use their Kotlin enum entry names directly in JSON (`Seen`, `NotFound`), without custom serial-name aliases.
+
 Offer actions only for cached public sightings, including a personal sighting whose public identity has returned from the server. Demo and personal-only species have no confirmation actions. Save each explicit report durably before sharing; a stable UUID makes retrying an uncertain acknowledgement idempotent. Reports are immutable and retain their observation timestamp and distinct server receipt timestamp.
 
 The authenticated tester identity owns retry deduplication on the server; it is not exposed in the public feed. Use the existing per-tester upload/download limits. Reject unknown parent sightings, reports predating the sighting, and observation times more than five minutes in the future. Production eligibility/moderation remains separate from this invite-only policy.

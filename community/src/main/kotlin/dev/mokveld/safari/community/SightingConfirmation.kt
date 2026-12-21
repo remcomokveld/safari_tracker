@@ -1,13 +1,12 @@
 package dev.mokveld.safari.community
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
 @Serializable
 enum class ConfirmationKind {
-    @SerialName("seen") Seen,
-    @SerialName("not_found") NotFound,
+    Seen,
+    NotFound,
 }
 
 @Serializable
