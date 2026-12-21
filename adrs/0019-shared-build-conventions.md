@@ -1,7 +1,7 @@
 # 0019: Shared build conventions and declarative modules
 
 - Status: Accepted
-- Implementation: Convention extraction implemented; validation in progress.
+- Implementation: Implemented. App and server builds, 171 integration tests and four functional convention tests pass; real-build configuration-cache reuse is verified. See [validation notes](../work/build-conventions.md).
 
 ## Context
 
