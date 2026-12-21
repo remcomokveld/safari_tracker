@@ -1,10 +1,5 @@
-plugins {
-    kotlin("jvm")
-    kotlin("plugin.serialization")
-    application
-}
+plugins { id("convention-jvm-application") }
 
-kotlin { jvmToolchain(17) }
 application { mainClass.set("dev.mokveld.safari.server.CommunityServerKt") }
 
 dependencies {
@@ -17,11 +12,4 @@ dependencies {
     implementation(libs.sqlite.jdbc)
     testImplementation(libs.ktor.server.testHost)
     testImplementation(libs.kotlinx.serializationJson)
-    testImplementation(platform(libs.junit.bom))
-    testImplementation(libs.junit.jupiter)
-    testRuntimeOnly(libs.junit.launcher)
-}
-
-tasks.test {
-    useJUnitPlatform()
 }

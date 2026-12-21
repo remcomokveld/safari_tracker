@@ -6,6 +6,14 @@
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
 !gradle/libs.versions.toml
+!build-logic/
+!build-logic/build.gradle.kts
+!build-logic/settings.gradle.kts
+!build-logic/jvm/
+!build-logic/jvm/build.gradle.kts
+!build-logic/jvm/src/
+!build-logic/jvm/src/main/
+!build-logic/jvm/src/main/**
 !server-build/
 !server-build/build.gradle.kts
 !server-build/settings.gradle.kts

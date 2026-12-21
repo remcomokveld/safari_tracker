@@ -15,7 +15,7 @@ android {
             minorApiLevel = 2
         }
     }
-    namespace = "dev.mokveld.${path.replace("-", ":").split(":").filter { it.isNotEmpty() }.joinToString(".")}"
+    namespace = "dev.mokveld" + path.trim(':').replace(':', '.').replace('-', '.').let { if (it.isEmpty()) "" else ".$it" }
     defaultConfig {
         minSdk = 26
     }
@@ -32,7 +32,7 @@ android {
 }
 
 composeCompiler {
-    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
+    stabilityConfigurationFiles.add(layout.projectDirectory.file(relativePath(rootDir.resolve("stability_config.conf"))))
 }
 
 extensions.create<ContractDependenciesExtension>("contractDependencies")
@@ -45,7 +45,7 @@ kotlin {
     }
 }
 
-tasks.withType<Test> { useJUnitPlatform() }
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 dependencies {
     implementation(platform(androidXLibrary("compose-composeBom")))
