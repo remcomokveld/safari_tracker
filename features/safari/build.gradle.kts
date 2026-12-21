@@ -30,6 +30,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            api(project(":community"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
@@ -37,7 +38,6 @@ kotlin {
         }
         androidMain.dependencies {
             api(project(":foundation:common-contract"))
-            implementation(project(":community"))
             implementation(project.dependencies.platform(androidXLibrary("compose-composeBom")))
             implementation(androidXLibrary("composeUi-uiToolingPreview"))
             implementation(androidXLibrary("composeMaterial-materialIconsExtended"))
@@ -57,7 +57,6 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(project(":server"))
             implementation(project(":foundation:common"))
-            implementation(project.dependencies.testFixtures(project(":foundation:common-contract")))
             implementation(libs.sqldelight.sqliteDriver)
             implementation(libs.dna.dispatchersTest)
             implementation(libs.kotlinx.coroutineTest)

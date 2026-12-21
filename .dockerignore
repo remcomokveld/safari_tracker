@@ -11,6 +11,7 @@
 !server-build/settings.gradle.kts
 !community/
 !community/build.gradle.kts
+!community/server-build.gradle.kts
 !community/src/
 !community/src/**
 !server/

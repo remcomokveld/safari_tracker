@@ -13,4 +13,5 @@ dependencyResolutionManagement {
 rootProject.name = "safari-server-build"
 include(":community", ":server")
 project(":community").projectDir = file("../community")
+project(":community").buildFileName = "server-build.gradle.kts"
 project(":server").projectDir = file("../server")
