@@ -10,7 +10,7 @@ The app needs a path to iOS and desktop integration tests. The Android library c
 
 ## Decision
 
-Convert the Safari feature to Kotlin Multiplatform with Android as its only target first. Keep the Android application as the entry point. Supply variant configuration and development behavior through interfaces provided by the application Metro graph. Keep development services and activities in the app debug sources.
+Convert the Safari feature to Kotlin Multiplatform with Android as its only target first. Keep the Android application as the entry point. Supply variant configuration and development behavior through interfaces provided by the application Metro graph. Keep Android application code in the main source set. Select development behavior through build configuration and the application graph. Disable development components in the release manifest and use R8 to remove unused code.
 
 Adopt Compose Multiplatform next, then add JVM and iOS targets as separate steps. Keep the existing Gradle module boundaries during this work.
 

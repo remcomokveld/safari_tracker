@@ -75,7 +75,7 @@ private fun developmentLaunchMapStyle(activity: android.app.Activity?, styleUrl:
     if (activity?.intent?.getBooleanExtra("dev.mokveld.safari.TEST_FAILED_LAUNCH_STYLE", false) == true)
         "file:///android_asset/missing-launch-verification-style.json" else styleUrl
 
-internal fun createDevelopmentFeatures(): DevelopmentFeatures = object : DevelopmentFeatures {
+internal class AndroidDevelopmentFeatures : DevelopmentFeatures {
     override fun safariState(activity: ComponentActivity, normal: SafariState) = developmentSafariState(activity, normal)
     override fun resume(activity: ComponentActivity) = resumeDevelopmentDrive(activity)
     override fun idleWaypoint() = developmentIdleWaypoint()

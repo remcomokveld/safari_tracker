@@ -11,8 +11,15 @@ class SafariApplication : Application(), SafariGraph.Owner {
             override val mapTilerKey = BuildConfig.MAPTILER_API_KEY
             override val communityEndpoint = BuildConfig.COMMUNITY_ENDPOINT
         }
-    val communityProvisioning: CommunityProvisioning = BuildCommunityAccess(BuildConfig.COMMUNITY_TESTER_TOKEN)
-    val development by lazy { dev.mokveld.safari.development.createDevelopmentFeatures() }
+    val communityProvisioning: CommunityProvisioning =
+        if (BuildConfig.DEBUG) BuildCommunityAccess(BuildConfig.COMMUNITY_TESTER_TOKEN)
+        else object : CommunityProvisioning {
+            override suspend fun provision(context: android.content.Context, repository: dev.mokveld.safari.community.CommunityAccessRepository) = Unit
+        }
+    val development: dev.mokveld.safari.configuration.DevelopmentFeatures by lazy {
+        if (BuildConfig.DEBUG) dev.mokveld.safari.development.AndroidDevelopmentFeatures()
+        else object : dev.mokveld.safari.configuration.DevelopmentFeatures {}
+    }
 
     override val safariGraph: SafariGraph by lazy {
         AppInitializer.getInstance(this)

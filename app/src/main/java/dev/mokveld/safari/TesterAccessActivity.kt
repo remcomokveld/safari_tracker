@@ -14,10 +14,11 @@ import dev.mokveld.safari.community.CommunityJobs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Debug-only provisioning tool, kept separate from map/capture and omitted from release builds. */
+/** Development provisioning tool. Disabled in release builds. */
 class TesterAccessActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!BuildConfig.DEBUG) { finish(); return }
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val repository = appGraph.safariGraph.communityAccessRepository
         val form = LinearLayout(this).apply {

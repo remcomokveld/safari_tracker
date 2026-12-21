@@ -16,6 +16,9 @@ require(maptilerKey.matches(Regex("[A-Za-z0-9_-]*"))) { "MAPTILER_API_KEY contai
 android {
     namespace = "dev.mokveld.safari"
     defaultConfig {
+        manifestPlaceholders["developmentComponentsEnabled"] = "false"
+        manifestPlaceholders["developmentToolExported"] = "false"
+        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
         buildConfigField("String", "MAPTILER_API_KEY", "\"$maptilerKey\"")
         buildConfigField("String", "COMMUNITY_TESTER_TOKEN", "\"\"")
         buildConfigField("String", "COMMUNITY_ENDPOINT", "\"\"")
@@ -34,6 +37,9 @@ android {
     buildFeatures.resValues = true
     buildTypes {
         debug {
+            manifestPlaceholders["developmentComponentsEnabled"] = "true"
+            manifestPlaceholders["developmentToolExported"] = "true"
+            manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security"
             val endpoint = providers.gradleProperty("SAFARI_COMMUNITY_BASE_URL")
                 .orElse("https://safari-community-testing.up.railway.app").get().trim().trimEnd('/')
             val uri = URI(endpoint)
@@ -46,8 +52,13 @@ android {
                 "Invalid community tester token format"
             }
             buildConfigField("String", "COMMUNITY_ENDPOINT", "\"$endpoint\"")
-            // Personal debug APK only. Release never receives this field or its value.
+            // The release default is empty. Only debug builds receive the supplied token.
             buildConfigField("String", "COMMUNITY_TESTER_TOKEN", "\"$token\"")
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
 }
@@ -64,8 +75,8 @@ dependencies {
     implementation(androidx.composeMaterial3.material3)
     implementation(androidx.navigation3.navigation3Ui)
     implementation(androidx.lifecycle.lifecycleViewmodelNavigation3)
-    debugImplementation(libs.maplibre.compose)
-    debugImplementation(libs.kotlinx.serializationJson)
+    implementation(libs.maplibre.compose)
+    implementation(libs.kotlinx.serializationJson)
     implementation(project(":features:safari"))
     implementation(project(":foundation:common"))
 }
