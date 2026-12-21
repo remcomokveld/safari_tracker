@@ -1,5 +1,6 @@
 package dev.mokveld.safari.server
 
+import dev.mokveld.safari.community.SightingConfirmation
 import dev.mokveld.safari.community.PublicSighting
 import dev.mokveld.safari.community.BundledParkCatalogue
 import dev.mokveld.safari.community.ParkCatalogue
@@ -95,6 +96,12 @@ private fun Route.downloads(store: CommunityStore, catalogue: ParkCatalogue) {
                 else -> call.respond(catalogue)
             }
         }
+        get("/confirmations") {
+            val after = call.request.queryParameters["after"]?.toLongOrNull() ?: if ("after" in call.request.queryParameters) -1 else 0
+            val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: if ("limit" in call.request.queryParameters) -1 else 100
+            if (after < 0 || limit !in 1..100) call.respondText("Invalid cursor or limit", status = HttpStatusCode.BadRequest)
+            else call.respond(withContext(Dispatchers.IO) { store.confirmationChanges(after, limit) })
+        }
         get("/sightings") {
             val after = call.request.queryParameters["after"]?.toLongOrNull() ?: if ("after" in call.request.queryParameters) -1 else 0
             val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: if ("limit" in call.request.queryParameters) -1 else 100
@@ -107,6 +114,26 @@ private fun Route.downloads(store: CommunityStore, catalogue: ParkCatalogue) {
 }
 
 private fun Route.uploads(store: CommunityStore) {
+        post("/confirmations") {
+            try {
+                val length = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+                require(length != null && length in 1..4096)
+                val value = call.receive<SightingConfirmation>()
+                val reporter = checkNotNull(call.principal<UserIdPrincipal>()).name
+                val result = withContext(Dispatchers.IO) { store.publishConfirmation(value, reporter) }
+                val status = when (result) {
+                    CommunityStore.ConfirmationPublication.Created -> HttpStatusCode.Created
+                    CommunityStore.ConfirmationPublication.Duplicate -> HttpStatusCode.OK
+                    CommunityStore.ConfirmationPublication.Conflict -> HttpStatusCode.Conflict
+                    CommunityStore.ConfirmationPublication.UnknownSighting -> HttpStatusCode.NotFound
+                }
+                call.respondText("{}", ContentType.Application.Json, status)
+            } catch (_: IllegalArgumentException) {
+                call.respondText("Invalid sighting confirmation", status = HttpStatusCode.BadRequest)
+            } catch (_: BadRequestException) {
+                call.respondText("Invalid sighting confirmation", status = HttpStatusCode.BadRequest)
+            }
+        }
         post("/sightings") {
             try {
                 val length = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()

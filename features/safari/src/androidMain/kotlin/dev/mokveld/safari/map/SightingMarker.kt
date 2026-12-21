@@ -1,5 +1,7 @@
 package dev.mokveld.safari.map
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -65,7 +67,9 @@ internal fun SightingDetails(sighting: Sighting, dismiss: () -> Unit) {
     }
     val label = sightingTimeLabel(sighting.time, now)
     ModalBottomSheet(onDismissRequest = dismiss) {
-        SightingDetailsContent(sighting, label, dismiss)
+        SightingDetailsContent(sighting, label, dismiss) {
+            key(sighting.id) { SightingConfirmations(sighting, now) }
+        }
     }
 }
 
@@ -82,8 +86,8 @@ internal fun sightingDaysAgo(time: Instant, now: Instant, zone: ZoneId): Long = 
 ).coerceAtLeast(0)
 
 @Composable
-private fun SightingDetailsContent(sighting: Sighting, timeLabel: String, dismiss: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun SightingDetailsContent(sighting: Sighting, timeLabel: String, dismiss: () -> Unit, followUp: @Composable () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(sighting.animal.commonName, style = MaterialTheme.typography.titleLarge)
@@ -93,6 +97,7 @@ private fun SightingDetailsContent(sighting: Sighting, timeLabel: String, dismis
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.sighting_close))
             }
         }
+        followUp()
     }
 }
 

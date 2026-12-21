@@ -37,11 +37,14 @@ class CommunityTransfers private constructor(private val context: Context) {
                     CommunitySyncDiagnostics.record(context, "Catalogue refresh", access.endpoint, attempt, failure)
                     catalogueFailed = true
                 }
-                sync.sync(transport)
+                communityTransferPass(
+                    sightings = { sync.sync(transport) },
+                    confirmations = { graph.safariDataSource.confirmations.sync(transport) },
+                )
             }
             credentials.clearDelay(access.generation)
             if (!catalogueFailed) CommunitySyncDiagnostics.record(context, "Community sync", access.endpoint, attempt)
-            if (!catalogueFailed && sync.pendingWork().first().isEmpty()) TransferOutcome.Complete else TransferOutcome.Retry
+            if (!catalogueFailed && sync.pendingCount().first() == 0L) TransferOutcome.Complete else TransferOutcome.Retry
         } catch (limited: CommunityRateLimitedException) {
             CommunitySyncDiagnostics.record(context, "Rate limited", access.endpoint, attempt, limited)
             credentials.defer(access.generation, limited.retryAt)

@@ -45,8 +45,8 @@ class CommunityJobsInitializer : Initializer<Unit> {
         val scope = CoroutineScope(SupervisorJob())
         scope.launch(scope.dispatchers.io) { application.appGraph.communityProvisioning?.provision(application, graph.communityAccessRepository) }
         scope.launch(scope.dispatchers.io) {
-            sync.pendingWork().collect { pending ->
-                if (pending.isNotEmpty()) {
+            sync.pendingCount().collect { pending ->
+                if (pending > 0) {
                     transfers.request()
                     CommunityJobs.schedule(application, immediate = true)
                 }
