@@ -24,7 +24,7 @@ Confirmation records need their own durable synchronization and duplicate handli
 
 Confirmation eligibility, abuse prevention, marker expiry/fading rules, movement to a new location, and grouping multiple reports of the same encounter remain undecided.
 
-## First closed-test implementation
+## Implementation
 
 Confirmation kinds use their Kotlin enum entry names directly in JSON (`Seen`, `NotFound`), without custom serial-name aliases.
 
