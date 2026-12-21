@@ -1,54 +1,83 @@
-import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    alias(libs.plugins.conventionModule)
+    id("org.jetbrains.kotlin.multiplatform")
+    id("com.android.kotlin.multiplatform.library")
+    alias(libs.plugins.composeMultiplatform)
+    id("org.jetbrains.kotlin.plugin.compose")
+    kotlin("plugin.power-assert")
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("dev.zacsweers.metro")
     alias(libs.plugins.sqldelight)
 }
 
-val maptilerLocalProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.isFile) file.inputStream().use { load(it) }
-}
-val maptilerKey = providers.environmentVariable("MAPTILER_API_KEY")
-    .orElse(maptilerLocalProperties.getProperty("MAPTILER_API_KEY", "")).get().trim()
-require(maptilerKey.matches(Regex("[A-Za-z0-9_-]*"))) { "MAPTILER_API_KEY contains unsupported characters" }
+kotlin {
+    android {
+        namespace = "dev.mokveld.features.safari"
+        compileSdk {
+            version = release(37) { minorApiLevel = 2 }
+        }
+        minSdk = 26
+        androidResources.enable = true
+        withHostTest { isIncludeAndroidResources = true }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
 
-android {
-    buildFeatures { buildConfig = true }
-    defaultConfig { buildConfigField("String", "MAPTILER_API_KEY", "\"$maptilerKey\"") }
+    compilerOptions {
+        optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
+        optIn.add("kotlinx.serialization.ExperimentalSerializationApi")
+    }
 
-    testOptions {
-        unitTests.isIncludeAndroidResources = true
+    sourceSets {
+        commonMain.dependencies {
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.material3)
+        }
+        androidMain.dependencies {
+            api(project(":foundation:common-contract"))
+            implementation(project(":community"))
+            implementation(project.dependencies.platform(androidXLibrary("compose-composeBom")))
+            implementation(androidXLibrary("composeUi-uiToolingPreview"))
+            implementation(androidXLibrary("composeMaterial-materialIconsExtended"))
+            implementation(libs.kotlinx.serializationJson)
+            implementation(libs.dna.dispatchers)
+            implementation(androidx.work.workRuntime)
+            implementation(androidx.activity.activityCompose)
+            implementation(androidx.lifecycle.lifecycleProcess)
+            implementation(androidx.lifecycle.lifecycleService)
+            implementation(androidx.core.core)
+            implementation(libs.logcat)
+            implementation(libs.maplibre.compose)
+            implementation(libs.maptiler.sdk)
+            implementation(libs.play.services.location)
+            implementation(libs.kotlinx.coroutines.play.services)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(project(":server"))
+            implementation(project(":foundation:common"))
+            implementation(project.dependencies.testFixtures(project(":foundation:common-contract")))
+            implementation(libs.sqldelight.sqliteDriver)
+            implementation(libs.dna.dispatchersTest)
+            implementation(libs.kotlinx.coroutineTest)
+            implementation(project.dependencies.platform(libs.junit.bom))
+            implementation(libs.junit.jupiter)
+            implementation("androidx.work:work-testing:2.12.0")
+            implementation("androidx.room:room-runtime:2.8.4")
+            implementation("org.robolectric:robolectric:4.18.1")
+            implementation("junit:junit:4.13.2")
+            runtimeOnly(libs.junit.launcher)
+            runtimeOnly("org.junit.vintage:junit-vintage-engine")
+        }
     }
 }
 
-contractDependencies {
-    foundation("common")
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("stability_config.conf"))
 }
 
-dependencies {
-    implementation(project(":community"))
-    testImplementation(project(":server"))
-    implementation(androidx.work.workRuntime)
-    implementation(androidx.activity.activityCompose)
-    implementation(androidx.lifecycle.lifecycleProcess)
-    implementation(androidx.lifecycle.lifecycleService)
-    implementation(androidx.core.core)
-    implementation(libs.logcat)
-    implementation(androidx.composeMaterial.materialIconsExtended)
-    implementation(libs.maplibre.compose)
-    implementation(libs.maptiler.sdk)
-    implementation(libs.play.services.location)
-    implementation(libs.kotlinx.coroutines.play.services)
-    testImplementation(libs.sqldelight.sqliteDriver)
-    testImplementation(project(":foundation:common"))
-    testImplementation("androidx.work:work-testing:2.12.0")
-    testImplementation("androidx.room:room-runtime:2.8.4")
-    testImplementation("org.robolectric:robolectric:4.18.1")
-    testImplementation("junit:junit:4.13.2")
-    testRuntimeOnly("org.junit.vintage:junit-vintage-engine")
-
-}
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 sqldelight {
     databases {

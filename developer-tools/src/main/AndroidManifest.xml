@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <application android:networkSecurityConfig="@xml/community_network_security" tools:replace="android:networkSecurityConfig">
+        <activity android:name="dev.mokveld.safari.TesterAccessActivity" android:label="Safari tester access"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name="dev.mokveld.safari.offline.OfflineCoverageActivity"
+            android:exported="true" />
+        <service android:name="dev.mokveld.safari.development.DevelopmentReplayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Developer-initiated deterministic local route playback for testing safari recording in the background; no physical GPS or network synchronization is performed by this service." />
+        </service>
+    </application>
+</manifest>

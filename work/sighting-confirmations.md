@@ -19,3 +19,9 @@ Validation:
 Rollout: deploy the server change before distributing this client, then intentionally clear Safari Tracker app data for the new current schema. No migrations, backfills or old-server fallback are included. The new client queries the confirmation feed and would retry against a server without it, so no hosted-ready phone build is claimed before deployment. Physical two-phone/background-OS acceptance remains separate. Marker fading/filtering by confirmation freshness, expiry, encounter grouping, production moderation and photo import remain later work.
 
 Commits: 5cd79a1 (server/protocol), de8b104 (durable client/recovery), 0b5d36b (detail actions and previews), followed by this acceptance record.
+
+## Integration with Android-only Kotlin/Compose Multiplatform
+
+Merged main `a152e16` (PRs #14/#15) into PR #13. Confirmation code/resources now live in androidMain, host tests in androidHostTest and SQLDelight schema in commonMain. The detail panel reads the injected SafariConfiguration community endpoint; no removed variant resource or BuildConfig dependency is reintroduced. Main's optional developer-tools provisioning and debug/release configuration remain in place.
+
+Post-merge validation: all 141 Android host tests and 27 server tests pass with HTTP enabled and zero skips. Debug and release builds with explicit arm64-v8a selection pass. Lint has 26 pre-existing UseTestContextIssue errors, reproduced on a clean checkout with exactly main's source tree; the confirmation test's additional occurrence was corrected to use inc.dna.coroutines.test.runTest. Existing preview/native evidence above predates this source-set integration; no new device-run claim is made for the merge.

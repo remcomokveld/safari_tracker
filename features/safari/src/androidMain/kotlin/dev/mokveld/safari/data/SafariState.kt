@@ -1,0 +1,46 @@
+package dev.mokveld.safari.data
+
+import android.location.Location
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
+import kotlin.time.Instant
+
+@Stable
+interface SafariState {
+    suspend fun start(waypoint: Waypoint)
+    fun startFake()
+    suspend fun isSightingSaved(operationId: String): Boolean
+    suspend fun addSighting(sighting: Sighting, operationId: String? = null)
+    fun finish()
+    fun onLocationUpdate(waypoint: Waypoint)
+
+    val sightings: StateFlow<List<Sighting>>
+    val mapSightings: StateFlow<List<Sighting>> get() = sightings
+    val activeSafari: StateFlow<Safari?>
+
+    @Immutable
+    interface Safari {
+        val startedAt: Instant
+
+        val finishedAt: Instant?
+
+        val waypoints: List<Waypoint>
+
+        val sightings: List<Sighting>
+    }
+}
+
+
+fun Location.asWayPoint() =
+    Waypoint(Instant.fromEpochMilliseconds(time), Waypoint.Point(latitude, longitude))
+
+@Serializable
+@Immutable
+data class Sighting(
+    val time: Instant,
+    val location: Waypoint.Point,
+    val animal: Animal,
+    val id: String? = null,
+)

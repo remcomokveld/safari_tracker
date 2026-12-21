@@ -11,7 +11,7 @@ plugins {
     id("convention-settings")
 }
 
-include(":app", ":community", ":server")
+include(":app", ":community", ":server", ":developer-tools")
 
 modules {
     foundation("common", includeContract = true)

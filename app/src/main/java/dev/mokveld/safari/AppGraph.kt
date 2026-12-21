@@ -6,6 +6,10 @@ import androidx.startup.AppInitializer
 import androidx.startup.Initializer
 import dev.mokveld.location.LocationUpdatesRequester
 import dev.mokveld.safari.overview.SafariGraph
+import dev.mokveld.safari.configuration.SafariConfiguration
+import dev.mokveld.safari.configuration.DevelopmentFeatures
+import dev.mokveld.safari.community.CommunityProvisioning
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -15,6 +19,17 @@ import logcat.LogPriority
 
 @DependencyGraph(scope = AppScope::class)
 interface AppGraph {
+
+    @OptionalBinding
+    val communityProvisioning: CommunityProvisioning? get() = null
+
+    @Provides
+    fun configuration(development: DevelopmentFeatures? = null): SafariConfiguration =
+        object : SafariConfiguration {
+            override val developmentMode = development != null
+            override val mapTilerKey = BuildConfig.MAPTILER_API_KEY
+            override val communityEndpoint = development?.communityEndpoint.orEmpty()
+        }
 
     val safariGraph: SafariGraph
 
@@ -31,7 +46,8 @@ val Context.appGraph: AppGraph
 
 class AppGraphInitializer : Initializer<AppGraph> {
     override fun create(context: Context): AppGraph {
-        return createGraphFactory<AppGraph.Factory>().create(context.applicationContext as Application)
+        val application = context.applicationContext as SafariApplication
+        return createGraphFactory<AppGraph.Factory>().create(application)
     }
 
     override fun dependencies(): List<Class<out Initializer<*>?>?> = emptyList()
