@@ -44,7 +44,7 @@ class JvmConventionTest {
         fixture("plugins { id(\"convention-multiplatform-jvm\") }")
         write("src/commonMain/kotlin/Value.kt", "expect fun value(): Int")
         write("src/jvmAndAndroidMain/kotlin/Value.kt", "actual fun value(): Int = 7")
-        write("src/jvmTest/kotlin/ValueTest.kt", "class ValueTest { @org.junit.jupiter.api.Test fun shared() { org.junit.jupiter.api.Assertions.assertEquals(7, value()) } }")
+        write("src/jvmTest/kotlin/ValueTest.kt", "class ValueTest { @org.junit.jupiter.api.Test fun shared() { org.junit.jupiter.api.Assertions.assertEquals(7, value()); org.junit.jupiter.api.Assertions.assertEquals(21, Runtime.version().feature()) } }")
         assertEquals(TaskOutcome.SUCCESS, runner("jvmTest").build().task(":jvmTest")?.outcome)
     }
 }

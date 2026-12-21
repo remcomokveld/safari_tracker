@@ -19,4 +19,5 @@ kotlin {
         jvmMain.get().dependsOn(jvmAndAndroidMain)
     }
 }
-configureJvmTests("jvmTest")
+// Shared JVM dependencies include Java 21 bytecode; production code still targets Java 17.
+configureJvmTests("jvmTest", runtimeVersion = 21)

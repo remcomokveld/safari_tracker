@@ -21,8 +21,13 @@ class ProjectTest {
             }
             rootProject.name = "convention-test"
         """.trimIndent())
-        val properties = Properties().apply { repository.resolve("local.properties").inputStream().use { load(it) } }
-        File(directory, "local.properties").writeText("sdk.dir=${properties.getProperty("sdk.dir")}")
+        val localProperties = repository.resolve("local.properties")
+        if (localProperties.isFile) {
+            val properties = Properties().apply { localProperties.inputStream().use { load(it) } }
+            properties.getProperty("sdk.dir")?.let { sdk ->
+                File(directory, "local.properties").writeText("sdk.dir=$sdk")
+            }
+        }
         File(directory, "build.gradle.kts").writeText(build)
     }
 
