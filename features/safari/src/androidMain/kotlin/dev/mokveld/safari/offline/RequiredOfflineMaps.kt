@@ -14,15 +14,7 @@ import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.offline.*
 import kotlin.time.Duration.Companion.seconds
-
-data class PreparationState(
-    val opening: Boolean = true,
-    val packs: List<LocalPackStatus> = emptyList(),
-    val filesHealthy: Boolean = false,
-    val error: String? = null,
-) {
-    val ready get() = !opening && error == null && baselineReady(packs, filesHealthy)
-}
+import kotlin.time.Duration.Companion.minutes
 
 data class PreparedMapResources(val runtime: MapRuntime, val styleUrl: String)
 
@@ -37,8 +29,8 @@ class RequiredOfflineMaps private constructor(application: Application) {
     private val pixelRatio = application.resources.displayMetrics.density
     private val mutex = Mutex()
     private val problem = MutableStateFlow<String?>(null)
-    private val snapshot = MutableStateFlow(PreparationState())
-    val state = snapshot.asStateFlow()
+    private val readiness = MapPreparationReadiness(::nativeStatuses, ::filesHealthy) { problem.value }
+    val state get() = readiness.state
     var resources: PreparedMapResources? = null
         private set
     private var openedResources: PreparedMapResources? = null
@@ -55,21 +47,60 @@ class RequiredOfflineMaps private constructor(application: Application) {
     private val execution = MutableStateFlow(DownloadQueueState())
     private val commandState = MutableStateFlow(DownloadQueueState())
     private val work by lazy { RequiredMapWork(application) }
+    private val requests = MapDownloadRequests((application as dev.mokveld.safari.overview.SafariGraph.Owner).safariGraph.dataStoreProvider, scope)
+    private val transfers = dev.mokveld.safari.transfers.TransferExecution(scope) { executePendingRequest() }
     internal val durableDownloads by lazy {
-        combine(work.infos, execution, commandState) { infos, running, command ->
-            val info = RequiredMapWork.latest(infos)
-            val pending = info != null && !info.state.isFinished
-            val cleaning = running.active && info?.state?.isFinished == true
+        combine(requests.state, execution, commandState) { request, running, command ->
             DownloadQueueState(
-                active = pending || running.active || command.active,
-                currentId = if (info?.state == androidx.work.WorkInfo.State.RUNNING) running.currentId ?: info.progress.getString(RequiredMapWork.CURRENT) else null,
-                stopping = command.stopping || cleaning,
-                paused = info?.state == androidx.work.WorkInfo.State.CANCELLED,
-                error = command.error ?: info?.outputData?.getString(RequiredMapWork.ERROR),
-                waiting = pending && info?.state != androidx.work.WorkInfo.State.RUNNING,
+                active = request.pending || running.active || command.active,
+                currentId = running.currentId,
+                stopping = command.stopping,
+                paused = request.paused,
+                error = command.error ?: request.error,
+                waiting = request.pending && !running.active,
+                loading = !request.loaded,
             )
-        }.catch { emit(DownloadQueueState(error = "Download scheduling is unavailable. Free storage and reopen preparation.")) }
-            .stateIn(scope, SharingStarted.Eagerly, DownloadQueueState(loading = true))
+        }.stateIn(scope, SharingStarted.Eagerly, DownloadQueueState(loading = true))
+    }
+
+    init { scope.launch { requests.current() } }
+
+    fun setForeground(value: Boolean) = transfers.setForeground(value)
+    fun connectionAvailable() = transfers.request()
+
+    internal suspend fun fromBackground(progress: suspend (MapDownloadProgress) -> Unit) = coroutineScope {
+        val updates = launch {
+            execution.collect { running -> progress(MapDownloadProgress(running.currentId, nativeStatuses().count { it.usable })) }
+        }
+        try {
+            when (val result = transfers.fromBackground()) {
+                dev.mokveld.safari.transfers.TransferOutcome.Complete -> Unit
+                dev.mokveld.safari.transfers.TransferOutcome.Retry -> throw OfflineDownloadFailure("Download interrupted", retryable = true)
+                is dev.mokveld.safari.transfers.TransferOutcome.Failed -> throw OfflineDownloadFailure(result.message)
+            }
+        } finally { updates.cancelAndJoin() }
+    }
+
+    private suspend fun executePendingRequest(): dev.mokveld.safari.transfers.TransferOutcome {
+        val request = requests.current()
+        if (!request.pending) return dev.mokveld.safari.transfers.TransferOutcome.Complete
+        return try {
+            val finished = withTimeoutOrNull(8.minutes) {
+                executeRequested(request.ids) { }
+                true
+            } ?: false
+            if (finished) {
+                requests.complete(request.generation)
+                dev.mokveld.safari.transfers.TransferOutcome.Complete
+            } else dev.mokveld.safari.transfers.TransferOutcome.Retry
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: OfflineDownloadFailure) {
+            if (failure.retryable) dev.mokveld.safari.transfers.TransferOutcome.Retry else {
+                val message = failure.message ?: "Map download cannot continue."
+                requests.fail(request.generation, message)
+                dev.mokveld.safari.transfers.TransferOutcome.Failed(message)
+            }
+        } catch (_: Exception) { dev.mokveld.safari.transfers.TransferOutcome.Retry }
     }
 
     private var openingJob: Job = scope.launch { open() }
@@ -94,15 +125,15 @@ class RequiredOfflineMaps private constructor(application: Application) {
             resources = created
             created.runtime.offlineStorage.state.collectLatest { storageState ->
                 when (storageState) {
-                    is OfflineStorageState.Loading -> snapshot.value = PreparationState()
+                    is OfflineStorageState.Loading -> readiness.opening()
                     is OfflineStorageState.Failed -> {
                         resources = null
-                        snapshot.value = PreparationState(opening = false, error = "Saved maps could not be opened. Free device storage, then retry.")
+                        readiness.failed("Saved maps could not be opened. Free device storage, then retry.")
                     }
                     is OfflineStorageState.Ready -> {
                         resources = created
                         val owned = storageState.packs.filter { pack -> RequiredMapPlan.sections.any { it.id == pack.metadata.value?.decodeToString() } }
-                        if (owned.isEmpty()) publish(emptyList())
+                        if (owned.isEmpty()) readiness.refresh()
                         else combine(owned.map { pack -> pack.downloadProgress.map { progress ->
                             val status = status(pack, progress)
                             if (status.bytes >= RequiredMapPlan.maxBytes || status.tiles > RequiredMapPlan.maxTiles) {
@@ -110,15 +141,15 @@ class RequiredOfflineMaps private constructor(application: Application) {
                                 created.runtime.offlineStorage.pause(pack)
                             }
                             status.copy(error = if (status.id in blocked) "Provider download limit reached. This section cannot qualify; keep other saved sections." else status.error)
-                        } }) { it.toList() }.combine(problem) { packs, _ -> packs }.collect { publish(it) }
+                        } }) { it.toList() }.combine(problem) { packs, _ -> packs }.collect { readiness.refresh() }
                     }
-                    else -> snapshot.value = PreparationState()
+                    else -> readiness.opening()
                 }
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
             resources = null
-            snapshot.value = PreparationState(opening = false, error = "Map storage is unavailable. Free device storage and retry. Your drive and sightings are safe.")
+            readiness.failed("Map storage is unavailable. Free device storage and retry. Your drive and sightings are safe.")
         }
     }
 
@@ -146,12 +177,6 @@ class RequiredOfflineMaps private constructor(application: Application) {
         }.getOrDefault(false)
     }
 
-    private suspend fun publish(packs: List<LocalPackStatus>) {
-        val healthy = filesHealthy()
-        snapshot.value = PreparationState(packs.any { !it.reported }, packs, healthy,
-            problem.value ?: if (!healthy && packs.isNotEmpty()) "Required map files are missing or damaged. Free storage and retry opening maps." else null)
-    }
-
     /** A drive start rechecks actual pack status and files, never a saved setup Boolean. */
     suspend fun verifyReady(): Boolean {
         if (withTimeoutOrNull(10.seconds) { state.first { !it.opening } } == null) return false
@@ -159,11 +184,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
         return state.value.ready
     }
 
-    internal suspend fun refresh() {
-        val healthy = filesHealthy(deep = true)
-        snapshot.value = snapshot.value.copy(filesHealthy = healthy,
-            error = if (!healthy && snapshot.value.packs.isNotEmpty()) "Required map files are missing or damaged. Free storage and retry opening maps." else null)
-    }
+    internal suspend fun refresh() = readiness.refresh(deep = true)
 
     private fun nativeStatuses(): List<LocalPackStatus> {
         val storage = resources?.runtime?.offlineStorage ?: return emptyList()
@@ -173,15 +194,13 @@ class RequiredOfflineMaps private constructor(application: Application) {
     internal fun downloadAll() = requestDownloads(RequiredMapPlan.sections.map { it.id })
     internal fun download(id: String) = requestDownloads(listOf(id))
 
-    private fun command(pausing: Boolean = false, action: suspend () -> Unit) {
-        scope.launch {
-            commands.withLock {
-                commandState.value = DownloadQueueState(active = true, stopping = pausing)
-                var failure: String? = null
-                try { withContext(NonCancellable) { action() } }
-                catch (error: Exception) { failure = error.message ?: "Could not update the download request. Try again." }
-                finally { commandState.value = DownloadQueueState(error = failure) }
-            }
+    private fun command(pausing: Boolean = false, action: suspend () -> Unit) = scope.launch {
+        commands.withLock {
+            commandState.value = DownloadQueueState(active = true, stopping = pausing)
+            var failure: String? = null
+            try { withContext(NonCancellable) { action() } }
+            catch (error: Exception) { failure = error.message ?: "Could not update the download request. Try again." }
+            finally { commandState.value = DownloadQueueState(error = failure) }
         }
     }
 
@@ -189,17 +208,19 @@ class RequiredOfflineMaps private constructor(application: Application) {
         command {
             mutex.withLock {
                 check(!state.value.opening && state.value.error == null) { "Retry opening saved maps before downloading." }
+                requests.request(ids)
+                transfers.request()
                 work.request(ids)
             }
         }
     }
 
-    internal fun pauseAll() {
-        command(pausing = true) {
-            work.pause() // Persist cancellation first: no retry may resurrect an acknowledged Pause.
-            workerLease.withLock {
-                nativeStatuses().filter { it.downloading }.forEach { pauseAndAwait(it.id) }
-            }
+    internal fun pauseAll() = command(pausing = true) {
+        requests.pause() // Commit intent before cancelling either execution entry point.
+        transfers.stop()
+        work.pause()
+        workerLease.withLock {
+            nativeStatuses().filter { it.downloading }.forEach { pauseAndAwait(it.id) }
         }
     }
 
@@ -221,6 +242,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
                 execution.value = DownloadQueueState(active = true, currentId = id)
                 progress(MapDownloadProgress(id, nativeStatuses().count { it.usable }))
             }
+            refresh() // Completion publishes verified native status before the request is acknowledged.
             progress(MapDownloadProgress(null, nativeStatuses().count { it.usable }))
         } finally {
             execution.value = DownloadQueueState()
@@ -307,20 +329,20 @@ class RequiredOfflineMaps private constructor(application: Application) {
 
     internal suspend fun retryStorage() = commands.withLock {
         mutex.withLock {
-            check(!workerLease.isLocked && !work.hasPending() && nativeStatuses().none { it.downloading }) { "Pause downloads before reopening maps." }
-            if (snapshot.value.error != null || resources == null) {
+            check(!workerLease.isLocked && !requests.current().pending && nativeStatuses().none { it.downloading }) { "Pause downloads before reopening maps." }
+            if (state.value.error != null || resources == null) {
                 openingJob.cancelAndJoin()
                 openedResources?.runtime?.close()
                 openedResources = null
                 resources = null
-                snapshot.value = PreparationState()
+                readiness.opening()
                 openingJob = scope.launch { open() }
             } else refresh()
         }
     }
 
     internal suspend fun remove(id: String) = commands.withLock { mutex.withLock {
-        check(!workerLease.isLocked && !work.hasPending() && nativeStatuses().none { it.downloading }) { "Pause all downloads before removing a section." }
+        check(!workerLease.isLocked && !requests.current().pending && nativeStatuses().none { it.downloading }) { "Pause all downloads before removing a section." }
         val storage = resources?.runtime?.offlineStorage ?: return@withLock
         (storage.state.value as? OfflineStorageState.Ready)?.packs.orEmpty()
             .filter { it.metadata.value?.decodeToString() == id }.forEach { storage.delete(it) }

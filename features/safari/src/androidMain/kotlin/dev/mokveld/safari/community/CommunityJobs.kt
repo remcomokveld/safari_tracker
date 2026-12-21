@@ -11,9 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import dev.mokveld.safari.overview.SafariGraph
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import androidx.work.WorkInfo
 import kotlinx.coroutines.withContext
@@ -71,35 +69,10 @@ object CommunityJobs {
 /** WorkManager owns persistence, constraints, backoff and coroutine cancellation. */
 class CommunitySyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        if (!CommunityJobs.enabled(applicationContext)) return@withContext Result.success()
-        val graph = (applicationContext as SafariGraph.Owner).safariGraph
-        val credentials = graph.communityAccessRepository
-        val access = credentials.current() ?: return@withContext Result.success()
-        if (access.paused) return@withContext Result.success()
-        if (access.retryNotBefore?.let { kotlin.time.Clock.System.now() < it } == true) return@withContext Result.retry()
-        try {
-            val sync = graph.safariDataSource.communitySync
-            var catalogueFailed = false
-            HttpCommunityTransport(access.endpoint, access.token).use { transport ->
-                try { graph.parkCatalogueRepository.refresh(transport) }
-                catch (limited: CommunityRateLimitedException) { throw limited }
-                catch (denied: CommunityUnauthorizedException) { throw denied }
-                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                catch (_: Exception) { catalogueFailed = true }
-                sync.sync(transport)
-            }
-            credentials.clearDelay(access.generation)
-            if (!catalogueFailed && sync.pendingWork().first().isEmpty()) Result.success() else Result.retry()
-        } catch (limited: CommunityRateLimitedException) {
-            credentials.defer(access.generation, limited.retryAt)
-            Result.retry()
-        } catch (denied: CommunityUnauthorizedException) {
-            credentials.pause(access.generation)
-            Result.success()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            Result.retry()
+        when (CommunityTransfers.get(applicationContext).fromBackground()) {
+            dev.mokveld.safari.transfers.TransferOutcome.Complete -> Result.success()
+            dev.mokveld.safari.transfers.TransferOutcome.Retry -> Result.retry()
+            is dev.mokveld.safari.transfers.TransferOutcome.Failed -> Result.failure()
         }
     }
 }

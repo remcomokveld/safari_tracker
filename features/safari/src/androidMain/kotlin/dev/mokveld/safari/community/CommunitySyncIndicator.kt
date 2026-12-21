@@ -51,7 +51,8 @@ internal fun CommunitySyncIndicator() {
                     }) { Text(stringResource(R.string.sync_review_connection)) }
                 } else if (state.mode != CommunitySyncMode.Unavailable && !state.needsAccess) {
                     TextButton(enabled = state.canSync, onClick = {
-                        CommunityJobs.schedule(application, immediate = true, replaceExisting = true)
+                        CommunityTransfers.get(application).request()
+                        CommunityJobs.schedule(application, immediate = true)
                     }) { Text(stringResource(R.string.sync_now)) }
                 }
             },
@@ -130,6 +131,11 @@ internal fun SyncStatusDetails(state: CommunitySyncStatus) {
             ?: stringResource(R.string.sync_never_updated), style = MaterialTheme.typography.bodySmall)
         if (state.mode == CommunitySyncMode.Deferred) state.retryAt?.let {
             Text(stringResource(R.string.sync_retry_time, relativeSyncTime(it, state.now, future = true)), style = MaterialTheme.typography.bodySmall)
+        }
+        state.debugDetails?.let {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

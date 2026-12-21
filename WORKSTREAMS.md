@@ -2,7 +2,23 @@
 
 This repository's ADRs are the shared source of product and architecture decisions. The overseeing chat manages priorities, cross-feature decisions, review, and integration. Feature chats implement bounded milestones in separate worktrees.
 
+## APK ABI selection
+
+The user superseded the earlier ARM32/ARM64-only default. Normal app builds now include all available native ABIs; `-Psafari.abi=<abi>` optionally selects one through a configuration-cache-tracked Gradle property. Every requested upload must explicitly build with `-Psafari.abi=arm64-v8a` for Pixel 8, verify that exact ABI set, and use the private Google Drive workflow. See `app/README.md` and `work/abi-builds.md`. Historical artifact notes describe their original packaging.
+
+## Map display follow-up
+
+Dense-map groups, species filters and the whole-group zoom fix merged as PR #11 (`480eb9e`). The presentation follow-up started on `codex/species-picker-groups` from that main checkpoint: opaque Species control and exclusive Big Five → Large cats → Other large mammals → Other species picker sections. The size-priority correction is on stacked `codex/species-size-priority`: a conservative explicit large-mammal list replaces the overly broad catalogue type, with remaining animals under Other mammals. Search and multi-select remain. No database/sync/provider change; see `work/map-clusters-species.md`.
+
 ## Current checkpoint: community-map beta
+
+Map readiness refresh is hardened on `codex/map-readiness-refresh`: returning home rereads current native statuses, refresh publication is serialized and completion explicitly refreshes readiness. Both builds, app lint and 152 feature/foundation/server tests pass. Actual native download/removal/redownload/Back and offline cold reopen pass; the original intermittent phone failure remains unconfirmed. See `work/map-readiness-refresh.md`.
+
+ADR 0017 adopts DataStore for all app-owned non-database state. Implemented on `codex/datastore-state`, stacked on the foreground-transfer work: diagnostics, map intent and provisioning use the existing typed provider; credentials use an encrypted DataStore serializer with Android Keystore. Both builds, app lint and 147 feature/foundation/server tests pass. Native provisioning/hosted sync, offline reopen and cleared-access persistence pass. See `work/datastore-state.md`. Use an intentional app-data reset for this development build; do not add legacy preference/file imports.
+
+The user confirmed hosted sync eventually succeeded on the phone. ADR 0016 is implemented on `codex/foreground-transfers`: foreground community/map transfers start directly, while WorkManager provides background entry points to the same coordinator. Both builds, app lint, 120 feature tests and 23 server tests pass with HTTP enabled. Native hosted reconnect, completed-map request recovery without a map worker and paused-request reopen pass. See `work/foreground-transfers.md` for evidence and remaining physical/background-transfer limits.
+
+Hosted Android HTTPS first-refresh correction: the shared Ktor client now uses OkHttp with platform hostname-aware certificate validation. Fresh API 37 emulator hosted sync and offline cold reopen pass; both builds, app lint and all 133 HTTP-enabled feature/server tests pass. See `work/hosted-https-sync.md`. Physical-phone confirmation remains outstanding.
 
 Visible community sync status is implemented through `02c5e8f`: home-header icons, a full pending-outbox badge and tap-to-open freshness/retry/access details. 110 HTTP-enabled feature tests, both builds and lint pass; Compose normal/compact/large-text renders and a native offline/pending/cold-reopen check passed. See `work/community-sync-status.md`.
 

@@ -74,7 +74,8 @@ class DefaultDataStoreProvider(
         private val application: Application
     ) : DataStoreFileProvider {
         override fun get(spec: DataStoreProvider.Spec<*>): File {
-            return application.dataStoreFile("${spec.fileName}.json")
+            return if (spec.backupEnabled) application.dataStoreFile("${spec.fileName}.json")
+            else application.noBackupFilesDir.resolve("datastore/${spec.fileName}.json")
         }
     }
 }

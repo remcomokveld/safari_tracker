@@ -14,13 +14,18 @@ import javax.crypto.SecretKey
 @Inject
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
-class AndroidCommunityAccessStore(application: Application) : CommunityAccessStore {
-    private val encrypted = EncryptedCommunityAccessFile(
-        application.noBackupFilesDir.resolve("community-access.encrypted").toPath(), ::key,
-    )
+class AndroidCommunityAccessStore(
+    application: Application,
+    @dev.mokveld.foundation.common.coroutines.ApplicationScope scope: kotlinx.coroutines.CoroutineScope,
+) : CommunityAccessStore {
+    private val encrypted = DataStoreCommunityAccessStore(androidx.datastore.core.DataStoreFactory.create(
+        serializer = EncryptedCommunityAccessSerializer(::key),
+        scope = kotlinx.coroutines.CoroutineScope(scope.coroutineContext + kotlinx.coroutines.Dispatchers.IO),
+        produceFile = { application.noBackupFilesDir.resolve("datastore/community-access.encrypted") },
+    ))
 
-    override fun read() = encrypted.read()
-    override fun write(value: StoredCommunityAccess?) = encrypted.write(value)
+    override suspend fun read() = encrypted.read()
+    override suspend fun write(value: StoredCommunityAccess?) = encrypted.write(value)
 
     private fun key(): SecretKey {
         val alias = "safari-community-access-v1"

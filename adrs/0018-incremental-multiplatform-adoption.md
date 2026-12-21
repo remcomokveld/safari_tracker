@@ -1,4 +1,4 @@
-# 0016: Incremental multiplatform adoption
+# 0018: Incremental multiplatform adoption
 
 - Date: 2026-12-21
 - Status: Accepted

@@ -59,3 +59,16 @@ Existing bounded native offline packs are reused by the main maps. Satellite lab
 ## Implementation notes — minimal sighting details
 
 The detail sheet now keeps the animal name, one quiet temporal label and an accessible close icon. It omits the redundant personal-sighting label, “Seen” prefix and calendar date. Today's sightings show local HH:mm; the previous local calendar day shows “Yesterday”; older sightings show a pluralized number of days ago. Local calendar comparisons account for midnight and daylight-saving changes. Timestamps and saved observations are unchanged.
+
+
+## Implementation notes — dense maps and species filtering
+
+The zoomed-out map now uses counted, tappable groups for nearby visible observations rather than dropping overlapping markers. Zooming naturally separates groups; their scrollable sheet retains each observation, including distinct records at an identical location. A group offers an explicit Zoom in action; grouping and filtering never trigger a camera refit. Single-species groups retain an animal icon, and individual observations keep the existing icon/age/detail vocabulary.
+
+A searchable, multi-select species sheet complements the existing observation-time filters. All species clears the selection; no-result state offers Show all sightings. The filter is transient saved UI state, not a visibility/publishing policy or a journal change. The current catalogue supplies choices. No storage, SDK/provider, community protocol or sharing controls change. Implementation and native/preview evidence are recorded in `work/map-clusters-species.md`.
+
+
+The user refined the species picker to prioritize Big Five, then large cats, then other large mammals; remaining species follow. Each species appears once, with lion/leopard kept in Big Five and both rhino species included there. Search retains the section order and hides empty sections. The Species map control uses opaque theme surfaces/selected colours matching the time controls. This does not change species publishing policy.
+
+
+The large-mammal picker section now uses a conservative explicit priority list rather than the catalogue's coarse LargeMammal type, which also includes mongooses, hares and other smaller animals. It contains giraffe, hippo, zebra, wildebeest and the larger antelopes; all remaining mammals use the neutral Other mammals section. Unknown/new catalogue IDs default there rather than being promoted by the coarse type. This is presentation ordering, not a new biological size taxonomy or a publishing-policy change.

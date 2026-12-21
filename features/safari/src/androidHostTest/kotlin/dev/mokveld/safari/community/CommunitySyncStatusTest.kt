@@ -50,4 +50,14 @@ class CommunitySyncStatusTest {
         assertEquals(now + 2.minutes, deferred.retryAt)
         assertTrue(status(credentials = access.copy(retryNotBefore = now)).canSync)
     }
+    @Test fun `successful foreground pass overrides retained scheduler retry history`() {
+        val oldRetry = CommunityWorkStatus(retrying = true, queued = true)
+        val completed = dev.mokveld.safari.transfers.TransferActivity(outcome = dev.mokveld.safari.transfers.TransferOutcome.Complete)
+        assertEquals(CommunitySyncMode.Synced, status(work = communityTransferWorkStatus(oldRetry, completed)).mode)
+        val running = completed.copy(running = true)
+        assertEquals(CommunitySyncMode.Syncing, status(work = communityTransferWorkStatus(oldRetry, running)).mode)
+        val failed = completed.copy(outcome = dev.mokveld.safari.transfers.TransferOutcome.Retry)
+        assertEquals(CommunitySyncMode.Retrying, status(work = communityTransferWorkStatus(CommunityWorkStatus(), failed)).mode)
+    }
+
 }

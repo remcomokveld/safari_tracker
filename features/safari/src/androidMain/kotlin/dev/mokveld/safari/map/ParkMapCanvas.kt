@@ -5,13 +5,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.mokveld.safari.data.Sighting
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
@@ -87,7 +87,8 @@ fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, 
         if (size.width == 0 || size.height == 0) null
         else fitMapRegion(parkBounds, size.width / density.toDouble(), size.height / density.toDouble(), if (topOverlay > 0) topOverlay + 8.0 else 56.0, if (bottomOverlay > 0) bottomOverlay + 8.0 else 56.0)
     }
-    var markerSizes by remember { mutableStateOf<Map<Sighting, IntSize>>(emptyMap()) }
+    val scope = rememberCoroutineScope()
+    var selectedGroup by remember { mutableStateOf<SightingGroup?>(null) }
     val drive = state.currentDriveWaypoints.isNotEmpty()
     LaunchedEffect(size, density, topOverlay, bottomOverlay, parkBounds, drive, state.driveStartedAt, state.currentDriveWaypoints.firstOrNull()?.time, refitOnSighting, fitRequest, initialContentReady, styleUrl) {
         renderGate.fitting()
@@ -118,47 +119,53 @@ fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, 
         }
     }
     val viewport = map.viewport
-    val visibleSightings = if (viewport == null) emptyList() else {
-        val occupied = mutableListOf<Rect>()
-        val latestPosition = track.coordinates.lastOrNull()?.let {
-            viewport.screenLocationFromPosition(Position(longitude = it.long, latitude = it.lat))
-        }
-        val locationRect = latestPosition?.let { Rect(it.x.value - 24, it.y.value - 24, it.x.value + 24, it.y.value + 24) }
-        state.sightings.sortedByDescending { it.time }.mapNotNull { sighting ->
+    val width = size.width / density
+    val height = size.height / density
+    val latestPoint = track.coordinates.lastOrNull()?.let { viewport?.screenLocationFromPosition(Position(longitude = it.long, latitude = it.lat)) }
+    val visibleGroups = if (viewport == null || width < 80 || height - topOverlay - bottomOverlay < 80) emptyList() else {
+        val projected = state.sightings.mapNotNull { sighting ->
             val point = viewport.screenLocationFromPosition(Position(longitude = sighting.location.long, latitude = sighting.location.lat)) ?: return@mapNotNull null
-            val measured = markerSizes[sighting]
-            val width = measured?.width?.div(density) ?: 48f
-            val height = measured?.height?.div(density) ?: 58f
-            var offset = 20f
-            fun bounds() = Rect(point.x.value - width / 2 - 4, point.y.value + offset - 4,
-                point.x.value + width / 2 + 4, point.y.value + offset + height + 4)
-            if (locationRect != null && bounds().overlaps(locationRect)) {
-                offset = maxOf(offset, locationRect.bottom + 8 - point.y.value)
+            if (point.x.value !in 0f..width || point.y.value !in topOverlay..(height - bottomOverlay)) return@mapNotNull null
+            val x = point.x.value.coerceIn(40f, width - 40f)
+            var y = point.y.value.coerceIn(topOverlay + 40f, height - bottomOverlay - 40f)
+            latestPoint?.let { latest ->
+                if (kotlin.math.abs(x - latest.x.value) < 64 && kotlin.math.abs(y - latest.y.value) < 64) {
+                    y = if (latest.y.value + 76 < height - bottomOverlay - 40) latest.y.value + 76
+                        else (latest.y.value - 76).coerceAtLeast(topOverlay + 40)
+                }
             }
-            val rect = bounds()
-            val fits = rect.left >= 0 && rect.top >= topOverlay && rect.right <= size.width / density && rect.bottom <= size.height / density - bottomOverlay
-            if (fits && occupied.none { it.overlaps(rect) }) {
-                occupied += rect
-                sighting to offset
-            } else null
+            ProjectedSighting(sighting, x, y)
         }
+        groupSightings(projected)
     }
     MaplibreMap(
         modifier = Modifier.fillMaxSize().onSizeChanged { size = it }, state = map,
         cameraConstraints = CameraConstraints { minZoom = minimum; maxZoom = 16.0; maxPitch = PitchLimit.Fixed(0.0) },
         gestureOptions = GestureOptions { pan { enabled = !atMinimum }; rotate { enabled = false }; pitch { enabled = false } },
         overlay = {
-            visibleSightings.forEach { (sighting, offset) ->
-                key(sighting) {
-                    Box(Modifier.placedAt(Position(longitude = sighting.location.long, latitude = sighting.location.lat), Alignment.TopCenter).padding(top = offset.dp)) {
-                        Box(Modifier.onSizeChanged {
-                            if (markerSizes[sighting] != it) markerSizes = markerSizes + (sighting to it)
-                        }) {
-                            SightingMarker(sighting, now) { select(sighting) }
+            visibleGroups.forEach { group ->
+                key(group.anchor.sighting.id ?: group.anchor.sighting) {
+                    Box(Modifier.offset(group.anchor.x.dp, group.anchor.y.dp).wrapContentSize(Alignment.Center, unbounded = true)) {
+                        // Center each compact marker on the screen-space anchor.
+                        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(-40.dp.roundToPx(), -32.dp.roundToPx()) }.width(80.dp), contentAlignment = Alignment.Center) {
+                            if (group.members.size == 1) SightingMarker(group.members.single(), now) { select(group.members.single()) }
+                            else SightingGroupMarker(group.members) { selectedGroup = group }
                         }
                     }
                 }
             }
         },
     )
+    selectedGroup?.let { group ->
+        val target = sightingGroupCamera(group.members, width.toDouble(), height.toDouble(),
+            topOverlay.toDouble(), bottomOverlay.toDouble(), minimum)
+        val canZoom = target != null && target.zoom > current.zoom + 0.05
+        GroupSightings(group.members, if (canZoom) ({
+            scope.launch { map.moveCamera(checkNotNull(target).toCameraUpdate()) }
+            selectedGroup = null
+        }) else null,
+            locationHint = if (target == null) "These sightings share a location. Choose one below."
+                else if (!canZoom) "These sightings are close together. Choose one below." else null,
+            select = { selectedGroup = null; select(it) }, dismiss = { selectedGroup = null })
+    }
 }
