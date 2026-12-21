@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")
+    alias(libs.plugins.composeMultiplatform)
     id("org.jetbrains.kotlin.plugin.compose")
     kotlin("plugin.power-assert")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -28,15 +29,17 @@ kotlin {
     }
 
     sourceSets {
-        androidMain.dependencies {
+        commonMain.dependencies {
             api(project(":foundation:common-contract"))
             implementation(project(":community"))
             implementation(project.dependencies.platform(androidXLibrary("compose-composeBom")))
-            implementation(androidXLibrary("composeRuntime-runtime"))
-            implementation(androidXLibrary("composeUi-ui"))
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.resources)
             implementation(androidXLibrary("composeUi-uiToolingPreview"))
             implementation(androidXLibrary("composeMaterial-materialIconsExtended"))
-            implementation(androidXLibrary("composeMaterial3-material3"))
             implementation(libs.kotlinx.serializationJson)
             implementation(libs.dna.dispatchers)
             implementation(androidx.work.workRuntime)
@@ -67,6 +70,10 @@ kotlin {
             runtimeOnly("org.junit.vintage:junit-vintage-engine")
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "dev.mokveld.safari.resources"
 }
 
 composeCompiler {

@@ -6,6 +6,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalUriHandler
+import dev.mokveld.safari.resources.Res
+import dev.mokveld.safari.resources.maptiler_logo
 import dev.mokveld.features.safari.R
 import org.maplibre.compose.network.MapConnectivity
 import org.maplibre.compose.network.ConnectivityMode
@@ -106,7 +108,7 @@ internal fun MapPreviewScreen(close: () -> Unit) {
             TextButton(onClick = { satelliteFailed = false; satelliteRetry++ }) { Text("Retry") }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (satellite) Image(painterResource(R.drawable.maptiler_logo), "MapTiler",
+            if (satellite) Image(org.jetbrains.compose.resources.painterResource(Res.drawable.maptiler_logo), "MapTiler",
                 Modifier.size(width = 80.dp, height = 48.dp).clickable { uriHandler.openUri("https://www.maptiler.com/") }.padding(end = 8.dp))
             Text(
                 text = if (satellite) buildAnnotatedString {

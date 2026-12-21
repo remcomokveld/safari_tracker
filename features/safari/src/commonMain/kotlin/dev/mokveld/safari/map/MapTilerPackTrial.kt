@@ -10,6 +10,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
+import dev.mokveld.safari.resources.Res
+import dev.mokveld.safari.resources.maptiler_logo
 import dev.mokveld.features.safari.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -199,7 +201,7 @@ internal fun satellitePackFailure(failure: Exception): String = when (failure) {
 private fun SatellitePackAttribution() {
     val uri = LocalUriHandler.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.maptiler_logo), "MapTiler",
+        Image(org.jetbrains.compose.resources.painterResource(Res.drawable.maptiler_logo), "MapTiler",
             Modifier.size(width = 80.dp, height = 48.dp).clickable { uri.openUri("https://www.maptiler.com/") }.padding(end = 8.dp))
         Text(buildAnnotatedString {
             withLink(LinkAnnotation.Url("https://www.maptiler.com/copyright/")) { append("© MapTiler") }
