@@ -1,13 +1,12 @@
 package dev.mokveld.safari.community
 
+import dev.mokveld.safari.runJvmTest
+
 import app.cash.sqldelight.async.coroutines.awaitCreate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
-import dev.mokveld.safari.TestGraph
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.mokveld.safari.data.local.SafariDatabase
-import dev.mokveld.safari.data.runTest
-import dev.zacsweers.metro.createGraph
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -43,11 +42,11 @@ class ConfirmationSyncTest {
         }
     }
 
-    @Test fun `offline report survives reopen and lost acknowledgement is shared exactly once`() = createGraph<TestGraph>().runTest {
+    @Test fun `offline report survives reopen and lost acknowledgement is shared exactly once`() = runJvmTest {
         val url = "jdbc:sqlite:${File(directory, "author.sqlite").absolutePath}"
         var driver = JdbcSqliteDriver(url)
         SafariDatabase.Schema.awaitCreate(driver)
-        fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+        fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, animalDataSource, lazy { Clock.System }, scope.backgroundScope)
         var author = source(); seed(author)
         val time = observed + 1.minutes
         val id = UUID.randomUUID().toString()
@@ -71,16 +70,16 @@ class ConfirmationSyncTest {
         driver.close()
         val observerDriver = JdbcSqliteDriver("jdbc:sqlite:${File(directory, "observer.sqlite").absolutePath}")
         SafariDatabase.Schema.awaitCreate(observerDriver)
-        val observer = SafariDataSource(SqlDriverFactory { _, _ -> observerDriver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+        val observer = SafariDataSource(SqlDriverFactory { _, _ -> observerDriver }, animalDataSource, lazy { Clock.System }, scope.backgroundScope)
         seed(observer); observer.confirmations.sync(remote)
         assertEquals(time, observer.confirmations.summary(parent.id).first().lastSeen)
         observerDriver.close()
     }
 
-    @Test fun `invalid feed pages do not advance cursor or publish partial evidence`() = createGraph<TestGraph>().runTest {
+    @Test fun `invalid feed pages do not advance cursor or publish partial evidence`() = runJvmTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         SafariDatabase.Schema.awaitCreate(driver)
-        val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { Clock.System }, scope.backgroundScope)
+        val source = SafariDataSource(SqlDriverFactory { _, _ -> driver }, animalDataSource, lazy { Clock.System }, scope.backgroundScope)
         seed(source)
         val cursors = mutableListOf<Long>()
         var invalid = true
@@ -113,7 +112,7 @@ class ConfirmationSyncTest {
         assertEquals(observed + 7.minutes, summary.pending?.observedAt)
     }
 
-    @Test fun `rejected sighting upload cannot starve confirmation work but authentication stops both`() = inc.dna.coroutines.test.runTest {
+    @Test fun `rejected sighting upload cannot starve confirmation work but authentication stops both`() = kotlinx.coroutines.test.runTest {
         var confirmations = 0
         try { communityTransferPass({ error("Rejected sighting") }, { confirmations++ }); fail<Unit>("Expected retry") }
         catch (_: IllegalStateException) { }

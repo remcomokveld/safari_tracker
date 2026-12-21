@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import logcat.logcat
 import java.util.UUID
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
@@ -81,7 +80,6 @@ class SafariDataSource(
 
     suspend fun addWaypoint(waypoint: Waypoint) {
         getActiveSession()?.let { session ->
-            logcat { "Adding ${waypoint.location.lat},${waypoint.location.long}" }
             database.safariQueries.addWaypoint(
                 safariId = session.id,
                 time = waypoint.time,

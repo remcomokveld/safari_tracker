@@ -23,6 +23,8 @@ kotlin {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
 
+    jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+
     compilerOptions {
         optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
         optIn.add("kotlinx.serialization.ExperimentalSerializationApi")
@@ -36,8 +38,17 @@ kotlin {
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
         }
+        val jvmAndAndroidMain = create("jvmAndAndroidMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                api(project(":foundation:common-contract"))
+                implementation(libs.kotlinx.serializationJson)
+                implementation(libs.dna.dispatchers)
+            }
+        }
+        getByName("androidMain").dependsOn(jvmAndAndroidMain)
+        getByName("jvmMain").dependsOn(jvmAndAndroidMain)
         androidMain.dependencies {
-            api(project(":foundation:common-contract"))
             implementation(project.dependencies.platform(androidXLibrary("compose-composeBom")))
             implementation(androidXLibrary("composeUi-uiToolingPreview"))
             implementation(androidXLibrary("composeMaterial-materialIconsExtended"))
@@ -53,6 +64,14 @@ kotlin {
             implementation(libs.maptiler.sdk)
             implementation(libs.play.services.location)
             implementation(libs.kotlinx.coroutines.play.services)
+        }
+        jvmTest.dependencies {
+            implementation(project(":server"))
+            implementation(libs.sqldelight.sqliteDriver)
+            implementation(libs.kotlinx.coroutineTest)
+            implementation(project.dependencies.platform(libs.junit.bom))
+            implementation(libs.junit.jupiter)
+            runtimeOnly(libs.junit.launcher)
         }
         getByName("androidHostTest").dependencies {
             implementation(project(":server"))
