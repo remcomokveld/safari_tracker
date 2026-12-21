@@ -58,10 +58,10 @@ class RouteTimeline(recorded: List<Waypoint>) {
 data class RouteStop(val start: Waypoint, val end: Instant)
 
 private fun distanceMeters(a: Waypoint, b: Waypoint): Double {
-    val lat1 = a.location.lat * PI / 180
-    val lat2 = b.location.lat * PI / 180
+    val lat1 = Math.toRadians(a.location.lat)
+    val lat2 = Math.toRadians(b.location.lat)
     val latDelta = lat2 - lat1
-    val lonDelta = (b.location.long - a.location.long) * PI / 180
+    val lonDelta = Math.toRadians(b.location.long - a.location.long)
     val h = sin(latDelta / 2).pow(2) + cos(lat1) * cos(lat2) * sin(lonDelta / 2).pow(2)
     return 6_371_000 * 2 * asin(sqrt(h.coerceIn(0.0, 1.0)))
 }

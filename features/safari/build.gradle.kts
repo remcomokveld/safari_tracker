@@ -30,14 +30,15 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":foundation:common-contract"))
-            implementation(project(":community"))
-            implementation(project.dependencies.platform(androidXLibrary("compose-composeBom")))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.ui)
             implementation(libs.compose.material3)
-            implementation(libs.compose.resources)
+        }
+        androidMain.dependencies {
+            api(project(":foundation:common-contract"))
+            implementation(project(":community"))
+            implementation(project.dependencies.platform(androidXLibrary("compose-composeBom")))
             implementation(androidXLibrary("composeUi-uiToolingPreview"))
             implementation(androidXLibrary("composeMaterial-materialIconsExtended"))
             implementation(libs.kotlinx.serializationJson)
@@ -70,10 +71,6 @@ kotlin {
             runtimeOnly("org.junit.vintage:junit-vintage-engine")
         }
     }
-}
-
-compose.resources {
-    packageOfResClass = "dev.mokveld.safari.resources"
 }
 
 composeCompiler {

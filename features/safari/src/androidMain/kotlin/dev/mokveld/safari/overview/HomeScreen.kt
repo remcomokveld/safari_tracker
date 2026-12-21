@@ -73,6 +73,34 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
 }
 
 
+@Composable
+internal fun HomeHeader(name: String, shortWindow: Boolean, actions: @Composable RowScope.() -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (shortWindow) 0.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (!shortWindow) Text("SAFARI TRACKER", style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 1.5.sp, color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ParkName(name, shortWindow)
+            }
+            actions()
+        }
+    }
+}
+
+
+@Composable
+private fun ParkName(name: String, shortWindow: Boolean) {
+    Text(
+        name,
+        style = if (shortWindow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true)
 @Composable
 private fun ParkNamePreview() {

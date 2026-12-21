@@ -8,20 +8,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import org.jetbrains.compose.resources.painterResource
-import dev.mokveld.safari.resources.Res
-import dev.mokveld.safari.resources.maptiler_logo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import dev.mokveld.features.safari.R
 
 @Composable
 fun MapAttribution(satellite: Boolean, modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
     Surface(modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 8.dp).heightIn(min = if (satellite) 48.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (satellite) Image(painterResource(Res.drawable.maptiler_logo), "MapTiler",
+            if (satellite) Image(painterResource(R.drawable.maptiler_logo), "MapTiler",
                 Modifier.size(width = 80.dp, height = 48.dp).clickable { uri.openUri("https://www.maptiler.com/") }.padding(end = 8.dp))
             Text(buildAnnotatedString {
                 if (satellite) {
@@ -38,4 +37,10 @@ fun MapAttribution(satellite: Boolean, modifier: Modifier = Modifier) {
             }, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
         }
     }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Composable
+private fun MapAttributionPreview() {
+    dev.mokveld.safari.overview.SafariTheme { MapAttribution(satellite = true) }
 }
