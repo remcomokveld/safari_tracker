@@ -2,7 +2,7 @@
 
 - Date: 2026-12-15
 - Status: Accepted
-- Implementation: Closed-test Android/server loop implemented on `codex/sighting-confirmations`. Authenticated HTTP, two-store recovery, Compose normal/large-text and native offline/restart/reconnect checks pass. Hosted rollout remains pending the server deployment.
+- Implementation: Android and server support implemented on `codex/sighting-confirmations`. Authenticated HTTP, two-store recovery, Compose normal/large-text and native offline/restart/reconnect checks pass. Hosted rollout remains pending the server deployment.
 
 ## Context
 
