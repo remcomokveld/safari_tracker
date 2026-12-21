@@ -4,7 +4,6 @@ import android.location.Location
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
 @Stable
@@ -35,12 +34,3 @@ interface SafariState {
 
 fun Location.asWayPoint() =
     Waypoint(Instant.fromEpochMilliseconds(time), Waypoint.Point(latitude, longitude))
-
-@Serializable
-@Immutable
-data class Sighting(
-    val time: Instant,
-    val location: Waypoint.Point,
-    val animal: Animal,
-    val id: String? = null,
-)
