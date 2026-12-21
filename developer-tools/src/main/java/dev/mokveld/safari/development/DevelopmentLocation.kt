@@ -1,6 +1,11 @@
 package dev.mokveld.safari.development
 
 import dev.mokveld.safari.configuration.DevelopmentFeatures
+import dev.mokveld.safari.developertools.BuildConfig
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -75,7 +80,14 @@ private fun developmentLaunchMapStyle(activity: android.app.Activity?, styleUrl:
     if (activity?.intent?.getBooleanExtra("dev.mokveld.safari.TEST_FAILED_LAUNCH_STYLE", false) == true)
         "file:///android_asset/missing-launch-verification-style.json" else styleUrl
 
-internal class AndroidDevelopmentFeatures : DevelopmentFeatures {
+@Inject
+@ContributesBinding(AppScope::class, binding = binding<DevelopmentFeatures?>())
+class AndroidDevelopmentFeatures : DevelopmentFeatures {
+    override val communityEndpoint = BuildConfig.COMMUNITY_ENDPOINT
+    override fun openCommunityAccess(context: android.content.Context) {
+        context.startActivity(Intent(context, dev.mokveld.safari.TesterAccessActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
     override fun safariState(activity: ComponentActivity, normal: SafariState) = developmentSafariState(activity, normal)
     override fun resume(activity: ComponentActivity) = resumeDevelopmentDrive(activity)
     override fun idleWaypoint() = developmentIdleWaypoint()

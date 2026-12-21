@@ -129,7 +129,7 @@ fun SafariControls(
         }
     }
     if (dev.mokveld.safari.overview.LocalSafariGraph.current.configuration.developmentMode) {
-        DriveActions(safari, dev.mokveld.safari.overview.LocalSafariGraph.current.development.idleWaypoint(), false, openAddSightingDialog, modifier)
+        DriveActions(safari, dev.mokveld.safari.overview.LocalSafariGraph.current.development?.idleWaypoint(), false, openAddSightingDialog, modifier)
         return
     }
     val permissionState = rememberLocationPermissionState()

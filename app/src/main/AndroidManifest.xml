@@ -3,27 +3,11 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application android:networkSecurityConfig="${communityNetworkSecurity}" tools:replace="android:networkSecurityConfig" android:name=".SafariApplication" android:label="Safari Tracker"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Safari">
-        <activity android:name=".TesterAccessActivity" android:label="Safari tester access"
-            android:enabled="${developmentComponentsEnabled}" android:exported="${developmentToolExported}">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-        <activity android:name="dev.mokveld.safari.offline.OfflineCoverageActivity"
-            android:enabled="${developmentComponentsEnabled}" android:exported="${developmentToolExported}" />
-        <service android:name="dev.mokveld.safari.development.DevelopmentReplayService"
-            android:enabled="${developmentComponentsEnabled}" android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Developer-initiated deterministic local route playback for testing safari recording in the background; no physical GPS or network synchronization is performed by this service." />
-        </service>
         <activity
             android:name=".MainActivity"
             android:configChanges="allKnown"

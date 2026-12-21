@@ -21,7 +21,6 @@ class DevelopmentReplayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!dev.mokveld.safari.BuildConfig.DEBUG) { stopSelf(); return START_NOT_STICKY }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("development_replay", "Development route replay", NotificationManager.IMPORTANCE_LOW))
         val notification = dev.mokveld.safari.notifications.safariNotification(this, "development_replay", replay = true, sessionId = replaySessionId)

@@ -73,7 +73,7 @@ fun SafariMap(modifier: Modifier = Modifier, state: SafariMapState = rememberSaf
             val runtime = if (demo) { if (satellite?.configured == true) satellite.runtime else vector?.runtime } else resources?.runtime
             val styleUrl = if (demo) { if (satellite?.configured == true) satellite.styleUrl else vector?.styleUrl } else resources?.styleUrl
             if (runtime != null && styleUrl != null) {
-                ParkMapCanvas(visible, runtime, dev.mokveld.safari.overview.LocalSafariGraph.current.development.launchMapStyle(activity, styleUrl),
+                ParkMapCanvas(visible, runtime, dev.mokveld.safari.overview.LocalSafariGraph.current.development?.launchMapStyle(activity, styleUrl) ?: styleUrl,
                     fitRequest, { selected = it }, { failed = true },
                     topOverlay = if (mapProblem) 112f else 56f, bottomOverlay = bottomOverlay.value, now = now, refitOnSighting = state.personalSightings.firstOrNull(), parkJson = catalogue.boundary.toString(), initialContentReady = contentReady)
             } else {

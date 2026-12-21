@@ -1,4 +1,3 @@
-import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -16,12 +15,8 @@ require(maptilerKey.matches(Regex("[A-Za-z0-9_-]*"))) { "MAPTILER_API_KEY contai
 android {
     namespace = "dev.mokveld.safari"
     defaultConfig {
-        manifestPlaceholders["developmentComponentsEnabled"] = "false"
-        manifestPlaceholders["developmentToolExported"] = "false"
         manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
         buildConfigField("String", "MAPTILER_API_KEY", "\"$maptilerKey\"")
-        buildConfigField("String", "COMMUNITY_TESTER_TOKEN", "\"\"")
-        buildConfigField("String", "COMMUNITY_ENDPOINT", "\"\"")
         ndk {
             // Reading through ProviderFactory makes the optional ABI a tracked configuration input.
             // No filter means every ABI available in our native dependencies is packaged.
@@ -37,23 +32,7 @@ android {
     buildFeatures.resValues = true
     buildTypes {
         debug {
-            manifestPlaceholders["developmentComponentsEnabled"] = "true"
-            manifestPlaceholders["developmentToolExported"] = "true"
             manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security"
-            val endpoint = providers.gradleProperty("SAFARI_COMMUNITY_BASE_URL")
-                .orElse("https://safari-community-testing.up.railway.app").get().trim().trimEnd('/')
-            val uri = URI(endpoint)
-            require(uri.scheme == "https" || (uri.scheme == "http" && uri.host in listOf("localhost", "127.0.0.1", "10.0.2.2"))) {
-                "Community endpoint requires HTTPS outside local development"
-            }
-            require(uri.host != null && uri.userInfo == null && uri.query == null && uri.fragment == null)
-            val token = providers.gradleProperty("SAFARI_COMMUNITY_TESTER_TOKEN").orElse("").get().trim()
-            require(token.isEmpty() || token.matches(Regex("[A-Za-z0-9_-]{43,128}"))) {
-                "Invalid community tester token format"
-            }
-            buildConfigField("String", "COMMUNITY_ENDPOINT", "\"$endpoint\"")
-            // The release default is empty. Only debug builds receive the supplied token.
-            buildConfigField("String", "COMMUNITY_TESTER_TOKEN", "\"$token\"")
         }
         release {
             isMinifyEnabled = true
@@ -77,6 +56,7 @@ dependencies {
     implementation(androidx.lifecycle.lifecycleViewmodelNavigation3)
     implementation(libs.maplibre.compose)
     implementation(libs.kotlinx.serializationJson)
+    debugImplementation(project(":developer-tools"))
     implementation(project(":features:safari"))
     implementation(project(":foundation:common"))
 }

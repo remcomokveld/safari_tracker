@@ -1,6 +1,5 @@
 package dev.mokveld.safari.community
 
-import android.content.Intent
 import android.text.format.DateUtils
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,8 +45,7 @@ internal fun CommunitySyncIndicator() {
                 if (state.needsAccess && graph.configuration.developmentMode) {
                     TextButton(onClick = {
                         details = false
-                        application.startActivity(Intent().setClassName(application.packageName, "dev.mokveld.safari.TesterAccessActivity")
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        graph.development?.openCommunityAccess(application)
                     }) { Text(stringResource(R.string.sync_review_connection)) }
                 } else if (state.mode != CommunitySyncMode.Unavailable && !state.needsAccess) {
                     TextButton(enabled = state.canSync, onClick = {

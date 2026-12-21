@@ -8,13 +8,15 @@ import dev.mokveld.safari.data.local.ExampleRouteDataSource
 import dev.mokveld.safari.data.local.ExperienceRepository
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.zacsweers.metro.GraphExtension
+import dev.zacsweers.metro.OptionalBinding
 
 val LocalSafariGraph = staticCompositionLocalOf<SafariGraph> { error("") }
 
 @GraphExtension
 interface SafariGraph {
     val configuration: dev.mokveld.safari.configuration.SafariConfiguration
-    val development: dev.mokveld.safari.configuration.DevelopmentFeatures
+    @OptionalBinding
+    val development: dev.mokveld.safari.configuration.DevelopmentFeatures? get() = null
     val dataStoreProvider: dev.mokveld.foundation.common.datastore.DataStoreProvider
     val demoController: dev.mokveld.safari.demo.DemoController
     val communityAccessRepository: dev.mokveld.safari.community.CommunityAccessRepository

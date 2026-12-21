@@ -68,7 +68,7 @@ class FinishSafariActivity : ComponentActivity() {
                                 try {
                                     withContext(NonCancellable) {
                                         if (graph.safariDataSource.finishActiveSafari(id)) {
-                                            graph.development.stop(this@FinishSafariActivity)
+                                            graph.development?.stop(this@FinishSafariActivity)
                                             stopService(Intent(this@FinishSafariActivity, LocationService::class.java))
                                             // The normal journal is committed; legacy helper cleanup must not
                                             // turn a successful Finish into a misleading recording error.

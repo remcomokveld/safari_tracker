@@ -43,7 +43,7 @@ class CommunityJobsInitializer : Initializer<Unit> {
         val graph = application.appGraph.safariGraph
         val sync = graph.safariDataSource.communitySync
         val scope = CoroutineScope(SupervisorJob())
-        scope.launch(scope.dispatchers.io) { application.appGraph.communityProvisioning.provision(application, graph.communityAccessRepository) }
+        scope.launch(scope.dispatchers.io) { application.appGraph.communityProvisioning?.provision(application, graph.communityAccessRepository) }
         scope.launch(scope.dispatchers.io) {
             sync.pendingWork().collect { pending ->
                 if (pending.isNotEmpty()) {

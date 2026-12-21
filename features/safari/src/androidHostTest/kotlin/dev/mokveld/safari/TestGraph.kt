@@ -14,9 +14,6 @@ interface TestGraph {
             override val mapTilerKey = ""
             override val communityEndpoint = ""
         }
-    @dev.zacsweers.metro.Provides
-    fun development(): dev.mokveld.safari.configuration.DevelopmentFeatures =
-        object : dev.mokveld.safari.configuration.DevelopmentFeatures {}
     val safari: SafariGraph
     val scope: TestScope
 }

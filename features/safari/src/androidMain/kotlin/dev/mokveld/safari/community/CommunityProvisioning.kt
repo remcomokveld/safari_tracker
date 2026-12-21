@@ -1,7 +1,6 @@
-package dev.mokveld.safari
+package dev.mokveld.safari.community
 
 import android.content.Context
-import dev.mokveld.safari.community.CommunityAccessRepository
 
 /** Application-owned provisioning of community access for the current variant. */
 interface CommunityProvisioning {

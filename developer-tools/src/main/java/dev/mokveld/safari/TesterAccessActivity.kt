@@ -18,9 +18,8 @@ import kotlinx.coroutines.launch
 class TesterAccessActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!BuildConfig.DEBUG) { finish(); return }
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        val repository = appGraph.safariGraph.communityAccessRepository
+        val repository = (application as dev.mokveld.safari.overview.SafariGraph.Owner).safariGraph.communityAccessRepository
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val padding = (24 * resources.displayMetrics.density).toInt()

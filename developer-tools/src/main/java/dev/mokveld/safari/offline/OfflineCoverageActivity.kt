@@ -23,7 +23,6 @@ import org.maplibre.compose.offline.offlineStorage
 class OfflineCoverageActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!dev.mokveld.safari.BuildConfig.DEBUG) { finish(); return }
         val maps = RequiredOfflineMaps.get(application)
         val sites = listOf(
             Triple("Berg-en-Dal", -25.420, 31.449), Triple("Skukuza", -25.005, 31.600),
