@@ -1,13 +1,13 @@
 package dev.mokveld.safari.data
 
+import dev.mokveld.safari.runJvmTest
+
 import app.cash.sqldelight.async.coroutines.awaitCreate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
 import dev.mokveld.safari.SafariId
-import dev.mokveld.safari.TestGraph
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.mokveld.safari.data.local.SafariDatabase
-import dev.zacsweers.metro.createGraph
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -20,12 +20,12 @@ class SafariFinishPersistenceTest {
     @TempDir lateinit var directory: File
 
     @Test
-    fun `confirmed finish survives reopen and stale actions cannot finish another safari`() = createGraph<TestGraph>().runTest {
+    fun `confirmed finish survives reopen and stale actions cannot finish another safari`() = runJvmTest {
         val url = "jdbc:sqlite:${File(directory, "safari.sqlite")}"
         var driver = JdbcSqliteDriver(url)
         SafariDatabase.Schema.awaitCreate(driver)
         val clock = object : Clock { override fun now() = Instant.parse("2026-12-18T10:00:00Z") }
-        fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, safari.animalDataSource, lazy { clock }, scope.backgroundScope)
+        fun source() = SafariDataSource(SqlDriverFactory { _, _ -> driver }, animalDataSource, lazy { clock }, scope.backgroundScope)
         val point = Waypoint(clock.now(), -25.0, 31.5)
         var normal = source()
         val first = normal.startSafari(point)

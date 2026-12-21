@@ -1,20 +1,19 @@
 package dev.mokveld.safari.community
 
+import dev.mokveld.safari.runJvmTest
+
 import app.cash.sqldelight.async.coroutines.awaitCreate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
-import dev.mokveld.safari.TestGraph
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.mokveld.safari.data.local.SafariDatabase
-import dev.mokveld.safari.data.runTest
 import dev.mokveld.safari.map.SightingRange
 import dev.mokveld.safari.map.filterSightings
 import dev.mokveld.safari.server.LocalCommunityServer
 import dev.mokveld.safari.server.TesterAccess
 import dev.mokveld.safari.server.TesterCredential
-import dev.zacsweers.metro.createGraph
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -31,9 +30,9 @@ class TwoClientCommunityHttpTest {
 
     @Test
     fun `two clients retain one marker per observation after uncertain upload retry and offline reopen`() =
-        createGraph<TestGraph>().runTest {
+        runJvmTest {
             assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
-            val animals = safari.animalDataSource
+            val animals = animalDataSource
             val applicationScope = scope.backgroundScope
             val catalogue = animals.loadAnimals()
             val lion = catalogue.first { it.isoId == "ZAF-KNP-MAM-077" }

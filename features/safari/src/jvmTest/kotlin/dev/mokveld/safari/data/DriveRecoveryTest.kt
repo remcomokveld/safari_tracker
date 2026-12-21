@@ -1,12 +1,12 @@
 package dev.mokveld.safari.data
 
+import dev.mokveld.safari.runJvmTest
+
 import app.cash.sqldelight.async.coroutines.awaitCreate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
-import dev.mokveld.safari.TestGraph
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.mokveld.safari.data.local.SafariDatabase
-import dev.zacsweers.metro.createGraph
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -21,9 +21,9 @@ class DriveRecoveryTest {
 
     @Test
     fun `reopened database recovers active drive points and deduplicates interrupted sighting submission`() =
-        createGraph<TestGraph>().runTest {
+        runJvmTest {
             val file = File(directory, "drive.sqlite")
-            val animals = safari.animalDataSource
+            val animals = animalDataSource
             val firstDriver = JdbcSqliteDriver("jdbc:sqlite:${file.absolutePath}")
             SafariDatabase.Schema.awaitCreate(firstDriver)
             val first = SafariDataSource(SqlDriverFactory { _, _ -> firstDriver }, animals, lazy { Clock.System }, scope.backgroundScope)
