@@ -8,7 +8,7 @@ pluginManagement {
                 includeGroupAndSubgroups("com.google.testing.platform")
             }
         }
-        maven("https://plugins.gradle.org/m2/") {
+        gradlePluginPortal {
             content {
                 excludeGroup("org.jetbrains.kotlin")
             }
@@ -28,7 +28,7 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("com.google.testing.platform")
             }
         }
-        maven("https://plugins.gradle.org/m2/") {
+        gradlePluginPortal {
             content {
                 excludeGroup("org.jetbrains.kotlin")
             }
