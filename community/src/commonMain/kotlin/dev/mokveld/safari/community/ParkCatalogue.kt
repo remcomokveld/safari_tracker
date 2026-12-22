@@ -113,4 +113,7 @@ interface CatalogueTransport {
     suspend fun downloadCatalogue(afterRevision: Long): ParkCatalogue?
 }
 
-internal expect fun bundledCatalogueJson(): String
+@OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+private fun bundledCatalogueJson(): String = kotlinx.coroutines.runBlocking {
+    dev.mokveld.safari.community.resources.Res.readBytes("files/park-catalogue.json").decodeToString()
+}

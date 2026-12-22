@@ -23,5 +23,3 @@ kotlin {
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
     }
 }
-
-extensions.create<BundledCatalogueConvention>("bundledCatalogue", project)

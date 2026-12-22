@@ -57,7 +57,7 @@ docker stop --time 10 "$smoke_container" >/dev/null
 docker rm "$smoke_container" >/dev/null
 
 echo 'Checking volume recovery, overridden port and read-only catalogue mount'
-sed 's/"revision": 1,/"revision": 2,/' "$smoke_root/community/src/main/resources/park-catalogue.json" > "$smoke_dir/catalogue.json"
+sed 's/"revision": 1,/"revision": 2,/' "$smoke_root/community/src/commonMain/composeResources/files/park-catalogue.json" > "$smoke_dir/catalogue.json"
 chmod 644 "$smoke_dir/catalogue.json"
 docker run -d --name "$smoke_container" --memory=512m \
     -e PORT=9090 -e TESTER_TOKENS_PATH=/data/testers.json -e CATALOGUE_PATH=/config/catalogue.json \
