@@ -8,7 +8,11 @@ pluginManagement {
                 includeGroupAndSubgroups("com.google.testing.platform")
             }
         }
-        gradlePluginPortal()
+        maven("https://plugins.gradle.org/m2/") {
+            content {
+                excludeGroup("org.jetbrains.kotlin")
+            }
+        }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
     }
 }
@@ -24,7 +28,11 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("com.google.testing.platform")
             }
         }
-        gradlePluginPortal()
+        maven("https://plugins.gradle.org/m2/") {
+            content {
+                excludeGroup("org.jetbrains.kotlin")
+            }
+        }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
     }
     versionCatalogs {
