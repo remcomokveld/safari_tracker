@@ -12,12 +12,12 @@ import dev.mokveld.safari.data.runTest
 import dev.mokveld.safari.map.SightingRange
 import dev.mokveld.safari.map.filterSightings
 import dev.zacsweers.metro.createGraph
+import inc.dna.coroutines.test.runTest as runCoroutineTest
 import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest as runCoroutineTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

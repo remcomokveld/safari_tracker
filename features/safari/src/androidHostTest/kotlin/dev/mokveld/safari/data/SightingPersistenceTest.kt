@@ -16,16 +16,15 @@ class SightingPersistenceTest {
             val state = safari.safariState
             safari.fakeLocationProvider.start()
             scope.runCurrent()
-            val active = checkNotNull(state.activeSafari.value)
+            val active = state.activeSafari.filterNotNull().first()
             val waypoint = active.waypoints.first()
             val animal = safari.animalDataSource.loadAnimals().first { it.commonName == "Leopard" }
             val sighting = Sighting(waypoint.time, waypoint.location, animal)
 
             state.addSighting(sighting)
-            scope.runCurrent()
-
-            assertEquals(listOf(sighting), state.activeSafari.value?.sightings)
-            assertEquals(listOf(sighting), state.sightings.value)
+            val updated = state.activeSafari.first { it?.sightings == listOf(sighting) }
+            assertEquals(listOf(sighting), updated?.sightings)
+            assertEquals(listOf(sighting), state.sightings.first { it == listOf(sighting) })
             state.finish()
             state.activeSafari.first { it == null }
             assertEquals(null, state.activeSafari.value)

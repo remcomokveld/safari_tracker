@@ -33,7 +33,7 @@ class SafariFinishPersistenceTest {
                     SqlDriverFactory { _, _ -> driver },
                     animalDataSource,
                     lazy { clock },
-                    scope.backgroundScope,
+                    scope,
                 )
             val point = Waypoint(clock.now(), -25.0, 31.5)
             var normal = source()

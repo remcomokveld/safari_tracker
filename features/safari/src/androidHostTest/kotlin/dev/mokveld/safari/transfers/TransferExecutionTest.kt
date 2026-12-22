@@ -1,5 +1,6 @@
 package dev.mokveld.safari.transfers
 
+import inc.dna.coroutines.test.runTest
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*

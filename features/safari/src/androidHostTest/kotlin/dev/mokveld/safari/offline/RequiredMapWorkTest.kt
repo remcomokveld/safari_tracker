@@ -11,6 +11,7 @@ import androidx.work.impl.WorkManagerImpl
 import androidx.work.impl.utils.taskexecutor.WorkManagerTaskExecutor
 import androidx.work.testing.*
 import com.google.common.util.concurrent.Futures
+import inc.dna.coroutines.test.runTest
 import java.io.File
 import java.util.Properties
 import java.util.UUID

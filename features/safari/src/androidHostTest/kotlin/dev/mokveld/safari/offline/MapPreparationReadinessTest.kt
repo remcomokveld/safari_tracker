@@ -1,5 +1,6 @@
 package dev.mokveld.safari.offline
 
+import inc.dna.coroutines.test.runTest
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
