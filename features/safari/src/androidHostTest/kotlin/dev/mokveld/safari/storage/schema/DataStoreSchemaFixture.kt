@@ -4,8 +4,6 @@ import dev.mokveld.foundation.common.datastore.DataStoreProvider
 import io.github.classgraph.ClassGraph
 import java.io.File
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty
 
@@ -40,15 +38,10 @@ class DataStoreSchemaFixture {
         check(specs.map { it.fileName }.distinct().size == specs.size) {
             "DataStore file names must be unique"
         }
-        val schemas = buildJsonObject {
-            specs.forEach { spec ->
-                // StoreSerializer writes serializer.nullable, including for nonnullable specs.
-                put(
-                    spec.fileName,
-                    SchemaFactory.create(spec.serializer.descriptor, nullable = true),
-                )
-            }
-        }
+        val schemas =
+            SchemaFactory.createDataStores(
+                specs.associate { it.fileName to it.serializer.descriptor },
+            )
         val output = File(requireNotNull(System.getProperty("safari.datastoreSchemaOutput")))
         val directory = requireNotNull(output.parentFile)
         check(directory.mkdirs() || directory.isDirectory)

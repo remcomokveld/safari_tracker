@@ -14,6 +14,29 @@ import kotlinx.serialization.json.put
 
 /** Builds JSON Schema for the JSON representation described by a serializer. */
 object SchemaFactory {
+    fun createDataStores(descriptors: Map<String, SerialDescriptor>): JsonObject {
+        val definitions = sortedMapOf<String, JsonElement>()
+        val stores =
+            descriptors.toSortedMap().mapValues { (_, descriptor) ->
+                // StoreSerializer writes serializer.nullable for each store.
+                val schema = create(descriptor, nullable = true)
+                (schema["definitions"] as? JsonObject)?.forEach { (name, definition) ->
+                    val previous = definitions.putIfAbsent(name, definition)
+                    check(previous == null || previous == definition) {
+                        "Conflicting schema definitions for $name"
+                    }
+                }
+                JsonObject(schema.filterKeys { it != "\$schema" && it != "definitions" })
+            }
+        return buildJsonObject {
+            put("\$schema", "http://json-schema.org/draft-07/schema#")
+            put("type", "object")
+            put("properties", JsonObject(stores))
+            put("additionalProperties", false)
+            put("definitions", JsonObject(definitions))
+        }
+    }
+
     fun create(descriptor: SerialDescriptor, nullable: Boolean = false): JsonObject {
         val definitions = linkedMapOf<String, JsonElement>()
         val visiting = mutableSetOf<String>()
@@ -136,7 +159,7 @@ object SchemaFactory {
                                     buildJsonObject {
                                         put(
                                             "\$ref",
-                                            "#/\$defs/${name.replace("~", "~0").replace("/", "~1")}",
+                                            "#/definitions/${name.replace("~", "~0").replace("/", "~1")}",
                                         )
                                     }
                                 }
@@ -160,10 +183,10 @@ object SchemaFactory {
 
         val root = schema(descriptor, nullable)
         return buildJsonObject {
-            put("\$schema", "https://json-schema.org/draft/2020-12/schema")
+            put("\$schema", "http://json-schema.org/draft-07/schema#")
             root.forEach { (key, value) -> put(key, value) }
             if (definitions.isNotEmpty()) {
-                put("\$defs", JsonObject(definitions.toSortedMap()))
+                put("definitions", JsonObject(definitions.toSortedMap()))
             }
         }
     }

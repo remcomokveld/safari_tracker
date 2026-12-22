@@ -1,7 +1,7 @@
 # DataStore schemas
 
-`datastore.json` maps each DataStore file name to its JSON Schema. Each entry is a
-standalone schema; extract the entry before resolving its local references.
+`datastore.json` is a single JSON Schema. Its properties are keyed by DataStore
+file name and reference the shared `definitions` in the Draft 7 schema.
 
 From the repository root:
 
