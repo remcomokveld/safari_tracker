@@ -37,3 +37,5 @@ dependencies {
     add("androidHostTestImplementation", "junit:junit:4.13.2")
     add("androidHostTestRuntimeOnly", "org.junit.vintage:junit-vintage-engine")
 }
+
+registerModuleConventionCheck()

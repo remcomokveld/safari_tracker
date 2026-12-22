@@ -51,7 +51,8 @@ packaging defaults here. Declare external plugin versions in the version
 catalogue and add their implementations to the appropriate convention project.
 Apply exactly one role plugin in each module. Compose additional plugins inside
 the role and expose optional capabilities through metadata extensions. The
-build-logic test suite checks module plugin blocks.
+each module's `checkModuleConvention` task checks its own build script. The task
+is included in the module's `check` lifecycle.
 
 Run the functional consumer tests with:
 

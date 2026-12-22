@@ -27,3 +27,5 @@ kotlin {
         getByName("iosSimulatorArm64Main").dependsOn(iosMain)
     }
 }
+
+registerModuleConventionCheck()

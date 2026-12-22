@@ -54,3 +54,5 @@ android.buildTypes {
         proguardFiles(android.getDefaultProguardFile("proguard-android-optimize.txt"))
     }
 }
+
+registerModuleConventionCheck()

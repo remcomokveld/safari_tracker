@@ -31,7 +31,7 @@ jobs:
         with:
           android: 'true'
       - name: Check Kotlin formatting
-        run: ./gradlew :check --stacktrace --console=plain
+        run: ./gradlew :check checkModuleConvention --stacktrace --console=plain
       - name: Test convention plugins
         run: ./gradlew -p build-logic test :jvm:test --stacktrace --console=plain
       - name: Retain reports

@@ -40,6 +40,21 @@ class JvmConventionTest {
             .withArguments(*arguments, "--console=plain", "--stacktrace", "--configuration-cache")
 
     @Test
+    fun `module convention check validates the consuming build script`() {
+        fixture("""plugins { id("convention-jvm-application") }""")
+        assertEquals(
+            TaskOutcome.SUCCESS,
+            runner("checkModuleConvention").build().task(":checkModuleConvention")?.outcome,
+        )
+
+        File(directory, "build.gradle.kts")
+            .writeText("""plugins { id("convention-jvm-application"); id("java") }""")
+        val failure = runner("checkModuleConvention").buildAndFail()
+        assertEquals(TaskOutcome.FAILED, failure.task(":checkModuleConvention")?.outcome)
+        assertTrue(failure.output.contains("must declare exactly one convention plugin"))
+    }
+
+    @Test
     fun `JVM application builds tests and packages without Android tooling`() {
         fixture(
             """
