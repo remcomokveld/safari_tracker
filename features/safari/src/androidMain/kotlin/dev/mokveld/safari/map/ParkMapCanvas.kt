@@ -31,7 +31,7 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
-fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}, topOverlay: Float = 0f, bottomOverlay: Float = 0f, now: kotlin.time.Instant = Clock.System.now(), refitOnSighting: Sighting? = null, parkJson: String = dev.mokveld.safari.community.BundledParkCatalogue.value.boundary.toString(), initialContentReady: Boolean = true) {
+fun ParkMapCanvas(state: SafariMapState, runtime: MapRuntime, styleUrl: String, fitRequest: Int, select: (Sighting) -> Unit, onStyleFailure: () -> Unit = {}, topOverlay: Float = 0f, bottomOverlay: Float = 0f, now: kotlin.time.Instant = Clock.System.now(), refitOnSighting: Sighting? = null, parkJson: String, initialContentReady: Boolean = true) {
     val track = remember(state.currentDriveWaypoints) { DriveTrack(state.currentDriveWaypoints) }
     val parkBounds = remember(parkJson) { parkMapRegion(parkJson) }
     val mask = remember(parkJson) { outsideParkMask(parkJson) }

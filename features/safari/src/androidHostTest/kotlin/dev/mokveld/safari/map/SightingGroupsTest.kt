@@ -9,7 +9,7 @@ import kotlin.time.Instant
 import kotlin.time.Duration.Companion.hours
 
 class SightingGroupsTest {
-    private val animals = BundledParkCatalogue.value.species
+    private val animals = kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }.species
     private val now = Instant.parse("2026-12-19T12:00:00Z")
     private fun sighting(id: Int, species: Int = 0) = Sighting(now, Waypoint.Point(-24.99, 31.59), animals[species], "$id")
 

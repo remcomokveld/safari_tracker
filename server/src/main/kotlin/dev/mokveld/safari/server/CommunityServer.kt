@@ -171,8 +171,9 @@ fun main(args: Array<String>) {
         return
     }
     val config = ServerConfiguration.from(args)
+    val baseline = runBlocking { BundledParkCatalogue.load() }
     val catalogue = config.catalogue?.let { Json.decodeFromString<ParkCatalogue>(Files.readString(it)) }
-        ?.validate(BundledParkCatalogue.value) ?: BundledParkCatalogue.value
+        ?.validate(baseline) ?: baseline
     TesterAccessBootstrap.initialize(config.testerTokens, System.getenv("TESTER_BOOTSTRAP_JSON"))
     val access = TesterAccess.fromFile(config.testerTokens)
     val store = CommunityStore(config.database)

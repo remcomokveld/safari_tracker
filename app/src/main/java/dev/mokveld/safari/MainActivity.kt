@@ -11,6 +11,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -71,6 +73,11 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
+            val catalogueReady by produceState(false) {
+                dev.mokveld.safari.community.BundledParkCatalogue.load()
+                value = true
+            }
+            if (!catalogueReady) return@setContent
             CompositionLocalProvider(LocalSafariGraph provides safariGraph,
                 dev.mokveld.safari.startup.LocalLaunchReady provides launchSplash::release) {
                 context(safariState, appGraph) {

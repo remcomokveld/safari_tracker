@@ -110,15 +110,17 @@ internal fun GroupSightings(members: List<Sighting>, zoom: (() -> Unit)?, locati
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360, heightDp = 600)
 @Composable
 private fun SpeciesChoicesPreview() {
+    val catalogue = dev.mokveld.safari.overview.previewParkCatalogue() ?: return
     dev.mokveld.safari.overview.SafariTheme {
-        SpeciesChoices(dev.mokveld.safari.community.BundledParkCatalogue.value.species, listOf("ZAF-KNP-MAM-077"), {}, {})
+        SpeciesChoices(catalogue.species, listOf("ZAF-KNP-MAM-077"), {}, {})
     }
 }
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 640, heightDp = 300)
 @Composable
 private fun SpeciesChoicesShortPreview() {
+    val catalogue = dev.mokveld.safari.overview.previewParkCatalogue() ?: return
     dev.mokveld.safari.overview.SafariTheme {
-        SpeciesChoices(dev.mokveld.safari.community.BundledParkCatalogue.value.species, emptyList(), {}, {})
+        SpeciesChoices(catalogue.species, emptyList(), {}, {})
     }
 }

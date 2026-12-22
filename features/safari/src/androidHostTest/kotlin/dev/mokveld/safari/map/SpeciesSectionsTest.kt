@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class SpeciesSectionsTest {
-    private val animals = BundledParkCatalogue.value.species
+    private val animals = kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }.species
     @Test fun `Big Five then large cats then other mammals keep every species exactly once`() {
         val sections = speciesSections(animals.reversed())
         assertEquals(listOf("Big Five", "Large cats", "Other large mammals", "Other mammals"), sections.map { it.title })

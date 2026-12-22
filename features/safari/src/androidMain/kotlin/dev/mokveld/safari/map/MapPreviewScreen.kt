@@ -91,9 +91,9 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                 !loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 satellite && !imagery.configured -> Text("Add your MapTiler key to local.properties and rebuild to try satellite.", Modifier.align(Alignment.Center).padding(24.dp))
                 satellite -> key(satelliteRetry) {
-                    ParkMapCanvas(state, imagery.runtime, imagery.styleUrl, fitRequest, { selected = it }, { satelliteFailed = true })
+                    ParkMapCanvas(state, imagery.runtime, imagery.styleUrl, fitRequest, { selected = it }, { satelliteFailed = true }, parkJson = dev.mokveld.safari.community.BundledParkCatalogue.value.boundary.toString())
                 }
-                else -> ParkMapCanvas(state, offline.runtime, offline.styleUrl, fitRequest, { selected = it })
+                else -> ParkMapCanvas(state, offline.runtime, offline.styleUrl, fitRequest, { selected = it }, parkJson = dev.mokveld.safari.community.BundledParkCatalogue.value.boundary.toString())
             }
             if (loaded && (!satellite || imagery.configured)) {
                 FilledTonalButton(onClick = { fitRequest++ }, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {

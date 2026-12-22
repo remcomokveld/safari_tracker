@@ -15,7 +15,7 @@ class MapCatalogueGeometryTest {
         assertEquals(33.0, region.east)
         assertEquals(-26.0, region.south)
         assertEquals(-22.0, region.north)
-        val baseline = parkMapRegion(BundledParkCatalogue.value.boundary.toString())
+        val baseline = parkMapRegion(kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }.boundary.toString())
         assertTrue(baseline.west < LIVE_LONGITUDE && baseline.east > LIVE_LONGITUDE)
     }
 
