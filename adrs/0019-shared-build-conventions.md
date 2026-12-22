@@ -11,6 +11,11 @@ The user wants module build files to be almost empty, following the model descri
 
 Keep build policy in the included build-logic build. Module scripts declare their role through convention plugins, their dependencies and small module-specific metadata such as namespace, application entry point or database name/package. Do not put conditional property handling, target creation, toolchain/test defaults or task configuration in module scripts.
 
+Each module applies exactly one convention plugin. Role plugins compose other
+plugins internally and expose optional capabilities through metadata extensions.
+Modules do not apply additional convention or external plugins directly. A build
+logic test checks module plugin blocks in both the main and standalone builds.
+
 Provide composed conventions for the Android app and developer-tools library, Android/JVM multiplatform libraries and features, database generation, and JVM applications. Features opt into shared Compose and host-test defaults. The database convention owns asynchronous generation; the feature declares its schema identity. Dependency declarations remain visible in modules rather than moving product relationships into build logic.
 
 Keep JVM conventions in a build-logic subproject without Android plugin dependencies. The normal build and standalone server build resolve the same JVM application convention. The standalone community build selects the JVM-only multiplatform convention and the same shared source directory. Android tooling is not required to build/package the server. Docker includes the necessary convention sources and both community entry-point scripts.

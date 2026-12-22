@@ -1,10 +1,10 @@
 plugins {
     id("convention-feature")
-    id("convention-database")
-    id("convention-datastore-schema")
 }
 
 database { schema("SafariDatabase", packageName = "dev.mokveld.safari.data.local") }
+
+dataStoreSchemas { fixture("dev.mokveld.safari.storage.schema.DataStoreSchemaFixture") }
 
 dependencies {
     commonMainApi(project(":community"))
