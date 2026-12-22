@@ -33,3 +33,21 @@ comment indentation stays stable.
   policy or local JDK installation is changed by this formatting task.
 
 No runtime behavior or storage schema changes are intended.
+
+## Imports
+
+Kotlin references use imports throughout app, shared, platform and test code.
+Conflicting names use descriptive aliases, including `JavaInstant` and
+`runCoroutineTest`. Generated TestKit source examples also use imports. The
+contributor instructions record this rule for future work.
+
+Android app compilation, Android host-test compilation, JVM test compilation,
+server tests and root formatting verification pass after this cleanup. To bypass
+the incomplete local JetBrains JDK for this check, validation temporarily used
+the complete cached JDK 25; the tracked daemon criteria were restored afterward,
+and production Java 17 compilation targets were preserved.
+
+The two JVM convention fixture tests also pass with their new imports. The
+HTTP-enabled feature JVM rerun reproduced the previously documented two-client
+coroutine timeout and was stopped after that failure; this rerun is not a passing
+suite result.
