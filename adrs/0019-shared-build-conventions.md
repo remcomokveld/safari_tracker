@@ -19,4 +19,9 @@ Read version catalogues from each consuming project. Apply conventions locally t
 
 ## Validation
 
+Repository formatting is also shared build policy: the root formatting convention
+uses ktfmt's four-space Kotlin style for Kotlin sources and scripts, including
+included builds. `ktfmtFormat` applies it, `ktfmtCheck` verifies it, and root
+`check` includes verification. Generated output and tool caches are excluded.
+
 Use functional Gradle TestKit consumers to verify configuration-cache reuse/input invalidation, ABI defaults/overrides, release policy, secure development endpoints, JVM compiler/test/package behavior and shared source-set compilation. Validate the actual application and server builds as integration checks, including a standalone server build without Android SDK environment variables. Record any baseline lint/test failures separately from regressions introduced by the refactor.

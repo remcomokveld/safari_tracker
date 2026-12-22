@@ -1,20 +1,20 @@
 package dev.mokveld.safari.data
 
-import dev.mokveld.safari.runJvmTest
-
 import app.cash.sqldelight.async.coroutines.awaitCreate
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import dev.mokveld.foundation.common.database.SqlDriverFactory
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.mokveld.safari.data.local.SafariDatabase
+import dev.mokveld.safari.runJvmTest
+import java.io.File
+import java.sql.DriverManager
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 class DriveRecoveryTest {
     @TempDir lateinit var directory: File
@@ -26,7 +26,13 @@ class DriveRecoveryTest {
             val animals = animalDataSource
             val firstDriver = JdbcSqliteDriver("jdbc:sqlite:${file.absolutePath}")
             SafariDatabase.Schema.awaitCreate(firstDriver)
-            val first = SafariDataSource(SqlDriverFactory { _, _ -> firstDriver }, animals, lazy { Clock.System }, scope.backgroundScope)
+            val first =
+                SafariDataSource(
+                    SqlDriverFactory { _, _ -> firstDriver },
+                    animals,
+                    lazy { Clock.System },
+                    scope.backgroundScope,
+                )
             val time = Instant.parse("2026-12-15T10:00:00Z")
             val start = Waypoint(time, -24.99, 31.59)
             val id = first.startSafari(start)
@@ -36,7 +42,7 @@ class DriveRecoveryTest {
             val sighting = Sighting(next.time, next.location, animals.loadAnimals().first())
             first.addSighting(sighting, "interrupted-draft")
             firstDriver.close()
-            java.sql.DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
+            DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
                 connection.createStatement().use { statement ->
                     statement.executeQuery("SELECT count(*) FROM waypoint").use { rows ->
                         assertTrue(rows.next())
@@ -47,14 +53,21 @@ class DriveRecoveryTest {
 
             val secondDriver = JdbcSqliteDriver("jdbc:sqlite:${file.absolutePath}")
             try {
-                val second = SafariDataSource(SqlDriverFactory { _, _ -> secondDriver }, animals, lazy { Clock.System }, scope.backgroundScope)
+                val second =
+                    SafariDataSource(
+                        SqlDriverFactory { _, _ -> secondDriver },
+                        animals,
+                        lazy { Clock.System },
+                        scope.backgroundScope,
+                    )
                 assertTrue(second.hasActiveSafari())
                 assertEquals(id, second.getActiveSessionStream().first()?.id)
                 assertEquals(2, second.getWaypoints(id).first().size)
                 assertTrue(second.isSightingSaved("interrupted-draft"))
                 second.addSighting(sighting, "interrupted-draft")
                 assertEquals(listOf(sighting), second.getAllSightings().first())
-            } finally { secondDriver.close() }
+            } finally {
+                secondDriver.close()
+            }
         }
-
 }

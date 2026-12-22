@@ -1,17 +1,17 @@
 package dev.mokveld.safari.community
 
+import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
-import androidx.datastore.core.CorruptionException
-import kotlinx.coroutines.flow.first
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.OutputStream
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class StoredCommunityAccess(
@@ -21,21 +21,28 @@ data class StoredCommunityAccess(
     val paused: Boolean = false,
     val retryNotBefore: Instant? = null,
 ) {
-    override fun toString() = "StoredCommunityAccess(endpoint=$endpoint, token=<redacted>, paused=$paused, retryNotBefore=$retryNotBefore)"
+    override fun toString() =
+        "StoredCommunityAccess(endpoint=$endpoint, token=<redacted>, paused=$paused, retryNotBefore=$retryNotBefore)"
 }
 
 interface CommunityAccessStore {
     suspend fun read(): StoredCommunityAccess?
+
     suspend fun write(value: StoredCommunityAccess?)
 }
 
-internal class DataStoreCommunityAccessStore(private val store: DataStore<StoredCommunityAccess?>) : CommunityAccessStore {
+internal class DataStoreCommunityAccessStore(private val store: DataStore<StoredCommunityAccess?>) :
+    CommunityAccessStore {
     override suspend fun read() = store.data.first()
-    override suspend fun write(value: StoredCommunityAccess?) { store.updateData { value } }
+
+    override suspend fun write(value: StoredCommunityAccess?) {
+        store.updateData { value }
+    }
 }
 
 /** DataStore owns file transactions; this serializer writes only authenticated ciphertext. */
-internal class EncryptedCommunityAccessSerializer(private val key: () -> SecretKey) : Serializer<StoredCommunityAccess?> {
+internal class EncryptedCommunityAccessSerializer(private val key: () -> SecretKey) :
+    Serializer<StoredCommunityAccess?> {
     override val defaultValue: StoredCommunityAccess? = null
     private val aad = "safari-community-access-v1".toByteArray(Charsets.UTF_8)
 
@@ -53,7 +60,9 @@ internal class EncryptedCommunityAccessSerializer(private val key: () -> SecretK
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(1, 13)))
             cipher.updateAAD(aad)
-            return Json.decodeFromString<StoredCommunityAccess?>(String(cipher.doFinal(bytes.copyOfRange(13, bytes.size)), Charsets.UTF_8))
+            return Json.decodeFromString<StoredCommunityAccess?>(
+                String(cipher.doFinal(bytes.copyOfRange(13, bytes.size)), Charsets.UTF_8),
+            )
         } catch (failure: Exception) {
             throw CorruptionException("Unable to read community access", failure)
         }
@@ -63,7 +72,10 @@ internal class EncryptedCommunityAccessSerializer(private val key: () -> SecretK
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         cipher.updateAAD(aad)
-        val bytes = byteArrayOf(1) + cipher.iv + cipher.doFinal(Json.encodeToString(t).toByteArray(Charsets.UTF_8))
+        val bytes =
+            byteArrayOf(1) +
+                cipher.iv +
+                cipher.doFinal(Json.encodeToString(t).toByteArray(Charsets.UTF_8))
         output.write(bytes)
     }
 }

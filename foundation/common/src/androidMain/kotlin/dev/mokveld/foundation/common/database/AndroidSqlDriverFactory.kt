@@ -21,7 +21,7 @@ class AndroidSqlDriverFactory(
         return AndroidSqliteDriver(
             schema.synchronous(),
             application,
-            "$name.sqlite"
+            "$name.sqlite",
         )
     }
 }

@@ -1,10 +1,10 @@
 package dev.mokveld.foundation.common.coroutines
 
-import kotlinx.coroutines.currentCoroutineContext
-import kotlin.time.Instant
-import kotlin.time.Clock
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.coroutines.currentCoroutineContext
 
 suspend fun currentInstant(): Instant {
     return currentCoroutineContext()[InstantSourceContextElement.Key]?.clock?.now()

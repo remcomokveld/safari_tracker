@@ -10,6 +10,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,48 +23,53 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import logcat.logcat
-import kotlin.time.Instant
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
-class DefaultSafariState @Inject internal constructor(
+class DefaultSafariState
+@Inject
+internal constructor(
     private val dataSource: SafariDataSource,
     private val fakeLocationProvider: FakeLocationProvider,
-    @ApplicationScope private val applicationScope: CoroutineScope
+    @ApplicationScope private val applicationScope: CoroutineScope,
 ) : SafariState {
 
     override suspend fun start(waypoint: Waypoint) {
         if (activeSafari.value == null) dataSource.startSafari(waypoint)
     }
 
-    override val sightings = dataSource.getAllSightings()
-        .stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
+    override val sightings =
+        dataSource.getAllSightings().stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
 
-    override val mapSightings = dataSource.getMapSightings()
-        .stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
+    override val mapSightings =
+        dataSource.getMapSightings().stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
 
     override fun startFake() {
         fakeLocationProvider.start()
     }
 
-    override val activeSafari: StateFlow<SafariState.Safari?> = dataSource
-        .getActiveSessionStream()
-        .transformLatest { session ->
-            if (session != null) {
-                emitAll(
-                    combine(
-                        dataSource.getWaypoints(session.id),
-                        dataSource.getSightings(session.id)
-                    ) { waypoints, sightings -> DefaultSafari(session, waypoints, sightings) }
-                )
-            } else {
-                emit(null)
+    override val activeSafari: StateFlow<SafariState.Safari?> =
+        dataSource
+            .getActiveSessionStream()
+            .transformLatest { session ->
+                if (session != null) {
+                    emitAll(
+                        combine(
+                            dataSource.getWaypoints(session.id),
+                            dataSource.getSightings(session.id),
+                        ) { waypoints, sightings ->
+                            DefaultSafari(session, waypoints, sightings)
+                        },
+                    )
+                } else {
+                    emit(null)
+                }
             }
-        }
-        .onEach { if (it != null) logcat { "Active Safari: waypoints: ${it.waypoints.size}" } }
-        .stateIn(applicationScope, SharingStarted.Eagerly, null)
+            .onEach { if (it != null) logcat { "Active Safari: waypoints: ${it.waypoints.size}" } }
+            .stateIn(applicationScope, SharingStarted.Eagerly, null)
 
-    override suspend fun isSightingSaved(operationId: String) = dataSource.isSightingSaved(operationId)
+    override suspend fun isSightingSaved(operationId: String) =
+        dataSource.isSightingSaved(operationId)
 
     override suspend fun addSighting(sighting: Sighting, operationId: String?) {
         dataSource.addSighting(sighting, operationId)
@@ -81,7 +87,7 @@ class DefaultSafariState @Inject internal constructor(
         if (fakeLocationProvider.state.value == null)
             applicationScope.launch { dataSource.addWaypoint(waypoint) }
         else {
-            logcat {"Ignoring real location update because fake is in progress"}
+            logcat { "Ignoring real location update because fake is in progress" }
         }
     }
 

@@ -5,7 +5,8 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.serializer
 
 /**
- * Public API for accessing bundled configuration files that can be patched from remote sources or companion app
+ * Public API for accessing bundled configuration files that can be patched from remote sources or
+ * companion app
  */
 interface ConfigurationRepository {
     suspend fun <T : Any> get(spec: ConfigurationSpec<T>): T
@@ -18,4 +19,5 @@ data class ConfigurationSpec<T : Any>(
     val deserializer: DeserializationStrategy<T>,
 )
 
-inline fun <reified T : Any> createConfigurationSpec(name: String) = ConfigurationSpec<T>(name, serializer())
+inline fun <reified T : Any> createConfigurationSpec(name: String) =
+    ConfigurationSpec<T>(name, serializer())

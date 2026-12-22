@@ -11,8 +11,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import dev.mokveld.features.safari.R
@@ -30,7 +30,12 @@ class FinishSafariActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val id = intent.getStringExtra(SESSION_ID)?.let(::SafariId) ?: run { finish(); return }
+        val id =
+            intent.getStringExtra(SESSION_ID)?.let(::SafariId)
+                ?: run {
+                    finish()
+                    return
+                }
         val graph = (application as SafariGraph.Owner).safariGraph
         setContent {
             SafariTheme {
@@ -44,49 +49,85 @@ class FinishSafariActivity : ComponentActivity() {
                 var activeId by remember { mutableStateOf<SafariId?>(null) }
                 var loaded by remember { mutableStateOf(false) }
                 // A null initial Compose value is distinct from the first durable storage result.
-                LaunchedEffect(id) { graph.safariDataSource.getActiveSessionStream().collect {
-                    activeId = it?.id
-                    loaded = true
-                    if (it?.id != id) finish()
-                } }
+                LaunchedEffect(id) {
+                    graph.safariDataSource.getActiveSessionStream().collect {
+                        activeId = it?.id
+                        loaded = true
+                        if (it?.id != id) finish()
+                    }
+                }
                 var finishing by remember { mutableStateOf(false) }
                 var failed by remember { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
-                if (loaded && activeId == id) AlertDialog(
-                    onDismissRequest = { if (!finishing) finish() },
-                    title = {
-                        ConfirmationWindow()
-                        Text(stringResource(R.string.drive_finish_confirmation))
-                    },
-                    text = { Text(stringResource(if (failed) R.string.drive_finish_failed else R.string.drive_finish_explanation)) },
-                    dismissButton = { TextButton(enabled = !finishing, onClick = { finish() }) { Text(stringResource(R.string.drive_keep_recording)) } },
-                    confirmButton = {
-                        TextButton(enabled = !finishing, onClick = {
-                            finishing = true
-                            failed = false
-                            scope.launch {
-                                try {
-                                    withContext(NonCancellable) {
-                                        if (graph.safariDataSource.finishActiveSafari(id)) {
-                                            graph.development?.stop(this@FinishSafariActivity)
-                                            stopService(Intent(this@FinishSafariActivity, LocationService::class.java))
-                                            // The normal journal is committed; legacy helper cleanup must not
-                                            // turn a successful Finish into a misleading recording error.
-                                            runCatching { graph.fakeLocationProvider.reset() }
+                if (loaded && activeId == id)
+                    AlertDialog(
+                        onDismissRequest = { if (!finishing) finish() },
+                        title = {
+                            ConfirmationWindow()
+                            Text(stringResource(R.string.drive_finish_confirmation))
+                        },
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (failed) R.string.drive_finish_failed
+                                    else R.string.drive_finish_explanation,
+                                ),
+                            )
+                        },
+                        dismissButton = {
+                            TextButton(enabled = !finishing, onClick = { finish() }) {
+                                Text(stringResource(R.string.drive_keep_recording))
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(
+                                enabled = !finishing,
+                                onClick = {
+                                    finishing = true
+                                    failed = false
+                                    scope.launch {
+                                        try {
+                                            withContext(NonCancellable) {
+                                                if (graph.safariDataSource.finishActiveSafari(id)) {
+                                                    graph.development?.stop(
+                                                        this@FinishSafariActivity,
+                                                    )
+                                                    stopService(
+                                                        Intent(
+                                                            this@FinishSafariActivity,
+                                                            LocationService::class.java,
+                                                        ),
+                                                    )
+                                                    // The normal journal is committed; legacy
+                                                    // helper cleanup must not
+                                                    // turn a successful Finish into a misleading
+                                                    // recording error.
+                                                    runCatching {
+                                                        graph.fakeLocationProvider.reset()
+                                                    }
+                                                }
+                                            }
+                                            finish()
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            failed = true
+                                            finishing = false
                                         }
                                     }
-                                    finish()
-                                } catch (cancelled: CancellationException) { throw cancelled }
-                                catch (_: Exception) { failed = true; finishing = false }
+                                },
+                            ) {
+                                Text(stringResource(R.string.drive_finish))
                             }
-                        }) { Text(stringResource(R.string.drive_finish)) }
-                    },
-                )
+                        },
+                    )
             }
         }
     }
 
-    companion object { const val SESSION_ID = "dev.mokveld.safari.FINISH_SESSION_ID" }
+    companion object {
+        const val SESSION_ID = "dev.mokveld.safari.FINISH_SESSION_ID"
+    }
 }
 
 @Composable

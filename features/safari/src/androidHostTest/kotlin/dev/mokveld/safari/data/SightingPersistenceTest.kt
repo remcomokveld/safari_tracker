@@ -2,10 +2,10 @@ package dev.mokveld.safari.data
 
 import dev.mokveld.safari.TestGraph
 import dev.zacsweers.metro.createGraph
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.filterNotNull
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -46,5 +46,4 @@ class SightingPersistenceTest {
             state.activeSafari.first { it == null }
             assertEquals(null, state.activeSafari.value)
         }
-
 }

@@ -8,6 +8,7 @@ and [ADR 0019](../adrs/0019-shared-build-conventions.md).
 | Convention | Role |
 | --- | --- |
 | `convention-root` | Root lifecycle and wrapper policy |
+| `convention-formatting` | Repository-wide ktfmt formatting and checks |
 | `convention-application` | Android application, SDK/compiler defaults, ABI selection, map key and release policy |
 | `convention-module` | Android library defaults |
 | `convention-development-tools` | Android development library and validated community connection inputs |
@@ -63,3 +64,13 @@ and standalone server builds when changing their conventions.
 Production code targets Java 17. Shared JVM and Android host tests run on Java 21
 because their coroutine dependencies require it; the server application and its
 tests use Java 17.
+
+## Kotlin formatting
+
+Run `./gradlew ktfmtFormat` to apply ktfmt's four-space Kotlin style, or
+`./gradlew ktfmtCheck` to check it without changing files. The root `check`
+lifecycle includes the formatting check. Run these commands from the repository
+root: they cover Kotlin sources for every platform, tests and Kotlin Gradle
+scripts, including `build-logic` and `server-build`. Build output and tool caches
+are excluded. Keep formatter configuration in `convention-formatting`; modules
+do not need to apply or configure it individually.

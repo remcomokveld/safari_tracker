@@ -9,7 +9,5 @@ import io.ktor.client.engine.darwin.Darwin
 
 @ContributesTo(AppScope::class)
 interface NetworkClientContributor {
-    @Provides
-    @SingleIn(AppScope::class)
-    fun networkClient(): HttpClient = HttpClient(Darwin)
+    @Provides @SingleIn(AppScope::class) fun networkClient(): HttpClient = HttpClient(Darwin)
 }

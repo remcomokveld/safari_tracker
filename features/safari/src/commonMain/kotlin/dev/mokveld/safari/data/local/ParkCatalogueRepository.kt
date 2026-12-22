@@ -19,24 +19,39 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** A whole validated snapshot commits before it becomes visible. No sighting/draft storage is modified. */
+/**
+ * A whole validated snapshot commits before it becomes visible. No sighting/draft storage is
+ * modified.
+ */
 @Inject
 @SingleIn(AppScope::class)
-class ParkCatalogueRepository(provider: DataStoreProvider, @ApplicationScope scope: CoroutineScope) {
+class ParkCatalogueRepository(
+    provider: DataStoreProvider,
+    @ApplicationScope scope: CoroutineScope,
+) {
     private val store = provider.get(Spec)
     private val writes = Mutex()
     private val state by lazy { MutableStateFlow(BundledParkCatalogue.value) }
-    val catalogue: StateFlow<ParkCatalogue> get() = state.asStateFlow()
+    val catalogue: StateFlow<ParkCatalogue>
+        get() = state.asStateFlow()
 
-    init { scope.launch { current() } }
+    init {
+        scope.launch { current() }
+    }
 
-    /** Offline read barrier: consult durable cache before selecting animals or resolving saved IDs. */
+    /**
+     * Offline read barrier: consult durable cache before selecting animals or resolving saved IDs.
+     */
     suspend fun current(): ParkCatalogue {
         BundledParkCatalogue.load()
-        val cached = try {
-            select(store.data.first())
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { BundledParkCatalogue.value }
+        val cached =
+            try {
+                select(store.data.first())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                BundledParkCatalogue.value
+            }
         state.update { previous -> if (cached.revision > previous.revision) cached else previous }
         return state.value
     }

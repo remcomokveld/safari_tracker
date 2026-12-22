@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 @Composable
@@ -41,34 +40,35 @@ interface WaypointsProvider {
 
 @Inject
 @SingleIn(AppScope::class)
-class SwitchingWaypointProvider internal constructor(
+class SwitchingWaypointProvider
+internal constructor(
     fakeLocationProvider: FakeLocationProvider,
     defaultWaypointsProvider: WaypointsProvider,
-    @ApplicationScope private val scope: CoroutineScope
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
     val currentWaypoint: StateFlow<Waypoint?> =
         combine(
-            fakeLocationProvider.lastWaypoint,
-            defaultWaypointsProvider.currentWaypoint,
-            { fake, real -> fake ?: real }
-        ).stateIn(scope, SharingStarted.WhileSubscribed(), null)
+                fakeLocationProvider.lastWaypoint,
+                defaultWaypointsProvider.currentWaypoint,
+                { fake, real -> fake ?: real },
+            )
+            .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 }
-
 
 @Inject
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class DefaultWaypointsProvider(
     context: Application,
-    @ApplicationScope scope: CoroutineScope
+    @ApplicationScope scope: CoroutineScope,
 ) : WaypointsProvider {
 
     @SuppressLint("MissingPermission")
-    override val currentWaypoint: StateFlow<Waypoint?> =
-        callbackFlow {
-            val intent = Intent(context, LocationService::class.java)
-                .setAction(LocationService.BIND_ACTION)
-            val connection = object : ServiceConnection {
+    override val currentWaypoint: StateFlow<Waypoint?> = callbackFlow {
+        val intent =
+            Intent(context, LocationService::class.java).setAction(LocationService.BIND_ACTION)
+        val connection =
+            object : ServiceConnection {
                 override fun onServiceConnected(p0: ComponentName?, p1: IBinder?) {
                     trySend(p1 as? LocationService.LastLocationBinder)
                 }
@@ -82,9 +82,9 @@ class DefaultWaypointsProvider(
                     context.bindService(intent, this, 0)
                 }
             }
-            context.bindService(intent, connection, 0)
-            awaitClose { context.unbindService(connection) }
-        }.flatMapLatest { it?.lastKnownLocation ?: flowOf(null) }
-            .stateIn(scope, SharingStarted.WhileSubscribed(), null)
-
+        context.bindService(intent, connection, 0)
+        awaitClose { context.unbindService(connection) }
+    }
+        .flatMapLatest { it?.lastKnownLocation ?: flowOf(null) }
+        .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 }

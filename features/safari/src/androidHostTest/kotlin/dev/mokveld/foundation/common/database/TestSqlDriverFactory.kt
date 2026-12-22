@@ -14,7 +14,8 @@ import kotlinx.coroutines.runBlocking
 @ContributesBinding(AppScope::class, replaces = [AndroidSqlDriverFactory::class])
 class TestSqlDriverFactory : SqlDriverFactory {
     override fun create(schema: SqlSchema<QueryResult.AsyncValue<Unit>>, name: String): SqlDriver {
-        return JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-            .also { runBlocking { schema.awaitCreate(it) } }
+        return JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also {
+            runBlocking { schema.awaitCreate(it) }
+        }
     }
 }

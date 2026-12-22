@@ -1,54 +1,59 @@
 package dev.mokveld.safari
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Bundle
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.enableEdgeToEdge
+import android.util.Log
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.core.view.WindowCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle.State.STARTED
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import dev.mokveld.safari.community.BundledParkCatalogue
+import dev.mokveld.safari.demo.DemoHost
 import dev.mokveld.safari.features.safari.AddSightingNavKey
 import dev.mokveld.safari.features.safari.HomeNavKey
 import dev.mokveld.safari.features.safari.WishListNavKey
-import dev.mokveld.safari.demo.DemoHost
+import dev.mokveld.safari.offline.PreparedSafariState
+import dev.mokveld.safari.offline.RequiredOfflineMaps
 import dev.mokveld.safari.overview.HomeScreen
-import dev.mokveld.safari.overview.SafariTheme
 import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.SafariTheme
 import dev.mokveld.safari.sightings.add.AddSightingScreen
 import dev.mokveld.safari.sightings.add.SightingDraftRecovery
+import dev.mokveld.safari.startup.LaunchReadyReason
+import dev.mokveld.safari.startup.LaunchSplashGate
+import dev.mokveld.safari.startup.LocalLaunchReady
 import kotlinx.coroutines.launch
-
 
 class MainActivity : FragmentActivity() {
     private val launchSplash by lazy {
-        dev.mokveld.safari.startup.LaunchSplashGate(lifecycleScope, onReleased = { reason ->
-            if (appGraph.safariGraph.configuration.developmentMode) android.util.Log.d("SafariSplash", "Released: $reason")
-        })
+        LaunchSplashGate(
+            lifecycleScope,
+            onReleased = { reason ->
+                if (appGraph.safariGraph.configuration.developmentMode)
+                    Log.d("SafariSplash", "Released: $reason")
+            },
+        )
     }
 
     override fun onDestroy() {
-        launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.Destroyed)
+        launchSplash.release(LaunchReadyReason.Destroyed)
         super.onDestroy()
     }
 
@@ -65,21 +70,30 @@ class MainActivity : FragmentActivity() {
         splash.setOnExitAnimationListener { provider -> launchSplash.attach(provider::remove) }
         enableEdgeToEdge()
         val safariGraph = appGraph.safariGraph
-        val prepared = dev.mokveld.safari.offline.PreparedSafariState(safariGraph.safariState, dev.mokveld.safari.offline.RequiredOfflineMaps.get(application)::verifyReady)
+        val prepared =
+            PreparedSafariState(
+                safariGraph.safariState,
+                RequiredOfflineMaps.get(application)::verifyReady,
+            )
         val safariState = safariGraph.development?.safariState(this, prepared) ?: prepared
         if (!safariGraph.configuration.developmentMode) {
             val locationUpdatesRequester = appGraph.locationUpdatesRequesterFactory.create(this)
-            lifecycleScope.launch { repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) } }
+            lifecycleScope.launch {
+                repeatOnLifecycle(STARTED) { locationUpdatesRequester.requestIn(this) }
+            }
         }
 
         setContent {
-            val catalogueReady by produceState(false) {
-                dev.mokveld.safari.community.BundledParkCatalogue.load()
-                value = true
-            }
+            val catalogueReady by
+                produceState(false) {
+                    BundledParkCatalogue.load()
+                    value = true
+                }
             if (!catalogueReady) return@setContent
-            CompositionLocalProvider(LocalSafariGraph provides safariGraph,
-                dev.mokveld.safari.startup.LocalLaunchReady provides launchSplash::release) {
+            CompositionLocalProvider(
+                LocalSafariGraph provides safariGraph,
+                LocalLaunchReady provides launchSplash::release,
+            ) {
                 context(safariState, appGraph) {
                     SafariTheme {
                         val darkTheme = isSystemInDarkTheme()
@@ -95,40 +109,59 @@ class MainActivity : FragmentActivity() {
                         // the matching text color to screens that use plain containers.
                         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                             val backStack = rememberNavBackStack(HomeNavKey)
-                            DemoHost(safariState, safariGraph.animalDataSource, safariGraph.exampleRouteDataSource, resetNavigation = {
-                                backStack.clear()
-                                backStack.add(HomeNavKey)
-                            }) {
+                            DemoHost(
+                                safariState,
+                                safariGraph.animalDataSource,
+                                safariGraph.exampleRouteDataSource,
+                                resetNavigation = {
+                                    backStack.clear()
+                                    backStack.add(HomeNavKey)
+                                },
+                            ) {
                                 SightingDraftRecovery {
-                                    if (backStack.lastOrNull() != AddSightingNavKey) backStack.add(AddSightingNavKey)
+                                    if (backStack.lastOrNull() != AddSightingNavKey)
+                                        backStack.add(AddSightingNavKey)
                                 }
                                 NavDisplay(
                                     backStack = backStack,
-                                    entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-                                    entryProvider = entryProvider {
-                                        entry<HomeNavKey> {
-                                            HomeScreen(
-                                                openWishList = { backStack.add(WishListNavKey) },
-                                                openAddSightingDialog = { backStack.add(AddSightingNavKey) }
-                                            )
-                                        }
-                                        entry<AddSightingNavKey> {
-                                            LaunchedEffect(Unit) { launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
-                                            AddSightingScreen(close = { backStack.removeLastOrNull() })
-                                        }
-                                        entry<WishListNavKey> {
-                                            LaunchedEffect(Unit) { launchSplash.release(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
-                                        }
-                                    }
+                                    entryDecorators =
+                                        listOf(rememberSaveableStateHolderNavEntryDecorator()),
+                                    entryProvider =
+                                        entryProvider {
+                                            entry<HomeNavKey> {
+                                                HomeScreen(
+                                                    openWishList = {
+                                                        backStack.add(WishListNavKey)
+                                                    },
+                                                    openAddSightingDialog = {
+                                                        backStack.add(AddSightingNavKey)
+                                                    },
+                                                )
+                                            }
+                                            entry<AddSightingNavKey> {
+                                                LaunchedEffect(Unit) {
+                                                    launchSplash.release(
+                                                        LaunchReadyReason.NonMap,
+                                                    )
+                                                }
+                                                AddSightingScreen(
+                                                    close = { backStack.removeLastOrNull() },
+                                                )
+                                            }
+                                            entry<WishListNavKey> {
+                                                LaunchedEffect(Unit) {
+                                                    launchSplash.release(
+                                                        LaunchReadyReason.NonMap,
+                                                    )
+                                                }
+                                            }
+                                        },
                                 )
                             }
                         }
                     }
-
                 }
             }
         }
     }
 }
-
-

@@ -1,25 +1,36 @@
 package dev.mokveld.safari.map
 
-import kotlinx.serialization.json.*
 import dev.mokveld.safari.data.Waypoint
-import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.serialization.json.*
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 
 class DriveTrackTest {
     private val start = Instant.parse("2026-12-15T10:00:00Z")
-    private fun point(minute: Int) = Waypoint(start + minute.minutes, -24.99 + minute * 0.001, 31.59 + minute * 0.001)
-    private fun features(json: String) = Json.parseToJsonElement(json).jsonObject.getValue("features").jsonArray
+
+    private fun point(minute: Int) =
+        Waypoint(start + minute.minutes, -24.99 + minute * 0.001, 31.59 + minute * 0.001)
+
+    private fun features(json: String) =
+        Json.parseToJsonElement(json).jsonObject.getValue("features").jsonArray
+
     private fun coordinate(json: JsonElement): Waypoint.Point {
         val coordinates = json.jsonArray
-        return Waypoint.Point(coordinates[1].jsonPrimitive.double, coordinates[0].jsonPrimitive.double)
+        return Waypoint.Point(
+            coordinates[1].jsonPrimitive.double,
+            coordinates[0].jsonPrimitive.double,
+        )
     }
-    private fun lines(track: DriveTrack) = features(track.lineJson).map {
-        val geometry = it.jsonObject.getValue("geometry").jsonObject
-        assertEquals("LineString", geometry["type"]?.jsonPrimitive?.content)
-        geometry.getValue("coordinates").jsonArray.map(::coordinate)
-    }
+
+    private fun lines(track: DriveTrack) =
+        features(track.lineJson).map {
+            val geometry = it.jsonObject.getValue("geometry").jsonObject
+            assertEquals("LineString", geometry["type"]?.jsonPrimitive?.content)
+            geometry.getValue("coordinates").jsonArray.map(::coordinate)
+        }
+
     private fun assertCoordinates(expected: List<Waypoint.Point>, actual: List<Waypoint.Point>) {
         assertEquals(expected.size, actual.size)
         expected.zip(actual).forEach { (a, b) ->
@@ -76,8 +87,12 @@ class DriveTrackTest {
         val track = DriveTrack(listOf(point(0), point(1), point(2)))
         val locations = features(track.latestJson)
         assertEquals(1, locations.size)
-        assertCoordinates(listOf(point(2).location), locations.map { coordinate(it.jsonObject.getValue("geometry").jsonObject.getValue("coordinates")) })
+        assertCoordinates(
+            listOf(point(2).location),
+            locations.map {
+                coordinate(it.jsonObject.getValue("geometry").jsonObject.getValue("coordinates"))
+            },
+        )
         assertTrue(features(DriveTrack(emptyList()).latestJson).isEmpty())
     }
-
 }

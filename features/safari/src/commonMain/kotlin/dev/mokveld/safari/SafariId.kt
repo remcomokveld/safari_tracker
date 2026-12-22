@@ -1,8 +1,6 @@
 package dev.mokveld.safari
 
-import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.Serializable
 
-@Serializable
-@JvmInline
-value class SafariId(val id: String)
+@Serializable @JvmInline value class SafariId(val id: String)

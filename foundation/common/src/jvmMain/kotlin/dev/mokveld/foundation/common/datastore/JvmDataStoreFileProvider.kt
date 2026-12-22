@@ -7,7 +7,8 @@ import java.io.File
 
 @Inject
 @ContributesBinding(AppScope::class)
-class JvmDataStoreFileProvider(private val storage: JvmStorageDirectory) : DefaultDataStoreProvider.DataStoreFileProvider {
+class JvmDataStoreFileProvider(private val storage: JvmStorageDirectory) :
+    DefaultDataStoreProvider.DataStoreFileProvider {
     override fun get(spec: DataStoreProvider.Spec<*>): File =
         storage.directory().resolve("datastore/${spec.fileName}.json")
 }

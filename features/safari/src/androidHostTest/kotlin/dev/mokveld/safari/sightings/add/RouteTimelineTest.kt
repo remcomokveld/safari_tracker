@@ -1,13 +1,14 @@
 package dev.mokveld.safari.sightings.add
 
 import dev.mokveld.safari.data.Waypoint
-import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 
 class RouteTimelineTest {
     private val start = Instant.parse("2026-12-15T08:00:00Z")
+
     private fun point(minute: Int, lat: Double = -24.0, lon: Double = 31.0) =
         Waypoint(start + minute.minutes, lat, lon)
 

@@ -24,7 +24,10 @@ class RouteTimeline(recorded: List<Waypoint>) {
         segments.forEach { segment ->
             var anchor = 0
             for (index in 1..segment.size) {
-                if (index == segment.size || distanceMeters(segment[anchor], segment[index]) > StopRadiusMeters) {
+                if (
+                    index == segment.size ||
+                        distanceMeters(segment[anchor], segment[index]) > StopRadiusMeters
+                ) {
                     val start = segment[anchor]
                     val end = segment[index - 1]
                     if (end.time - start.time >= 5.minutes) add(RouteStop(start, end.time))
@@ -43,10 +46,13 @@ class RouteTimeline(recorded: List<Waypoint>) {
         val b = waypoints[next]
         if (b.time - a.time > MaxRecordingGap) return null
         val fraction = (time - a.time) / (b.time - a.time)
-        return Waypoint(time, Waypoint.Point(
-            lat = a.location.lat + (b.location.lat - a.location.lat) * fraction,
-            long = a.location.long + (b.location.long - a.location.long) * fraction,
-        ))
+        return Waypoint(
+            time,
+            Waypoint.Point(
+                lat = a.location.lat + (b.location.lat - a.location.lat) * fraction,
+                long = a.location.long + (b.location.long - a.location.long) * fraction,
+            ),
+        )
     }
 
     companion object {

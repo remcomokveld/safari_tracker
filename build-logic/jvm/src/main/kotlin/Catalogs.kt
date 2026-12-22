@@ -1,14 +1,14 @@
 import org.gradle.api.Project
-import org.gradle.api.provider.Provider
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.provider.Provider
 
 fun Project.androidXLibrary(name: String): Provider<MinimalExternalModuleDependency> =
     catalogLibrary(name, catalogName = "androidx")
 
 fun Project.catalogLibrary(
     name: String,
-    catalogName: String = "libs"
+    catalogName: String = "libs",
 ): Provider<MinimalExternalModuleDependency> {
     val catalogs = extensions.findByType(VersionCatalogsExtension::class.java)
     if (catalogs != null && catalogName in catalogs.catalogNames) {

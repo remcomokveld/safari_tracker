@@ -2,14 +2,20 @@ package dev.mokveld.safari.overview
 
 import dev.mokveld.foundation.common.coroutines.ApplicationScope
 import dev.mokveld.foundation.common.datastore.DataStoreProvider
-import dev.mokveld.safari.data.local.ExampleRouteDataSource
 import dev.mokveld.safari.SafariId
+import dev.mokveld.safari.configuration.SafariConfiguration
 import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.data.local.ExampleRouteDataSource
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -23,37 +29,32 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
 @Inject
 @SingleIn(AppScope::class)
 class FakeLocationProvider(
-    private val configuration: dev.mokveld.safari.configuration.SafariConfiguration,
+    private val configuration: SafariConfiguration,
     private val exampleRouteDataSource: ExampleRouteDataSource,
     private val safariDataSource: SafariDataSource,
     private val dataStoreProvider: DataStoreProvider,
-    @ApplicationScope private val scope: CoroutineScope
+    @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val dataStore = dataStoreProvider.get(Spec)
-    val state: StateFlow<FakeState?> = dataStore.data
-        .stateIn(scope, SharingStarted.Eagerly, null)
+    val state: StateFlow<FakeState?> = dataStore.data.stateIn(scope, SharingStarted.Eagerly, null)
 
     private val deferredOriginalWaypoints = scope.async { loadOriginalWaypoints() }
 
-    val lastWaypoint: Flow<Waypoint?> = state
-        .map { fakeState ->
-            if (fakeState != null) {
-                val points = deferredOriginalWaypoints.await()
-                points.lastOrNull { it.time + fakeState.offset <= fakeState.now } ?: points.first()
-            } else {
-                null
-            }
+    val lastWaypoint: Flow<Waypoint?> = state.map { fakeState ->
+        if (fakeState != null) {
+            val points = deferredOriginalWaypoints.await()
+            points.lastOrNull { it.time + fakeState.offset <= fakeState.now } ?: points.first()
+        } else {
+            null
         }
+    }
 
-    private var playback: kotlinx.coroutines.Job? = null
+    private var playback: Job? = null
+
     init {
         // Keep saved legacy tooling intact, but never run it alongside the default debug service.
         if (!configuration.developmentMode) playback = scope.launch { updateFakeSafari() }
@@ -69,7 +70,9 @@ class FakeLocationProvider(
             var next = points.indexOfFirst { it.time > last.time }.takeIf { it >= 0 } ?: points.size
             while (next < points.size && currentCoroutineContext().isActive) {
                 val current = dataStore.updateData {
-                    it?.copy(now = if (it.isDriving) it.now + interval * it.speedMultiplier else it.now)
+                    it?.copy(
+                        now = if (it.isDriving) it.now + interval * it.speedMultiplier else it.now,
+                    )
                 }
                 if (current == null || current.safariId != initial.safariId) break
                 while (next < points.size && points[next].time <= current.now) {
@@ -108,7 +111,6 @@ class FakeLocationProvider(
 
     fun togglePlayPause() {
         scope.launch { dataStore.updateData { it?.copy(isDriving = !it.isDriving) } }
-
     }
 
     fun increaseMultiplier() {
@@ -116,7 +118,6 @@ class FakeLocationProvider(
             dataStore.updateData {
                 it?.copy(speedMultiplier = (it.speedMultiplier * 2).takeIf { it <= 256 } ?: 1)
             }
-
         }
     }
 
@@ -134,7 +135,10 @@ class FakeLocationProvider(
     )
 
     object Spec : DataStoreProvider.Spec<FakeState> {
-        override val fileName get() = "fakeSafari"
-        override val serializer get() = FakeState.serializer()
+        override val fileName
+            get() = "fakeSafari"
+
+        override val serializer
+            get() = FakeState.serializer()
     }
 }

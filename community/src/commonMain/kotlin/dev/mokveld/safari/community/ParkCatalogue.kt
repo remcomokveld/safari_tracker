@@ -1,6 +1,10 @@
 package dev.mokveld.safari.community
 
+import dev.mokveld.safari.community.resources.Res
 import dev.mokveld.safari.data.Animal
+import kotlin.concurrent.Volatile
+import kotlin.math.abs
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
@@ -13,8 +17,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.math.abs
-import kotlin.time.Instant
+import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 @Serializable
 data class GeoPoint(val latitude: Double, val longitude: Double) {
@@ -45,11 +48,13 @@ data class ParkCatalogue(
             require(feature.jsonObject.getValue("type").jsonPrimitive.content == "Feature")
             val geometry = feature.jsonObject.getValue("geometry").jsonObject
             require(geometry.getValue("type").jsonPrimitive.content == "Polygon")
-            geometry.getValue("coordinates").jsonArray.map { ring -> ring.jsonArray.map { coordinate ->
-                val numbers = coordinate.jsonArray
-                require(numbers.size == 2)
-                GeoPoint(numbers[1].jsonPrimitive.double, numbers[0].jsonPrimitive.double)
-            } }
+            geometry.getValue("coordinates").jsonArray.map { ring ->
+                ring.jsonArray.map { coordinate ->
+                    val numbers = coordinate.jsonArray
+                    require(numbers.size == 2)
+                    GeoPoint(numbers[1].jsonPrimitive.double, numbers[0].jsonPrimitive.double)
+                }
+            }
         }
     }
 
@@ -60,17 +65,32 @@ data class ParkCatalogue(
         require(species.isNotEmpty() && species.size <= 10_000)
         val ids = species.map { it.isoId }.toSet()
         require(ids.size == species.size)
-        require(species.all { it.isoId.isNotBlank() && it.commonName.isNotBlank() && it.scientificName.isNotBlank() })
-        require(featuredSpeciesIds.distinct().size == featuredSpeciesIds.size && ids.containsAll(featuredSpeciesIds))
+        require(
+            species.all {
+                it.isoId.isNotBlank() &&
+                    it.commonName.isNotBlank() &&
+                    it.scientificName.isNotBlank()
+            },
+        )
+        require(
+            featuredSpeciesIds.distinct().size == featuredSpeciesIds.size &&
+                ids.containsAll(featuredSpeciesIds),
+        )
         // A catalogue update cannot expand the agreed publishing policy or enable rhino.
         require(publicSpeciesIds == PublicSpecies.ids && ids.containsAll(publicSpeciesIds))
-        require(polygons.isNotEmpty() && polygons.sumOf { polygon -> polygon.sumOf { it.size } } <= 50_000)
+        require(
+            polygons.isNotEmpty() &&
+                polygons.sumOf { polygon -> polygon.sumOf { it.size } } <= 50_000,
+        )
         polygons.forEach { polygon ->
             require(polygon.isNotEmpty())
             polygon.forEach { ring ->
                 require(ring.size >= 4 && ring.first() == ring.last())
                 ring.forEach(GeoPoint::validate)
-                val area = ring.zipWithNext().sumOf { (a, b) -> a.longitude * b.latitude - b.longitude * a.latitude }
+                val area =
+                    ring.zipWithNext().sumOf { (a, b) ->
+                        a.longitude * b.latitude - b.longitude * a.latitude
+                    }
                 require(abs(area) > 1e-12)
             }
         }
@@ -85,7 +105,9 @@ data class ParkCatalogue(
 
     fun featuredAnimals(): List<Animal> {
         val order = featuredSpeciesIds.withIndex().associate { it.value to it.index }
-        return species.sortedWith(compareBy<Animal> { order[it.isoId] ?: Int.MAX_VALUE }.thenBy { it.commonName })
+        return species.sortedWith(
+            compareBy<Animal> { order[it.isoId] ?: Int.MAX_VALUE }.thenBy { it.commonName },
+        )
     }
 
     /** Point-in-polygon handles the outline and holes; bounding rectangles are insufficient. */
@@ -96,12 +118,24 @@ data class ParkCatalogue(
     private fun inRing(point: GeoPoint, ring: List<GeoPoint>): Boolean {
         var inside = false
         ring.zipWithNext().forEach { (a, b) ->
-            val cross = (point.longitude - a.longitude) * (b.latitude - a.latitude) -
-                (point.latitude - a.latitude) * (b.longitude - a.longitude)
-            if (abs(cross) < 1e-10 && point.latitude in minOf(a.latitude, b.latitude)..maxOf(a.latitude, b.latitude) &&
-                point.longitude in minOf(a.longitude, b.longitude)..maxOf(a.longitude, b.longitude)) return true
-            if ((a.latitude > point.latitude) != (b.latitude > point.latitude) &&
-                point.longitude < (b.longitude - a.longitude) * (point.latitude - a.latitude) / (b.latitude - a.latitude) + a.longitude) inside = !inside
+            val cross =
+                (point.longitude - a.longitude) * (b.latitude - a.latitude) -
+                    (point.latitude - a.latitude) * (b.longitude - a.longitude)
+            if (
+                abs(cross) < 1e-10 &&
+                    point.latitude in
+                        minOf(a.latitude, b.latitude)..maxOf(a.latitude, b.latitude) &&
+                    point.longitude in
+                        minOf(a.longitude, b.longitude)..maxOf(a.longitude, b.longitude)
+            )
+                return true
+            if (
+                (a.latitude > point.latitude) != (b.latitude > point.latitude) &&
+                    point.longitude <
+                        (b.longitude - a.longitude) * (point.latitude - a.latitude) /
+                            (b.latitude - a.latitude) + a.longitude
+            )
+                inside = !inside
         }
         return inside
     }
@@ -109,21 +143,32 @@ data class ParkCatalogue(
 
 object BundledParkCatalogue {
     private val mutex = Mutex()
-    @kotlin.concurrent.Volatile private var cached: ParkCatalogue? = null
+    @Volatile private var cached: ParkCatalogue? = null
 
     /** Available after [load] completes. Access never performs I/O. */
-    val value: ParkCatalogue get() = checkNotNull(cached) { "Load the bundled catalogue first" }
+    val value: ParkCatalogue
+        get() = checkNotNull(cached) { "Load the bundled catalogue first" }
 
-    @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
-    suspend fun load(): ParkCatalogue = cached ?: mutex.withLock {
-        cached ?: withContext(Dispatchers.IO) {
-            val json = dev.mokveld.safari.community.resources.Res.readBytes("files/park-catalogue.json")
-            Json.decodeFromString<ParkCatalogue>(json.decodeToString()).validate()
-        }.also { cached = it }
-    }
+    @OptIn(ExperimentalResourceApi::class)
+    suspend fun load(): ParkCatalogue =
+        cached
+            ?: mutex.withLock {
+                cached
+                    ?: withContext(Dispatchers.IO) {
+                            val json =
+                                Res.readBytes(
+                                    "files/park-catalogue.json",
+                                )
+                            Json.decodeFromString<ParkCatalogue>(json.decodeToString()).validate()
+                        }
+                        .also { cached = it }
+            }
 }
 
 interface CatalogueTransport {
-    /** Null means the server has the same revision; unsupported or invalid snapshots must not be installed. */
+    /**
+     * Null means the server has the same revision; unsupported or invalid snapshots must not be
+     * installed.
+     */
     suspend fun downloadCatalogue(afterRevision: Long): ParkCatalogue?
 }

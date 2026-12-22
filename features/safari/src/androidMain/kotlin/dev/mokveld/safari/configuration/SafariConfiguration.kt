@@ -1,7 +1,8 @@
 package dev.mokveld.safari.configuration
 
-import androidx.activity.ComponentActivity
+import android.app.Activity
 import android.content.Context
+import androidx.activity.ComponentActivity
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Waypoint
 
@@ -14,11 +15,18 @@ interface SafariConfiguration {
 
 /** Variant behavior is supplied by the application graph. */
 interface DevelopmentFeatures {
-    val communityEndpoint: String get() = ""
+    val communityEndpoint: String
+        get() = ""
+
     fun openCommunityAccess(context: Context)
+
     fun safariState(activity: ComponentActivity, normal: SafariState): SafariState = normal
+
     fun resume(activity: ComponentActivity) = Unit
+
     fun idleWaypoint(): Waypoint? = null
+
     fun stop(context: Context) = Unit
-    fun launchMapStyle(activity: android.app.Activity?, styleUrl: String): String = styleUrl
+
+    fun launchMapStyle(activity: Activity?, styleUrl: String): String = styleUrl
 }

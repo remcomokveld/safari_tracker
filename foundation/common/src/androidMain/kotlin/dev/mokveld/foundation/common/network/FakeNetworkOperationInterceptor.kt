@@ -22,8 +22,11 @@ class FakeNetworkOperationInterceptor(
             .message("OK")
             .protocol(Protocol.HTTP_2)
             .body(
-                application.assets.open("fake-responses$encodedPath").source().buffer()
-                    .asResponseBody("application/json".toMediaType())
+                application.assets
+                    .open("fake-responses$encodedPath")
+                    .source()
+                    .buffer()
+                    .asResponseBody("application/json".toMediaType()),
             )
             .build()
     }

@@ -1,16 +1,19 @@
+import java.io.File
+import java.util.Properties
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.util.Properties
 
 class ProjectTest {
     @TempDir lateinit var directory: File
-    private val repository get() = File(System.getProperty("conventions.repo"))
+    private val repository
+        get() = File(System.getProperty("conventions.repo"))
 
     private fun fixture(build: String) {
-        File(directory, "settings.gradle.kts").writeText("""
+        File(directory, "settings.gradle.kts")
+            .writeText(
+                """
             pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
             dependencyResolutionManagement {
                 repositories { google(); mavenCentral() }
@@ -20,7 +23,9 @@ class ProjectTest {
                 }
             }
             rootProject.name = "convention-test"
-        """.trimIndent())
+        """
+                    .trimIndent(),
+            )
         val localProperties = repository.resolve("local.properties")
         if (localProperties.isFile) {
             val properties = Properties().apply { localProperties.inputStream().use { load(it) } }
@@ -31,11 +36,16 @@ class ProjectTest {
         File(directory, "build.gradle.kts").writeText(build)
     }
 
-    private fun runner(vararg arguments: String) = GradleRunner.create().withProjectDir(directory)
-        .withPluginClasspath().withArguments(*arguments, "--console=plain", "--stacktrace")
+    private fun runner(vararg arguments: String) =
+        GradleRunner.create()
+            .withProjectDir(directory)
+            .withPluginClasspath()
+            .withArguments(*arguments, "--console=plain", "--stacktrace")
 
-    @Test fun `ABI override invalidates cached configuration and release policy remains intact`() {
-        fixture("""
+    @Test
+    fun `ABI override invalidates cached configuration and release policy remains intact`() {
+        fixture(
+            """
             plugins { id("convention-application") }
             android { namespace = "dev.mokveld.test.application" }
             abstract class Inspect : DefaultTask() {
@@ -50,19 +60,46 @@ class ProjectTest {
                     (android.defaultConfig.manifestPlaceholders + android.buildTypes.getByName("release").manifestPlaceholders)["communityNetworkSecurity"]
                 ).joinToString("|"))
             }
-        """.trimIndent())
-        assertTrue(runner("inspect", "--configuration-cache").build().output.contains("MODEL=|true|true|@xml/community_network_security_strict"))
-        assertTrue(runner("inspect", "--configuration-cache", "-Psafari.abi=arm64-v8a").build().output.contains("MODEL=arm64-v8a|true|true|@xml/community_network_security_strict"))
-        assertTrue(runner("inspect", "--configuration-cache", "-Psafari.abi=arm64-v8a").build().output.contains("Reusing configuration cache."))
-        assertTrue(runner("inspect", "-Psafari.abi=unknown").buildAndFail().output.contains("Unsupported safari.abi"))
+            """
+                .trimIndent(),
+        )
+        assertTrue(
+            runner("inspect", "--configuration-cache")
+                .build()
+                .output
+                .contains("MODEL=|true|true|@xml/community_network_security_strict"),
+        )
+        assertTrue(
+            runner("inspect", "--configuration-cache", "-Psafari.abi=arm64-v8a")
+                .build()
+                .output
+                .contains("MODEL=arm64-v8a|true|true|@xml/community_network_security_strict"),
+        )
+        assertTrue(
+            runner("inspect", "--configuration-cache", "-Psafari.abi=arm64-v8a")
+                .build()
+                .output
+                .contains("Reusing configuration cache."),
+        )
+        assertTrue(
+            runner("inspect", "-Psafari.abi=unknown")
+                .buildAndFail()
+                .output
+                .contains("Unsupported safari.abi"),
+        )
     }
 
-    @Test fun `developer convention rejects remote HTTP but permits loopback`() {
-        fixture("""
+    @Test
+    fun `developer convention rejects remote HTTP but permits loopback`() {
+        fixture(
+            """
             plugins { id("convention-development-tools") }
             android { namespace = "dev.mokveld.test.tools" }
-        """.trimIndent())
-        val rejected = runner("help", "-PSAFARI_COMMUNITY_BASE_URL=http://example.com").buildAndFail()
+            """
+                .trimIndent(),
+        )
+        val rejected =
+            runner("help", "-PSAFARI_COMMUNITY_BASE_URL=http://example.com").buildAndFail()
         assertTrue(rejected.output.contains("Community endpoint requires HTTPS"), rejected.output)
         runner("help", "-PSAFARI_COMMUNITY_BASE_URL=http://127.0.0.1:8788").build()
     }

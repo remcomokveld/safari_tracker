@@ -6,8 +6,13 @@ import kotlinx.serialization.builtins.serializer
 
 class BuildAccessProvisioningState(provider: DataStoreProvider) {
     private val store = provider.get(Spec)
+
     suspend fun isProvisioned() = store.data.first() == true
-    suspend fun markProvisioned() { store.updateData { true } }
+
+    suspend fun markProvisioned() {
+        store.updateData { true }
+    }
+
     private object Spec : DataStoreProvider.Spec<Boolean> {
         override val fileName = "community-build-access-provisioned"
         override val serializer = Boolean.serializer()

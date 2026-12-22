@@ -1,7 +1,7 @@
 package dev.mokveld.safari.data
 
-import kotlinx.serialization.Serializable
 import kotlin.time.Instant
+import kotlinx.serialization.Serializable
 
 @Serializable
 data class Waypoint(
@@ -11,9 +11,8 @@ data class Waypoint(
     constructor(
         time: Instant,
         lat: Double,
-        long: Double
+        long: Double,
     ) : this(time, Point(lat = lat, long = long))
 
-    @Serializable
-    data class Point(val lat: Double, val long: Double)
+    @Serializable data class Point(val lat: Double, val long: Double)
 }

@@ -7,8 +7,10 @@ data class Animal(
     val isoId: String,
     val commonName: String,
     val scientificName: String,
-    val animalType: Type
+    val animalType: Type,
 ) {
-    enum class Type { LargeMammal, SmallMammal }
+    enum class Type {
+        LargeMammal,
+        SmallMammal,
+    }
 }
-

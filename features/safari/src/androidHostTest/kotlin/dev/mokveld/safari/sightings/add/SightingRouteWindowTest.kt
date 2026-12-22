@@ -1,14 +1,16 @@
 package dev.mokveld.safari.sightings.add
 
 import dev.mokveld.safari.data.Waypoint
-import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 
 class SightingRouteWindowTest {
     private val start = Instant.parse("2026-12-15T10:00:00Z")
-    private fun point(minute: Int, lat: Double = -24.0 + minute * 0.001) = Waypoint(start + minute.minutes, lat, 31.0)
+
+    private fun point(minute: Int, lat: Double = -24.0 + minute * 0.001) =
+        Waypoint(start + minute.minutes, lat, 31.0)
 
     @Test
     fun `default window shows only the last thirty minutes`() {
@@ -38,13 +40,18 @@ class SightingRouteWindowTest {
 
     @Test
     fun `advancing drive does not discard an older selected observation`() {
-        val window = SightingRouteWindow(RouteTimeline((0..120).map { point(it) }), selectedTime = start + 80.minutes)
+        val window =
+            SightingRouteWindow(
+                RouteTimeline((0..120).map { point(it) }),
+                selectedTime = start + 80.minutes,
+            )
         assertEquals(start + 80.minutes, window.start)
     }
 
     @Test
     fun `window boundary inside a recording gap does not invent a position`() {
-        val window = SightingRouteWindow(RouteTimeline(listOf(point(0), point(85), point(95), point(120))))
+        val window =
+            SightingRouteWindow(RouteTimeline(listOf(point(0), point(85), point(95), point(120))))
         assertEquals(start + 90.minutes, window.start)
         assertEquals(start + 95.minutes, window.route.waypoints.first().time)
         assertNull(window.route.waypointAt(window.start))

@@ -6,19 +6,32 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class CommunityUnauthorizedException : Exception("Community access was rejected")
-class CommunityRateLimitedException(val retryAt: Instant) : Exception("Community requests are rate limited until $retryAt")
+
+class CommunityRateLimitedException(val retryAt: Instant) :
+    Exception("Community requests are rate limited until $retryAt")
 
 fun validateCommunityEndpoint(baseUrl: String) {
     val url = Url(baseUrl)
-    require(url.protocol.name == "https" || (url.protocol.name == "http" && url.host in setOf("127.0.0.1", "localhost", "10.0.2.2")))
-    require(url.user.isNullOrEmpty() && url.password.isNullOrEmpty() && url.parameters.isEmpty() && url.fragment.isEmpty())
+    require(
+        url.protocol.name == "https" ||
+            (url.protocol.name == "http" &&
+                url.host in setOf("127.0.0.1", "localhost", "10.0.2.2")),
+    )
+    require(
+        url.user.isNullOrEmpty() &&
+            url.password.isNullOrEmpty() &&
+            url.parameters.isEmpty() &&
+            url.fragment.isEmpty(),
+    )
 }
 
 /** Retry-After accepts either delta-seconds or an HTTP date. Persist the resulting Instant. */
 fun retryAfterInstant(value: String?, now: Instant): Instant {
-    val deadline = runCatching {
-        value?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.let { now + it.seconds }
-            ?: value?.let(::parseHttpDate)
-    }.getOrNull() ?: (now + 1.minutes)
+    val deadline =
+        runCatching {
+            value?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.let { now + it.seconds }
+                ?: value?.let(::parseHttpDate)
+        }
+            .getOrNull() ?: (now + 1.minutes)
     return maxOf(now + 1.seconds, deadline)
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mokveld.safari.demo.LocalSafariState
 import dev.mokveld.safari.demo.LocalSightingScope
 import dev.mokveld.safari.overview.LocalSafariGraph
+import kotlinx.coroutines.CancellationException
 
 /** A fresh launch can recover a durable draft even without an Android saved-state bundle. */
 @Composable
@@ -24,11 +25,15 @@ fun SightingDraftRecovery(openDraft: () -> Unit) {
                 val draft = repository.loadDraft(current)
                 attemptedKey = current
                 if (draft != null) {
-                    if (state.isSightingSaved(draft.operationId)) repository.clearDraft(current, draft.operationId)
+                    if (state.isSightingSaved(draft.operationId))
+                        repository.clearDraft(current, draft.operationId)
                     else if (draft.reopenOnLaunch) open.value()
                 }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_: Exception) { attemptedKey = current }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                attemptedKey = current
+            }
         }
     }
 }

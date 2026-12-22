@@ -16,7 +16,8 @@ internal class SightingRouteWindow(
     val hasEarlier = start > earliest
     val stops = source.stops.filter { it.end >= start && it.start.time <= end }
     val gaps = source.gaps.filter { (a, b) -> a.time < end && b.time > start }
-    val route = RouteTimeline(
-        listOfNotNull(source.waypointAt(start)) + source.waypoints.filter { it.time >= start }
-    )
+    val route =
+        RouteTimeline(
+            listOfNotNull(source.waypointAt(start)) + source.waypoints.filter { it.time >= start },
+        )
 }
