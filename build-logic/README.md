@@ -11,8 +11,8 @@ and [ADR 0019](../adrs/0019-shared-build-conventions.md).
 | `convention-application` | Android application, SDK/compiler defaults, ABI selection, map key and release policy |
 | `convention-module` | Android library defaults |
 | `convention-development-tools` | Android development library and validated community connection inputs |
-| `convention-multiplatform-jvm` | JVM multiplatform target and `jvmAndAndroidMain` source group |
-| `convention-multiplatform` | Adds the Android library target to the JVM convention |
+| `convention-multiplatform-jvm` | JVM multiplatform target, `jvmAndAndroidMain` source group and optional resources |
+| `convention-multiplatform` | Adds Android and iOS targets |
 | `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests |
 | `convention-database` | Asynchronous SQLDelight generation; module declares schema name and package |
 | `convention-jvm` | Kotlin/JVM, serialization, Java 17 and JUnit Platform |
@@ -36,6 +36,11 @@ The `jvm` build-logic subproject contains conventions without Android plugin
 dependencies. Both the normal build and `server-build` use these exact plugins;
 the standalone server and Docker build need no Android SDK. The Android
 conventions compose the JVM conventions through an implementation dependency.
+
+Multiplatform modules can opt into Compose resources with
+`multiplatformResources(packageName = "example.resources")`. The convention
+applies the required plugins and dependencies and configures the generated
+resource class package.
 
 Configure each consuming project through its plugin. Avoid cross-project
 configuration and `afterEvaluate`. Use Gradle providers for build inputs so

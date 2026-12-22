@@ -31,7 +31,7 @@ import kotlin.time.Clock
 
 class ParkCatalogueRepositoryTest {
     @TempDir lateinit var directory: File
-    private val baseline get() = BundledParkCatalogue.value
+    private val baseline get() = kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
     private fun repository(scope: CoroutineScope) = ParkCatalogueRepository(
         DefaultDataStoreProvider({ spec -> File(directory, "${spec.fileName}.json") }, scope), scope,
     )

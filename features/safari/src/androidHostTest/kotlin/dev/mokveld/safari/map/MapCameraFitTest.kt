@@ -25,7 +25,7 @@ class MapCameraFitTest {
     }
     private fun groupPoint(lat: Double, lon: Double, id: String) = dev.mokveld.safari.data.Sighting(
         kotlin.time.Instant.parse("2026-12-19T12:00:00Z"), Waypoint.Point(lat, lon),
-        dev.mokveld.safari.community.BundledParkCatalogue.value.species.first(), id)
+        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }.species.first(), id)
 
     @Test fun `three nearby sightings jump directly from park overview to their extent`() {
         val rows = listOf(groupPoint(-24.99, 31.59, "a"), groupPoint(-24.991, 31.591, "b"), groupPoint(-24.993, 31.594, "c"))

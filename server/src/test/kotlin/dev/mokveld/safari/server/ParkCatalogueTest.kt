@@ -19,6 +19,11 @@ import java.nio.file.Path
 import kotlin.time.Duration.Companion.days
 
 class ParkCatalogueTest {
+    @org.junit.jupiter.api.BeforeEach
+    fun loadBundledCatalogue() {
+        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+    }
+
     private val token = "a".repeat(43)
     private val access get() = TesterAccess.fromCredentials(listOf(TesterCredential("fixture", TesterAccess.tokenHash(token))))
     @TempDir lateinit var directory: Path

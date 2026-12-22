@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+
 package dev.mokveld.safari.data.local
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
@@ -14,7 +16,6 @@ import dev.mokveld.safari.data.Waypoint
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import inc.dna.coroutines.currentDispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
 
@@ -44,7 +45,7 @@ class SafariDataSource(
 
     suspend fun startSafari(startingPoint: Waypoint): SafariId = sessionLock.withLock {
         getActiveSession()?.let { return@withLock it.id }
-        val safariId = SafariId(UUID.randomUUID().toString())
+        val safariId = SafariId(Uuid.random().toString())
         database.transaction {
             val startTime = clock.now()
             database.transaction {
@@ -68,7 +69,7 @@ class SafariDataSource(
         flow {
             emitAll(
                 database.safariQueries.getActiveSession().asFlow()
-                    .mapToOneOrNull(currentDispatchers().io)
+                    .mapToOneOrNull(safariIoDispatcher)
             )
         }
 
@@ -116,7 +117,7 @@ class SafariDataSource(
                 operationId = operationId,
             )
             if (inserted > 0 && dev.mokveld.safari.community.PublicSpecies.contains(sighting.animal.isoId)) {
-                val publicId = UUID.randomUUID().toString()
+                val publicId = Uuid.random().toString()
                 val localRowId = database.safariQueries.lastSightingRowId().awaitAsOne()
                 database.communityQueries.linkIdentity(localRowId, publicId)
                 database.communityQueries.queue(
@@ -129,7 +130,7 @@ class SafariDataSource(
 
     fun getSightings(safariId: SafariId): Flow<List<Sighting>> = flow {
         emitAll(combine(
-            database.safariQueries.getSightings(safariId).asFlow().mapToList(currentDispatchers().io),
+            database.safariQueries.getSightings(safariId).asFlow().mapToList(safariIoDispatcher),
             animalDataSource.catalogueStream(),
         ) { rows, _ ->
             val animalsById = animalDataSource.loadAnimals().associateBy { it.isoId }
@@ -139,7 +140,7 @@ class SafariDataSource(
 
     fun getAllSightings(): Flow<List<Sighting>> = flow {
         emitAll(combine(
-            database.safariQueries.getAllSightings().asFlow().mapToList(currentDispatchers().io),
+            database.safariQueries.getAllSightings().asFlow().mapToList(safariIoDispatcher),
             animalDataSource.catalogueStream(),
         ) { rows, _ ->
             // Resolve against the latest durable catalogue even if row/catalogue notifications race.
@@ -152,7 +153,7 @@ class SafariDataSource(
     /** Offline-only map projection; public identities are never inferred from equal coordinates. */
     fun getMapSightings(): Flow<List<Sighting>> = flow {
         emitAll(combine(
-            database.communityQueries.mapSightings().asFlow().mapToList(currentDispatchers().io),
+            database.communityQueries.mapSightings().asFlow().mapToList(safariIoDispatcher),
             animalDataSource.catalogueStream(),
         ) { rows, _ ->
             val animals = animalDataSource.loadAnimals().associateBy { it.isoId }

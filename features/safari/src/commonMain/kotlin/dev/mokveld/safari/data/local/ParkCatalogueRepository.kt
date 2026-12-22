@@ -25,13 +25,14 @@ import kotlinx.coroutines.sync.withLock
 class ParkCatalogueRepository(provider: DataStoreProvider, @ApplicationScope scope: CoroutineScope) {
     private val store = provider.get(Spec)
     private val writes = Mutex()
-    private val state = MutableStateFlow(BundledParkCatalogue.value)
-    val catalogue: StateFlow<ParkCatalogue> = state.asStateFlow()
+    private val state by lazy { MutableStateFlow(BundledParkCatalogue.value) }
+    val catalogue: StateFlow<ParkCatalogue> get() = state.asStateFlow()
 
     init { scope.launch { current() } }
 
     /** Offline read barrier: consult durable cache before selecting animals or resolving saved IDs. */
     suspend fun current(): ParkCatalogue {
+        BundledParkCatalogue.load()
         val cached = try {
             select(store.data.first())
         } catch (cancelled: CancellationException) { throw cancelled }

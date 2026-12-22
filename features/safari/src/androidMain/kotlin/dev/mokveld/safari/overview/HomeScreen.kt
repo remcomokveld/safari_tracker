@@ -104,5 +104,6 @@ private fun ParkName(name: String, shortWindow: Boolean) {
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true)
 @Composable
 private fun ParkNamePreview() {
-    MaterialTheme { ParkName(dev.mokveld.safari.community.BundledParkCatalogue.value.name, shortWindow = false) }
+    val catalogue = previewParkCatalogue() ?: return
+    MaterialTheme { ParkName(catalogue.name, shortWindow = false) }
 }

@@ -1,6 +1,11 @@
 package dev.mokveld.safari.community
 
 import dev.mokveld.safari.data.Animal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -103,8 +108,18 @@ data class ParkCatalogue(
 }
 
 object BundledParkCatalogue {
-    val value: ParkCatalogue by lazy {
-        Json.decodeFromString<ParkCatalogue>(bundledCatalogueJson()).validate()
+    private val mutex = Mutex()
+    @kotlin.concurrent.Volatile private var cached: ParkCatalogue? = null
+
+    /** Available after [load] completes. Access never performs I/O. */
+    val value: ParkCatalogue get() = checkNotNull(cached) { "Load the bundled catalogue first" }
+
+    @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+    suspend fun load(): ParkCatalogue = cached ?: mutex.withLock {
+        cached ?: withContext(Dispatchers.IO) {
+            val json = dev.mokveld.safari.community.resources.Res.readBytes("files/park-catalogue.json")
+            Json.decodeFromString<ParkCatalogue>(json.decodeToString()).validate()
+        }.also { cached = it }
     }
 }
 
@@ -112,5 +127,3 @@ interface CatalogueTransport {
     /** Null means the server has the same revision; unsupported or invalid snapshots must not be installed. */
     suspend fun downloadCatalogue(afterRevision: Long): ParkCatalogue?
 }
-
-internal expect fun bundledCatalogueJson(): String

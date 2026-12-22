@@ -10,6 +10,11 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 
 class ServerConfigurationTest {
+    @org.junit.jupiter.api.BeforeEach
+    fun loadBundledCatalogue() {
+        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+    }
+
     @TempDir lateinit var directory: Path
 
     @Test

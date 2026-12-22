@@ -7,7 +7,10 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    repositories { mavenCentral() }
+    repositories {
+        google()
+        mavenCentral()
+    }
     versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }
 }
 

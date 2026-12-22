@@ -33,6 +33,10 @@ class OfflineCoverageActivity : ComponentActivity() {
         val site = sites[intent.getIntExtra("site", 0).coerceIn(sites.indices)]
         val capture = intent.getBooleanExtra("capture", false)
         setContent {
+            val catalogue by produceState<dev.mokveld.safari.community.ParkCatalogue?>(null) {
+                value = dev.mokveld.safari.community.BundledParkCatalogue.load()
+            }
+            val bundled = catalogue ?: return@setContent
             CompositionLocalProvider(LocalSafariGraph provides (application as SafariGraph.Owner).safariGraph) {
                 SafariTheme {
                     val state by maps.state.collectAsState()
@@ -66,7 +70,7 @@ class OfflineCoverageActivity : ComponentActivity() {
                                         override val driveStartedAt = now - 10.seconds
                                         override val currentDriveWaypoints = points
                                         override val sightings = emptyList<Sighting>()
-                                    }, resources.runtime, resources.styleUrl, 0, {}) }
+                                    }, resources.runtime, resources.styleUrl, 0, {}, parkJson = bundled.boundary.toString()) }
                                     MapAttribution(satellite = false)
                                 }
                             }

@@ -20,6 +20,11 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class SightingConfirmationTest {
+    @org.junit.jupiter.api.BeforeEach
+    fun loadBundledCatalogue() {
+        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+    }
+
     @TempDir lateinit var directory: Path
     private val now = Instant.parse("2030-01-01T12:00:00.123456789Z")
     private val clock = object : Clock { override fun now() = now }

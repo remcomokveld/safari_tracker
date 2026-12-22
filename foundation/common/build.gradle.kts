@@ -12,4 +12,7 @@ dependencies {
     androidMainImplementation(libs.okhttp)
     jvmMainImplementation(libs.sqldelight.sqliteDriver)
     jvmMainImplementation(libs.ktor.client.okhttp)
+    iosMainImplementation(libs.ktor.client.darwin)
+    iosMainImplementation(libs.sqldelight.nativeDriver)
+    iosMainImplementation(libs.datastore.core.okio)
 }

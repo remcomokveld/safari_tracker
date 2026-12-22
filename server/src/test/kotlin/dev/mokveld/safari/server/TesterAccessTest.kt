@@ -28,6 +28,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class TesterAccessTest {
+    @org.junit.jupiter.api.BeforeEach
+    fun loadBundledCatalogue() {
+        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+    }
+
     @TempDir lateinit var directory: Path
     private val token = "a".repeat(43)
     private val second = "b".repeat(43)

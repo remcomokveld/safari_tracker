@@ -98,7 +98,7 @@ Authenticated GET `/v1/sightings?after=0&limit=100` returns `items` and `nextCur
 
 Public species remain lion `077`, leopard `070`, elephant `007`, buffalo `004`, cheetah `040`, African wild dog `011` and serval `113`, all prefixed `ZAF-KNP-MAM-`. All others, including both rhino IDs, remain personal.
 
-Authenticated GET `/v1/parks/ZAF-KNP/catalogue?afterRevision=1` returns the versioned snapshot or 204 when unchanged. The shared baseline is `community/src/main/resources/park-catalogue.json`. To serve an update, increase its revision, retain species IDs, set ISO `publishedAt`, and configure `CATALOGUE_PATH`. The server validates it on startup; restart to load a changed catalogue. Invalid snapshots never replace the app's durable last-good cache.
+Authenticated GET `/v1/parks/ZAF-KNP/catalogue?afterRevision=1` returns the versioned snapshot or 204 when unchanged. The shared baseline is `community/src/commonMain/composeResources/files/park-catalogue.json`. To serve an update, increase its revision, retain species IDs, set ISO `publishedAt`, and configure `CATALOGUE_PATH`. The server validates it on startup; restart to load a changed catalogue. Invalid snapshots never replace the app's durable last-good cache.
 
 The offline cached feed remains `SafariGraph.safariDataSource.communitySync.cachedFeed()`; `refreshState()` exposes the cursor and typed refresh time. MapLibre migration/tile hosting remains separate work. ADRs 0009/0010 record the protocol and reference-data decisions.
 

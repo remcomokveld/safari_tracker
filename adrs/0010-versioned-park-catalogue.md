@@ -10,7 +10,7 @@ Park names, boundary geometry, species metadata and featured ordering were separ
 
 ## Decision
 
-Keep one canonical baseline at `community/src/main/resources/park-catalogue.json`. Android and the Ktor server load the same resource. A snapshot contains a schema version, monotonically increasing revision, ISO `publishedAt`, stable park ID, display name, map centre, GeoJSON boundary, species metadata, featured species IDs and public-species IDs. Animal's serialized shape and stable IDs remain unchanged. Timestamps use `kotlin.time.Instant` in Kotlin and ISO text on disk and over HTTP.
+Keep one canonical baseline at `community/src/commonMain/composeResources/files/park-catalogue.json`. Android and the Ktor server load the same resource. A snapshot contains a schema version, monotonically increasing revision, ISO `publishedAt`, stable park ID, display name, map centre, GeoJSON boundary, species metadata, featured species IDs and public-species IDs. Animal's serialized shape and stable IDs remain unchanged. Timestamps use `kotlin.time.Instant` in Kotlin and ISO text on disk and over HTTP.
 
 Serve `GET /v1/parks/ZAF-KNP/catalogue?afterRevision=N`. Return the complete snapshot for a different revision, or 204 with no body when unchanged. The local server optionally accepts a catalogue JSON path at startup; edit that source, increment its revision and restart to publish a new snapshot. A revision is immutable. The server validates a configured snapshot against the bundled baseline before starting. This is a public reference-data endpoint, not a remote command/configuration system.
 
