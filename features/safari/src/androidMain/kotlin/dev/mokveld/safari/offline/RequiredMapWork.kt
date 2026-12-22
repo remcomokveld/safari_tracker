@@ -3,14 +3,17 @@ package dev.mokveld.safari.offline
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.*
+import dev.mokveld.features.safari.R
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -22,7 +25,7 @@ import kotlinx.coroutines.flow.*
 internal class OfflineDownloadFailure(message: String, val retryable: Boolean = false) :
     Exception(message)
 
-@OptIn(kotlin.contracts.ExperimentalContracts::class)
+@OptIn(ExperimentalContracts::class)
 internal inline fun downloadCheck(
     condition: Boolean,
     retryable: Boolean = false,
@@ -186,7 +189,7 @@ class RequiredMapDownloadWorker : CoroutineWorker {
         val section = RequiredMapPlan.sections.indexOfFirst { it.id == progress.currentId } + 1
         val notification =
             NotificationCompat.Builder(context, "offline_preparation")
-                .setSmallIcon(dev.mokveld.features.safari.R.drawable.ic_offline_download)
+                .setSmallIcon(R.drawable.ic_offline_download)
                 .setContentTitle("Preparing Kruger maps")
                 .setContentText(
                     if (progress.currentId == null) "Starting map downloads"
@@ -223,7 +226,7 @@ class RequiredMapDownloadWorker : CoroutineWorker {
 }
 
 /** Pause changes durable user intent, rather than cancelling just one scheduler entry point. */
-class PauseMapDownloadsReceiver : android.content.BroadcastReceiver() {
+class PauseMapDownloadsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {

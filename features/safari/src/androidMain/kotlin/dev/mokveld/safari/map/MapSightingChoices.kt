@@ -18,10 +18,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.mokveld.safari.data.Animal
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.icon
+import dev.mokveld.safari.overview.SafariTheme
+import dev.mokveld.safari.overview.previewParkCatalogue
+import kotlin.time.Clock
 
 @Composable
 internal fun AnimalMapIcon(animal: Animal) {
@@ -190,7 +194,7 @@ internal fun GroupSightings(
                     ListItem(
                         headlineContent = { Text(sighting.animal.commonName) },
                         supportingContent = {
-                            Text(sightingTimeLabel(sighting.time, kotlin.time.Clock.System.now()))
+                            Text(sightingTimeLabel(sighting.time, Clock.System.now()))
                         },
                         leadingContent = { AnimalMapIcon(sighting.animal) },
                         modifier = Modifier.clickable { select(sighting) },
@@ -201,20 +205,20 @@ internal fun GroupSightings(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360, heightDp = 600)
+@Preview(showBackground = true, widthDp = 360, heightDp = 600)
 @Composable
 private fun SpeciesChoicesPreview() {
-    val catalogue = dev.mokveld.safari.overview.previewParkCatalogue() ?: return
-    dev.mokveld.safari.overview.SafariTheme {
+    val catalogue = previewParkCatalogue() ?: return
+    SafariTheme {
         SpeciesChoices(catalogue.species, listOf("ZAF-KNP-MAM-077"), {}, {})
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 640, heightDp = 300)
+@Preview(showBackground = true, widthDp = 640, heightDp = 300)
 @Composable
 private fun SpeciesChoicesShortPreview() {
-    val catalogue = dev.mokveld.safari.overview.previewParkCatalogue() ?: return
-    dev.mokveld.safari.overview.SafariTheme {
+    val catalogue = previewParkCatalogue() ?: return
+    SafariTheme {
         SpeciesChoices(catalogue.species, emptyList(), {}, {})
     }
 }

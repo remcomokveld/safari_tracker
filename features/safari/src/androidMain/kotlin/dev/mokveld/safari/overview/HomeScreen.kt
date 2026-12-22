@@ -1,20 +1,26 @@
 package dev.mokveld.safari.overview
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.mokveld.safari.community.CommunitySyncIndicator
 import dev.mokveld.safari.controls.SafariControls
 import dev.mokveld.safari.demo.DemoModeBanner
 import dev.mokveld.safari.demo.DemoModeButton
@@ -22,6 +28,7 @@ import dev.mokveld.safari.demo.LocalDemoControls
 import dev.mokveld.safari.demo.LocalSafariState
 import dev.mokveld.safari.map.MapAttribution
 import dev.mokveld.safari.map.SafariMap
+import dev.mokveld.safari.offline.PreparationScreen
 import dev.mokveld.safari.sightings.add.OpenAddSightingDialog
 import dev.mokveld.safari.wishlist.OpenWishList
 
@@ -29,10 +36,10 @@ import dev.mokveld.safari.wishlist.OpenWishList
 fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightingDialog) {
     val catalogue = currentParkCatalogue()
     val safariState = LocalSafariState.current
-    var preparing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var preparing by rememberSaveable { mutableStateOf(false) }
     val demo = LocalDemoControls.current
     if (preparing) {
-        dev.mokveld.safari.offline.PreparationScreen(
+        PreparationScreen(
             close = { preparing = false },
             practice = {
                 preparing = false
@@ -49,10 +56,10 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
         Column(Modifier.fillMaxSize()) {
             HomeHeader(catalogue.name, shortWindow) {
                 if (demo?.state == null) {
-                    dev.mokveld.safari.community.CommunitySyncIndicator()
-                    androidx.compose.material3.IconButton(onClick = { preparing = true }) {
-                        androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Default.Download,
+                    CommunitySyncIndicator()
+                    IconButton(onClick = { preparing = true }) {
+                        Icon(
+                            Icons.Default.Download,
                             contentDescription = "Offline maps",
                         )
                     }
@@ -89,9 +96,7 @@ fun HomeScreen(openWishList: OpenWishList, openAddSightingDialog: OpenAddSightin
             MapAttribution(
                 satellite =
                     demo?.state != null &&
-                        dev.mokveld.safari.overview.LocalSafariGraph.current.configuration
-                            .mapTilerKey
-                            .isNotBlank(),
+                        LocalSafariGraph.current.configuration.mapTilerKey.isNotBlank(),
             )
         }
     }
@@ -139,7 +144,7 @@ private fun ParkName(name: String, shortWindow: Boolean) {
     )
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@Preview(showBackground = true)
 @Composable
 private fun ParkNamePreview() {
     val catalogue = previewParkCatalogue() ?: return

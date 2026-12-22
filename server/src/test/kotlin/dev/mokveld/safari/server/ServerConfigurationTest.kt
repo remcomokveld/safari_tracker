@@ -1,18 +1,21 @@
 package dev.mokveld.safari.server
 
+import dev.mokveld.safari.community.BundledParkCatalogue
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import java.nio.file.Path
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class ServerConfigurationTest {
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     fun loadBundledCatalogue() {
-        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+        runBlocking { BundledParkCatalogue.load() }
     }
 
     @TempDir lateinit var directory: Path

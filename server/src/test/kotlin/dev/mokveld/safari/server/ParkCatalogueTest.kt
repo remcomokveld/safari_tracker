@@ -14,14 +14,17 @@ import java.nio.file.Path
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assumptions
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class ParkCatalogueTest {
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     fun loadBundledCatalogue() {
-        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+        runBlocking { BundledParkCatalogue.load() }
     }
 
     private val token = "a".repeat(43)
@@ -116,7 +119,7 @@ class ParkCatalogueTest {
             Json.parseToJsonElement(
                     """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[0,0],[4,0],[4,4],[0,4],[0,0]],[[1,1],[2,1],[2,2],[1,2],[1,1]]]},"properties":{}}]}""",
                 )
-                .let { it as kotlinx.serialization.json.JsonObject }
+                .let { it as JsonObject }
         val catalogue =
             update().copy(boundary = boundary, center = GeoPoint(3.0, 3.0)).validate(baseline)
         assertTrue(catalogue.contains(GeoPoint(3.0, 3.0)))
@@ -128,15 +131,14 @@ class ParkCatalogueTest {
             "Old broad rectangle included locations outside the park",
         )
         val broken =
-            Json.parseToJsonElement("""{"type":"FeatureCollection","features":[]}""")
-                as kotlinx.serialization.json.JsonObject
+            Json.parseToJsonElement("""{"type":"FeatureCollection","features":[]}""") as JsonObject
         assertThrows(IllegalArgumentException::class.java) {
             catalogue.copy(boundary = broken).validate(baseline)
         }
         val wrongType =
             Json.parseToJsonElement(
                 boundary.toString().replace("\"type\":\"Feature\"", "\"type\":\"invalid\""),
-            ) as kotlinx.serialization.json.JsonObject
+            ) as JsonObject
         assertThrows(IllegalArgumentException::class.java) {
             catalogue.copy(boundary = wrongType).validate(baseline)
         }
@@ -144,7 +146,7 @@ class ParkCatalogueTest {
 
     @Test
     fun `Ktor catalogue client downloads once and skips unchanged revision`() = runBlocking {
-        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
+        Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
         val catalogue = update()
         LocalCommunityServer(
                 directory.resolve("socket.sqlite"),

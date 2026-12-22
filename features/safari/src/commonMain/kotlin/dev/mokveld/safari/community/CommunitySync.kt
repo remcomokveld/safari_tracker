@@ -8,6 +8,7 @@ import app.cash.sqldelight.coroutines.mapToOne
 import dev.mokveld.safari.data.local.SafariDatabase
 import dev.mokveld.safari.data.local.safariIoDispatcher
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -52,7 +53,7 @@ class CommunitySync(private val database: SafariDatabase) {
                 throw limited
             } catch (denied: CommunityUnauthorizedException) {
                 throw denied
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 failure = error

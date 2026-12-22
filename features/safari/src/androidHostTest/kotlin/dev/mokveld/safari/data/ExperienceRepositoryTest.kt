@@ -3,10 +3,12 @@ package dev.mokveld.safari.data
 import dev.mokveld.foundation.common.datastore.DefaultDataStoreProvider
 import dev.mokveld.safari.data.local.ExperienceRepository
 import dev.mokveld.safari.data.local.SightingDraft
+import dev.mokveld.safari.demo.DemoController
 import dev.mokveld.safari.demo.DemoSafariState
 import dev.mokveld.safari.demo.DemoScenario
 import inc.dna.coroutines.test.runTest
 import java.io.File
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -106,7 +108,7 @@ class ExperienceRepositoryTest {
         val raw = Waypoint(time, 52.0, 5.0)
         val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
         val first = repository(firstScope)
-        val controller = dev.mokveld.safari.demo.DemoController(first)
+        val controller = DemoController(first)
         controller.restore()
         controller.select(DemoScenario.LIVE_GPS, emptyList(), listOf(raw), time)
         controller.onLocationUpdate(raw)
@@ -119,7 +121,7 @@ class ExperienceRepositoryTest {
         val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
         try {
             val second = repository(secondScope)
-            val recovered = dev.mokveld.safari.demo.DemoController(second)
+            val recovered = DemoController(second)
             assertEquals(expected, recovered.restore())
             assertTrue(recovered.isRecording.value)
             recovered.onLocationUpdate(Waypoint(time + 2.minutes, 52.002, 5.003))
@@ -163,7 +165,7 @@ class ExperienceRepositoryTest {
     fun `pending replay start survives process death without converting unrelated existing drives`() =
         runTest {
             val requested = Instant.parse("2026-12-18T10:00:00Z")
-            val started = requested + kotlin.time.Duration.parse("1s")
+            val started = requested + Duration.parse("1s")
             val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
             val first = repository(firstScope)
             first.setDevelopmentReplayPending(requested)

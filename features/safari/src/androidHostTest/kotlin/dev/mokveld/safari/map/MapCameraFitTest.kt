@@ -1,7 +1,11 @@
 package dev.mokveld.safari.map
 
+import dev.mokveld.safari.community.BundledParkCatalogue
+import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import kotlin.math.pow
+import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -29,13 +33,10 @@ class MapCameraFitTest {
     }
 
     private fun groupPoint(lat: Double, lon: Double, id: String) =
-        dev.mokveld.safari.data.Sighting(
-            kotlin.time.Instant.parse("2026-12-19T12:00:00Z"),
+        Sighting(
+            Instant.parse("2026-12-19T12:00:00Z"),
             Waypoint.Point(lat, lon),
-            kotlinx.coroutines
-                .runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
-                .species
-                .first(),
+            runBlocking { BundledParkCatalogue.load() }.species.first(),
             id,
         )
 

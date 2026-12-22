@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.mokveld.safari.community.BundledParkCatalogue
+import dev.mokveld.safari.community.ParkCatalogue
 import dev.mokveld.safari.data.*
 import dev.mokveld.safari.map.*
 import dev.mokveld.safari.overview.*
@@ -43,8 +45,8 @@ class OfflineCoverageActivity : ComponentActivity() {
         val capture = intent.getBooleanExtra("capture", false)
         setContent {
             val catalogue by
-                produceState<dev.mokveld.safari.community.ParkCatalogue?>(null) {
-                    value = dev.mokveld.safari.community.BundledParkCatalogue.load()
+                produceState<ParkCatalogue?>(null) {
+                    value = BundledParkCatalogue.load()
                 }
             val bundled = catalogue ?: return@setContent
             CompositionLocalProvider(

@@ -1,9 +1,15 @@
 package dev.mokveld.safari.development
 
+import android.app.Activity
+import android.app.ForegroundServiceStartNotAllowedException
+import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
+import dev.mokveld.safari.TesterAccessActivity
 import dev.mokveld.safari.configuration.DevelopmentFeatures
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Waypoint
@@ -67,13 +73,13 @@ private fun resumeDevelopmentDrive(activity: ComponentActivity) {
                 // Opening storage can finish after the user backgrounds this activity. Android
                 // permits this recovery start only while visible; keep the journal untouched.
                 activity.lifecycle.withResumed {
-                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    if (Build.VERSION.SDK_INT >= 31) {
                         try {
                             activity.startForegroundService(
                                 Intent(activity, DevelopmentReplayService::class.java),
                             )
-                        } catch (_: android.app.ForegroundServiceStartNotAllowedException) {
-                            android.util.Log.i(
+                        } catch (_: ForegroundServiceStartNotAllowedException) {
+                            Log.i(
                                 "SafariReplay",
                                 "Replay recovery deferred until the next visible launch",
                             )
@@ -90,12 +96,12 @@ private fun resumeDevelopmentDrive(activity: ComponentActivity) {
 
 fun developmentIdleWaypoint(): Waypoint = Waypoint(Clock.System.now(), -25.005378, 31.5948369)
 
-private fun stopDevelopmentDrive(context: android.content.Context) {
+private fun stopDevelopmentDrive(context: Context) {
     context.stopService(Intent(context, DevelopmentReplayService::class.java))
 }
 
 /** Read-only native failure probe; never changes a saved pack or journal. */
-private fun developmentLaunchMapStyle(activity: android.app.Activity?, styleUrl: String): String =
+private fun developmentLaunchMapStyle(activity: Activity?, styleUrl: String): String =
     if (
         activity?.intent?.getBooleanExtra("dev.mokveld.safari.TEST_FAILED_LAUNCH_STYLE", false) ==
             true
@@ -108,9 +114,9 @@ private fun developmentLaunchMapStyle(activity: android.app.Activity?, styleUrl:
 class AndroidDevelopmentFeatures : DevelopmentFeatures {
     override val communityEndpoint = BuildConfig.COMMUNITY_ENDPOINT
 
-    override fun openCommunityAccess(context: android.content.Context) {
+    override fun openCommunityAccess(context: Context) {
         context.startActivity(
-            Intent(context, dev.mokveld.safari.TesterAccessActivity::class.java)
+            Intent(context, TesterAccessActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
@@ -122,8 +128,8 @@ class AndroidDevelopmentFeatures : DevelopmentFeatures {
 
     override fun idleWaypoint() = developmentIdleWaypoint()
 
-    override fun stop(context: android.content.Context) = stopDevelopmentDrive(context)
+    override fun stop(context: Context) = stopDevelopmentDrive(context)
 
-    override fun launchMapStyle(activity: android.app.Activity?, styleUrl: String) =
+    override fun launchMapStyle(activity: Activity?, styleUrl: String) =
         developmentLaunchMapStyle(activity, styleUrl)
 }

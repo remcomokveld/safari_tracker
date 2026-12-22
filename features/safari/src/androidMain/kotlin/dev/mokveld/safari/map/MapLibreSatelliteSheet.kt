@@ -8,8 +8,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.overview.SafariTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -175,10 +177,10 @@ private fun SatelliteNativePackStatus(status: String) {
     Text(status, style = MaterialTheme.typography.titleMedium)
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun SatelliteNativePackStatusPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         Surface {
             Box(Modifier.padding(16.dp)) {
                 SatelliteNativePackStatus("120/300 resources · 14800 KB · Paused")

@@ -16,10 +16,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
+import dev.mokveld.safari.data.Animal
 import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.icon
+import dev.mokveld.safari.overview.SafariTheme
+import java.time.Instant as JavaInstant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -27,6 +32,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun SightingMarker(sighting: Sighting, now: Instant, onClick: () -> Unit) {
@@ -72,7 +78,7 @@ internal fun SightingDetails(sighting: Sighting, dismiss: () -> Unit) {
         produceState(Clock.System.now()) {
             while (true) {
                 value = Clock.System.now()
-                kotlinx.coroutines.delay(30.seconds)
+                delay(30.seconds)
             }
         }
     val label = sightingTimeLabel(sighting.time, now)
@@ -88,15 +94,15 @@ internal fun sightingTimeLabel(time: Instant, now: Instant): String =
     when (val days = sightingDaysAgo(time, now, ZoneId.systemDefault())) {
         0L ->
             DateTimeFormatter.ofPattern("HH:mm")
-                .format(java.time.Instant.parse(time.toString()).atZone(ZoneId.systemDefault()))
+                .format(JavaInstant.parse(time.toString()).atZone(ZoneId.systemDefault()))
         1L -> stringResource(R.string.map_yesterday)
         else -> pluralStringResource(R.plurals.map_days_ago, days.toInt(), days.toInt())
     }
 
 internal fun sightingDaysAgo(time: Instant, now: Instant, zone: ZoneId): Long =
     ChronoUnit.DAYS.between(
-            java.time.Instant.parse(time.toString()).atZone(zone).toLocalDate(),
-            java.time.Instant.parse(now.toString()).atZone(zone).toLocalDate(),
+            JavaInstant.parse(time.toString()).atZone(zone).toLocalDate(),
+            JavaInstant.parse(now.toString()).atZone(zone).toLocalDate(),
         )
         .coerceAtLeast(0)
 
@@ -133,18 +139,18 @@ private fun SightingDetailsContent(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun SightingDetailsTodayPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         SightingDetailsContent(detailPreviewSighting, "14:35", {})
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun SightingDetailsYesterdayPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         SightingDetailsContent(detailPreviewSighting, stringResource(R.string.map_yesterday), {})
     }
 }
@@ -152,16 +158,16 @@ private fun SightingDetailsYesterdayPreview() {
 private val detailPreviewSighting =
     Sighting(
         Instant.parse("2026-12-15T12:35:00Z"),
-        dev.mokveld.safari.data.Waypoint.Point(-24.99, 31.59),
-        dev.mokveld.safari.data.Animal(
+        Waypoint.Point(-24.99, 31.59),
+        Animal(
             "ZAF-KNP-MAM-007",
             "African elephant",
             "",
-            dev.mokveld.safari.data.Animal.Type.LargeMammal,
+            Animal.Type.LargeMammal,
         ),
     )
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@Preview(showBackground = true)
 @Composable
 private fun SightingMarkersPreview() {
     val now = Instant.parse("2026-12-15T10:00:00Z")
@@ -174,12 +180,12 @@ private fun SightingMarkersPreview() {
                             Instant.fromEpochMilliseconds(
                                 now.toEpochMilliseconds() - (index + 1) * 12 * 60_000L,
                             ),
-                            dev.mokveld.safari.data.Waypoint.Point(-24.99, 31.59),
-                            dev.mokveld.safari.data.Animal(
+                            Waypoint.Point(-24.99, 31.59),
+                            Animal(
                                 "ZAF-KNP-MAM-$id",
                                 name,
                                 "",
-                                dev.mokveld.safari.data.Animal.Type.LargeMammal,
+                                Animal.Type.LargeMammal,
                             ),
                         ),
                         now,

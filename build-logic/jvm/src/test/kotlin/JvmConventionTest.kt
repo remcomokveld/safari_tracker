@@ -51,7 +51,15 @@ class JvmConventionTest {
         write("src/main/kotlin/Main.kt", "fun main() = println(\"ready\")")
         write(
             "src/test/kotlin/ExampleTest.kt",
-            "class ExampleTest { @org.junit.jupiter.api.Test fun works() { org.junit.jupiter.api.Assertions.assertTrue(true) } }",
+            """
+            import org.junit.jupiter.api.Test
+            import org.junit.jupiter.api.Assertions.assertTrue
+
+            class ExampleTest {
+                @Test fun works() { assertTrue(true) }
+            }
+            """
+                .trimIndent(),
         )
         val first = runner("test", "installDist").build()
         assertEquals(TaskOutcome.SUCCESS, first.task(":test")?.outcome)
@@ -70,7 +78,18 @@ class JvmConventionTest {
         write("src/jvmAndAndroidMain/kotlin/Value.kt", "actual fun value(): Int = 7")
         write(
             "src/jvmTest/kotlin/ValueTest.kt",
-            "class ValueTest { @org.junit.jupiter.api.Test fun shared() { org.junit.jupiter.api.Assertions.assertEquals(7, value()); org.junit.jupiter.api.Assertions.assertEquals(21, Runtime.version().feature()) } }",
+            """
+            import org.junit.jupiter.api.Test
+            import org.junit.jupiter.api.Assertions.assertEquals
+
+            class ValueTest {
+                @Test fun shared() {
+                    assertEquals(7, value())
+                    assertEquals(21, Runtime.version().feature())
+                }
+            }
+            """
+                .trimIndent(),
         )
         assertEquals(TaskOutcome.SUCCESS, runner("jvmTest").build().task(":jvmTest")?.outcome)
     }

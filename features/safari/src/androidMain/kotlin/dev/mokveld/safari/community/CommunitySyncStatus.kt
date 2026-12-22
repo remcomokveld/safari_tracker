@@ -1,5 +1,7 @@
 package dev.mokveld.safari.community
 
+import dev.mokveld.safari.transfers.TransferActivity
+import dev.mokveld.safari.transfers.TransferOutcome
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -70,12 +72,12 @@ internal fun communitySyncStatus(
 /** Scheduler history must not override the result of actual foreground execution. */
 internal fun communityTransferWorkStatus(
     scheduled: CommunityWorkStatus,
-    transfer: dev.mokveld.safari.transfers.TransferActivity,
+    transfer: TransferActivity,
 ) =
     CommunityWorkStatus(
         running = transfer.running,
         retrying =
-            transfer.outcome == dev.mokveld.safari.transfers.TransferOutcome.Retry ||
+            transfer.outcome == TransferOutcome.Retry ||
                 transfer.outcome == null && scheduled.retrying,
         queued = transfer.outcome == null && scheduled.queued,
     )

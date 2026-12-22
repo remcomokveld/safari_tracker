@@ -1,5 +1,6 @@
 package dev.mokveld.safari.community
 
+import java.io.IOException
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -9,7 +10,7 @@ class CommunitySyncDiagnosticsTest {
         val failure =
             IllegalStateException(
                 "Bearer private-token https://example.test/private?location=12,34",
-                java.io.IOException("private-response-body"),
+                IOException("private-response-body"),
             )
         val diagnostic = safeSyncFailure(failure)
         assertTrue(diagnostic.contains("java.lang.IllegalStateException <- java.io.IOException"))

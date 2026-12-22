@@ -1,5 +1,6 @@
 package dev.mokveld.safari.map
 
+import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import kotlin.math.*
 import org.maplibre.compose.camera.CameraPosition
@@ -59,7 +60,7 @@ internal fun fitMapRegion(
 
 /** Fit the whole selected group, rather than taking a fixed zoom step around its first member. */
 internal fun sightingGroupCamera(
-    sightings: List<dev.mokveld.safari.data.Sighting>,
+    sightings: List<Sighting>,
     width: Double,
     height: Double,
     topPadding: Double,

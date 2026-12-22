@@ -1,5 +1,7 @@
 package dev.mokveld.safari.community
 
+import dev.mokveld.safari.transfers.TransferActivity
+import dev.mokveld.safari.transfers.TransferOutcome
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.junit.jupiter.api.Assertions.*
@@ -83,8 +85,8 @@ class CommunitySyncStatusTest {
     fun `successful foreground pass overrides retained scheduler retry history`() {
         val oldRetry = CommunityWorkStatus(retrying = true, queued = true)
         val completed =
-            dev.mokveld.safari.transfers.TransferActivity(
-                outcome = dev.mokveld.safari.transfers.TransferOutcome.Complete,
+            TransferActivity(
+                outcome = TransferOutcome.Complete,
             )
         assertEquals(
             CommunitySyncMode.Synced,
@@ -95,7 +97,7 @@ class CommunitySyncStatusTest {
             CommunitySyncMode.Syncing,
             status(work = communityTransferWorkStatus(oldRetry, running)).mode,
         )
-        val failed = completed.copy(outcome = dev.mokveld.safari.transfers.TransferOutcome.Retry)
+        val failed = completed.copy(outcome = TransferOutcome.Retry)
         assertEquals(
             CommunitySyncMode.Retrying,
             status(work = communityTransferWorkStatus(CommunityWorkStatus(), failed)).mode,

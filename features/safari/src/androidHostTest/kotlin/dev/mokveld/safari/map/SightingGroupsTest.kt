@@ -5,14 +5,12 @@ import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class SightingGroupsTest {
-    private val animals =
-        kotlinx.coroutines
-            .runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
-            .species
+    private val animals = runBlocking { BundledParkCatalogue.load() }.species
     private val now = Instant.parse("2026-12-19T12:00:00Z")
 
     private fun sighting(id: Int, species: Int = 0) =

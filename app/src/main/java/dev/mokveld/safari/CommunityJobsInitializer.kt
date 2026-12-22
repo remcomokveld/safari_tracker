@@ -1,8 +1,11 @@
 package dev.mokveld.safari
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleInitializer
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.startup.Initializer
 import androidx.work.WorkManagerInitializer
@@ -37,10 +40,10 @@ class CommunityJobsInitializer : Initializer<Unit> {
                     }
                 },
             )
-        val connectivity = application.getSystemService(android.net.ConnectivityManager::class.java)
+        val connectivity = application.getSystemService(ConnectivityManager::class.java)
         connectivity.registerDefaultNetworkCallback(
-            object : android.net.ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: android.net.Network) {
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
                     transfers.request()
                     RequiredOfflineMaps.get(application).connectionAvailable()
                 }
@@ -85,6 +88,6 @@ class CommunityJobsInitializer : Initializer<Unit> {
         listOf(
             AppGraphInitializer::class.java,
             WorkManagerInitializer::class.java,
-            androidx.lifecycle.ProcessLifecycleInitializer::class.java,
+            ProcessLifecycleInitializer::class.java,
         )
 }

@@ -16,6 +16,8 @@ import dev.mokveld.safari.data.runTest
 import dev.zacsweers.metro.createGraph
 import inc.dna.coroutines.test.runTest
 import java.io.File
+import java.io.IOException
+import kotlin.coroutines.coroutineContext
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -32,10 +35,9 @@ import org.junit.jupiter.api.io.TempDir
 class ParkCatalogueRepositoryTest {
     @TempDir lateinit var directory: File
     private val baseline
-        get() =
-            kotlinx.coroutines.runBlocking {
-                dev.mokveld.safari.community.BundledParkCatalogue.load()
-            }
+        get() = runBlocking {
+            BundledParkCatalogue.load()
+        }
 
     private fun repository(scope: CoroutineScope) =
         ParkCatalogueRepository(
@@ -78,12 +80,12 @@ class ParkCatalogueRepositoryTest {
                     object : CatalogueTransport {
                         override suspend fun downloadCatalogue(
                             afterRevision: Long,
-                        ): ParkCatalogue? = throw java.io.IOException("offline")
+                        ): ParkCatalogue? = throw IOException("offline")
                     }
                 try {
                     reopened.refresh(unavailable)
                     fail<Unit>("Expected offline failure")
-                } catch (_: java.io.IOException) {}
+                } catch (_: IOException) {}
                 assertEquals(candidate, reopened.current())
                 assertFalse(reopened.refresh(transport(null)))
                 assertFalse(reopened.refresh(transport(baseline)))
@@ -132,7 +134,7 @@ class ParkCatalogueRepositoryTest {
     @Test
     fun `cached new species stays resolvable after sighting and catalogue storage reopen`() =
         createGraph<TestGraph>().runTest {
-            val firstScope = CoroutineScope(kotlin.coroutines.coroutineContext + SupervisorJob())
+            val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
             val added =
                 Animal(
                     "ZAF-KNP-NEW-001",
@@ -177,7 +179,7 @@ class ParkCatalogueRepositoryTest {
                 firstScope.coroutineContext.job.cancelAndJoin()
                 driver.close()
             }
-            val secondScope = CoroutineScope(kotlin.coroutines.coroutineContext + SupervisorJob())
+            val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
             driver = JdbcSqliteDriver(url)
             try {
                 val animals = AnimalDataSource(repository(secondScope))

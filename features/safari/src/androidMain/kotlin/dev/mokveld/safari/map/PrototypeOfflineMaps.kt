@@ -1,13 +1,15 @@
-@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+@file:OptIn(ExperimentalMaplibreComposeApi::class)
 
 package dev.mokveld.safari.map
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.files.Path
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.network.ConnectivityMode
@@ -32,7 +35,7 @@ internal class PrototypeOfflineMaps private constructor(context: Context) {
             context.assets.open("map-preview/liberty-vector-v1.json").use { input ->
                 file.outputStream().use { input.copyTo(it) }
             }
-            android.net.Uri.fromFile(file).toString()
+            Uri.fromFile(file).toString()
         }
     val runtime: MapRuntime = createMapRuntime {
         val directory =
@@ -234,7 +237,7 @@ internal fun PrototypeOfflineSheet(
                 )
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             HorizontalDivider()
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Use downloaded maps only", Modifier.weight(1f))
                 Switch(
                     checked = offlineOnly,

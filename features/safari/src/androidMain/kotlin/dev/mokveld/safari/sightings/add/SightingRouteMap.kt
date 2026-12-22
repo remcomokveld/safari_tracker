@@ -2,6 +2,7 @@ package dev.mokveld.safari.sightings.add
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,7 +17,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.demo.LocalDemoControls
 import dev.mokveld.safari.map.*
+import dev.mokveld.safari.offline.RequiredOfflineMaps
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.PitchLimit
 import org.maplibre.compose.expression.dsl.const
@@ -38,15 +41,15 @@ fun SightingRouteMap(
 ) {
     val context = LocalContext.current.applicationContext
     val preparation =
-        dev.mokveld.safari.offline.RequiredOfflineMaps.get(
-            androidx.compose.ui.platform.LocalContext.current,
+        RequiredOfflineMaps.get(
+            LocalContext.current,
         )
     val preparationState by preparation.state.collectAsState()
-    val demo = dev.mokveld.safari.demo.LocalDemoControls.current?.state != null
+    val demo = LocalDemoControls.current?.state != null
     val prototype = if (demo) remember(context) { PrototypeOfflineMaps.get(context) } else null
     val resources = preparation.resources
     if (resources == null && !demo) {
-        androidx.compose.material3.Text(
+        Text(
             if (preparationState.opening) "Opening map…"
             else "Map unavailable. You can still save this sighting.",
             Modifier.fillMaxWidth().height(height),

@@ -1,10 +1,18 @@
-@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+@file:OptIn(ExperimentalMaplibreComposeApi::class)
 
 package dev.mokveld.safari.offline
 
 import android.app.Application
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import dev.mokveld.safari.overview.SafariGraph
+import dev.mokveld.safari.transfers.TransferExecution
+import dev.mokveld.safari.transfers.TransferOutcome
 import java.io.File
+import java.io.FileOutputStream
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.*
@@ -12,8 +20,11 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.files.Path
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.createMapRuntime
+import org.maplibre.compose.network.ConnectivityMode
+import org.maplibre.compose.network.MapConnectivity
 import org.maplibre.compose.offline.*
 
 data class PreparedMapResources(val runtime: MapRuntime, val styleUrl: String)
@@ -26,8 +37,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
     private val database = File(directory, "maps.db")
     private val expectedStyle =
         application.assets.open("map-preview/liberty-vector-v1.json").use { it.readBytes() }
-    private val connectivity =
-        application.getSystemService(android.net.ConnectivityManager::class.java)
+    private val connectivity = application.getSystemService(ConnectivityManager::class.java)
     private val pixelRatio = application.resources.displayMetrics.density
     private val mutex = Mutex()
     private val problem = MutableStateFlow<String?>(null)
@@ -60,13 +70,10 @@ class RequiredOfflineMaps private constructor(application: Application) {
     private val work by lazy { RequiredMapWork(application) }
     private val requests =
         MapDownloadRequests(
-            (application as dev.mokveld.safari.overview.SafariGraph.Owner)
-                .safariGraph
-                .dataStoreProvider,
+            (application as SafariGraph.Owner).safariGraph.dataStoreProvider,
             scope,
         )
-    private val transfers =
-        dev.mokveld.safari.transfers.TransferExecution(scope) { executePendingRequest() }
+    private val transfers = TransferExecution(scope) { executePendingRequest() }
     internal val durableDownloads by lazy {
         combine(requests.state, execution, commandState) { request, running, command ->
                 DownloadQueueState(
@@ -104,20 +111,19 @@ class RequiredOfflineMaps private constructor(application: Application) {
             }
             try {
                 when (val result = transfers.fromBackground()) {
-                    dev.mokveld.safari.transfers.TransferOutcome.Complete -> Unit
-                    dev.mokveld.safari.transfers.TransferOutcome.Retry ->
+                    TransferOutcome.Complete -> Unit
+                    TransferOutcome.Retry ->
                         throw OfflineDownloadFailure("Download interrupted", retryable = true)
-                    is dev.mokveld.safari.transfers.TransferOutcome.Failed ->
-                        throw OfflineDownloadFailure(result.message)
+                    is TransferOutcome.Failed -> throw OfflineDownloadFailure(result.message)
                 }
             } finally {
                 updates.cancelAndJoin()
             }
         }
 
-    private suspend fun executePendingRequest(): dev.mokveld.safari.transfers.TransferOutcome {
+    private suspend fun executePendingRequest(): TransferOutcome {
         val request = requests.current()
-        if (!request.pending) return dev.mokveld.safari.transfers.TransferOutcome.Complete
+        if (!request.pending) return TransferOutcome.Complete
         return try {
             val finished =
                 withTimeoutOrNull(8.minutes) {
@@ -126,19 +132,19 @@ class RequiredOfflineMaps private constructor(application: Application) {
                 } ?: false
             if (finished) {
                 requests.complete(request.generation)
-                dev.mokveld.safari.transfers.TransferOutcome.Complete
-            } else dev.mokveld.safari.transfers.TransferOutcome.Retry
+                TransferOutcome.Complete
+            } else TransferOutcome.Retry
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: OfflineDownloadFailure) {
-            if (failure.retryable) dev.mokveld.safari.transfers.TransferOutcome.Retry
+            if (failure.retryable) TransferOutcome.Retry
             else {
                 val message = failure.message ?: "Map download cannot continue."
                 requests.fail(request.generation, message)
-                dev.mokveld.safari.transfers.TransferOutcome.Failed(message)
+                TransferOutcome.Failed(message)
             }
         } catch (_: Exception) {
-            dev.mokveld.safari.transfers.TransferOutcome.Retry
+            TransferOutcome.Retry
         }
     }
 
@@ -151,7 +157,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
                     check(directory.mkdirs() || directory.isDirectory)
                     if (!style.isFile || !style.readBytes().contentEquals(expectedStyle)) {
                         val temp = File(directory, "style.tmp")
-                        java.io.FileOutputStream(temp).use {
+                        FileOutputStream(temp).use {
                             it.write(expectedStyle)
                             it.fd.sync()
                         }
@@ -164,7 +170,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
                             userAgent = "SafariTracker-RequiredKruger/1.0 (dev.mokveld.safari)"
                             maximumCacheSizeBytes = 5L * 1024 * 1024
                         },
-                        android.net.Uri.fromFile(style).toString(),
+                        Uri.fromFile(style).toString(),
                     )
                 }
             openedResources = created
@@ -436,13 +442,12 @@ class RequiredOfflineMaps private constructor(application: Application) {
         }
         val network = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         downloadCheck(
-            network?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
+            network?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
             retryable = true,
         ) {
             "No connection. Connect to Wi-Fi or mobile data, then resume this section."
         }
-        org.maplibre.compose.network.MapConnectivity.mode =
-            org.maplibre.compose.network.ConnectivityMode.Automatic
+        MapConnectivity.mode = ConnectivityMode.Automatic
         downloadCheck(directory.usableSpace > RequiredMapPlan.maxBytes + 10_000_000) {
             "Not enough free space. Free at least 60 MB, then resume."
         }
@@ -586,7 +591,7 @@ class RequiredOfflineMaps private constructor(application: Application) {
         private var instance: RequiredOfflineMaps? = null
 
         @Synchronized
-        fun get(context: android.content.Context): RequiredOfflineMaps =
+        fun get(context: Context): RequiredOfflineMaps =
             instance
                 ?: RequiredOfflineMaps(context.applicationContext as Application).also {
                     instance = it

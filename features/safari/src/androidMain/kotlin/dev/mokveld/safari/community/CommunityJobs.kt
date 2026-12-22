@@ -12,6 +12,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import dev.mokveld.safari.overview.SafariGraph
+import dev.mokveld.safari.transfers.TransferOutcome
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -28,7 +30,7 @@ object CommunityJobs {
     fun enabled(context: Context): Boolean = endpoint(context).isNotBlank()
 
     fun endpoint(context: Context): String =
-        (context.applicationContext as dev.mokveld.safari.overview.SafariGraph.Owner)
+        (context.applicationContext as SafariGraph.Owner)
             .safariGraph
             .configuration
             .communityEndpoint
@@ -106,9 +108,9 @@ class CommunitySyncWorker(context: Context, parameters: WorkerParameters) :
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
             when (CommunityTransfers.get(applicationContext).fromBackground()) {
-                dev.mokveld.safari.transfers.TransferOutcome.Complete -> Result.success()
-                dev.mokveld.safari.transfers.TransferOutcome.Retry -> Result.retry()
-                is dev.mokveld.safari.transfers.TransferOutcome.Failed -> Result.failure()
+                TransferOutcome.Complete -> Result.success()
+                TransferOutcome.Retry -> Result.retry()
+                is TransferOutcome.Failed -> Result.failure()
             }
         }
 }

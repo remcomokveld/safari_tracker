@@ -1,6 +1,7 @@
 package dev.mokveld.safari.server
 
 import dev.mokveld.safari.community.*
+import dev.mokveld.safari.community.BundledParkCatalogue
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
@@ -16,13 +17,15 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assumptions
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class SightingConfirmationTest {
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     fun loadBundledCatalogue() {
-        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+        runBlocking { BundledParkCatalogue.load() }
     }
 
     @TempDir lateinit var directory: Path
@@ -199,7 +202,7 @@ class SightingConfirmationTest {
 
     @Test
     fun `real shared Ktor client exchanges confirmations with the server`() = runBlocking {
-        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
+        Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
         val file = directory.resolve("socket.sqlite")
         val parent = sighting()
         CommunityStore(file)

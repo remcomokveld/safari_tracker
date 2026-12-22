@@ -1,11 +1,16 @@
 package dev.mokveld.safari.community
 
+import androidx.datastore.core.DataStoreFactory
 import inc.dna.coroutines.test.runTest
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.IdentityHashMap
 import javax.crypto.KeyGenerator
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
@@ -18,15 +23,14 @@ class CommunityAccessRepositoryTest {
     private val token = "s".repeat(43)
     private val endpoint = "https://example.com"
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
-    private val stores = java.util.IdentityHashMap<CoroutineScope, CommunityAccessStore>()
+    private val stores = IdentityHashMap<CoroutineScope, CommunityAccessStore>()
 
     private fun file(scope: CoroutineScope): CommunityAccessStore =
         stores.getOrPut(scope) {
             DataStoreCommunityAccessStore(
-                androidx.datastore.core.DataStoreFactory.create(
+                DataStoreFactory.create(
                     serializer = EncryptedCommunityAccessSerializer { key },
-                    scope =
-                        CoroutineScope(scope.coroutineContext + kotlinx.coroutines.Dispatchers.IO),
+                    scope = CoroutineScope(scope.coroutineContext + Dispatchers.IO),
                     produceFile = { directory.resolve("access.encrypted").toFile() },
                 ),
             )
@@ -68,7 +72,7 @@ class CommunityAccessRepositoryTest {
                 first.configure(endpoint, token)
                 val access = checkNotNull(first.current())
                 first.defer(access.generation, deadline)
-                first.defer(access.generation, deadline - kotlin.time.Duration.parse("1m"))
+                first.defer(access.generation, deadline - Duration.parse("1m"))
                 expected = first.current()
                 assertEquals(deadline, expected?.retryNotBefore)
                 assertFalse(
@@ -163,7 +167,7 @@ class CommunityAccessRepositoryTest {
                     override suspend fun read() = encrypted.read()
 
                     override suspend fun write(value: StoredCommunityAccess?) {
-                        if (failWrites) throw java.io.IOException("simulated write failure")
+                        if (failWrites) throw IOException("simulated write failure")
                         encrypted.write(value)
                     }
                 }
@@ -174,7 +178,7 @@ class CommunityAccessRepositoryTest {
                 try {
                     repository.configure(endpoint, "t".repeat(43))
                     fail<Unit>("Expected failed durable write")
-                } catch (_: java.io.IOException) {}
+                } catch (_: IOException) {}
                 assertEquals(token, checkNotNull(repository.current()).token)
                 assertEquals(token, checkNotNull(file(scope).read()).token)
             } finally {

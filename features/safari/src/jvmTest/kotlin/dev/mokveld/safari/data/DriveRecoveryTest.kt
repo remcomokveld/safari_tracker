@@ -7,6 +7,7 @@ import dev.mokveld.safari.data.local.SafariDataSource
 import dev.mokveld.safari.data.local.SafariDatabase
 import dev.mokveld.safari.runJvmTest
 import java.io.File
+import java.sql.DriverManager
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -41,8 +42,7 @@ class DriveRecoveryTest {
             val sighting = Sighting(next.time, next.location, animals.loadAnimals().first())
             first.addSighting(sighting, "interrupted-draft")
             firstDriver.close()
-            java.sql.DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use {
-                connection ->
+            DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->
                 connection.createStatement().use { statement ->
                     statement.executeQuery("SELECT count(*) FROM waypoint").use { rows ->
                         assertTrue(rows.next())

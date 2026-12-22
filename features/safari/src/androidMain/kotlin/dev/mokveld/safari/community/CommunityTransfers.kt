@@ -1,10 +1,14 @@
 package dev.mokveld.safari.community
 
 import android.content.Context
+import android.util.Log
 import dev.mokveld.safari.overview.SafariGraph
 import dev.mokveld.safari.transfers.*
+import java.security.cert.CertificateException
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Clock
 import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /** Transfer policy and HTTP execution have no WorkManager dependency. */
@@ -27,7 +31,7 @@ class CommunityTransfers private constructor(private val context: Context) {
         val credentials = graph.communityAccessRepository
         val access = credentials.current() ?: return TransferOutcome.Complete
         if (access.paused) return TransferOutcome.Complete
-        if (access.retryNotBefore?.let { kotlin.time.Clock.System.now() < it } == true)
+        if (access.retryNotBefore?.let { Clock.System.now() < it } == true)
             return TransferOutcome.Retry
         return try {
             val sync = graph.safariDataSource.communitySync
@@ -39,7 +43,7 @@ class CommunityTransfers private constructor(private val context: Context) {
                     throw limited
                 } catch (denied: CommunityUnauthorizedException) {
                     throw denied
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
                     logSyncFailure(context, "Catalogue refresh", failure)
@@ -82,7 +86,7 @@ class CommunityTransfers private constructor(private val context: Context) {
             )
             credentials.pause(access.generation)
             TransferOutcome.Complete
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             logSyncFailure(context, "Community sync", failure)
@@ -115,13 +119,13 @@ private fun logSyncFailure(context: Context, stage: String, failure: Exception) 
             .joinToString(" <- ") { it.javaClass.name }
     val reason =
         if (
-            failure is java.security.cert.CertificateException &&
+            failure is CertificateException &&
                 failure.message ==
                     "Domain specific configurations require that hostname aware checkServerTrusted(X509Certificate[], String, String) is used"
         ) {
             " (Android requires hostname-aware certificate validation)"
         } else ""
-    android.util.Log.w(
+    Log.w(
         "CommunitySync",
         "$stage failed: $causes$reason\n${failure.stackTrace.take(12).joinToString("\n")}",
     )

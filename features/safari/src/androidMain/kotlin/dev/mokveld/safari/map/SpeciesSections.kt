@@ -1,6 +1,7 @@
 package dev.mokveld.safari.map
 
 import dev.mokveld.safari.data.Animal
+import java.util.Locale
 
 internal data class SpeciesSection(val title: String, val animals: List<Animal>)
 
@@ -49,7 +50,7 @@ internal fun speciesSections(animals: List<Animal>, query: String = ""): List<Sp
         sections[index]?.let {
             SpeciesSection(
                 title,
-                it.sortedBy { animal -> animal.commonName.lowercase(java.util.Locale.ROOT) },
+                it.sortedBy { animal -> animal.commonName.lowercase(Locale.ROOT) },
             )
         }
     }

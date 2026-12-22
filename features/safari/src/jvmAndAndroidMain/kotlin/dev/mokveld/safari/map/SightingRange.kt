@@ -1,6 +1,7 @@
 package dev.mokveld.safari.map
 
 import dev.mokveld.safari.data.Sighting
+import java.time.Instant as JavaInstant
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -22,9 +23,7 @@ internal fun filterSightings(
             SightingRange.RECENT -> now - 2.hours
             SightingRange.TODAY -> {
                 val day =
-                    java.time.Instant.ofEpochMilli(now.toEpochMilliseconds())
-                        .atZone(zone)
-                        .toLocalDate()
+                    JavaInstant.ofEpochMilli(now.toEpochMilliseconds()).atZone(zone).toLocalDate()
                 Instant.fromEpochMilliseconds(day.atStartOfDay(zone).toInstant().toEpochMilli())
             }
             SightingRange.ALL -> return sightings

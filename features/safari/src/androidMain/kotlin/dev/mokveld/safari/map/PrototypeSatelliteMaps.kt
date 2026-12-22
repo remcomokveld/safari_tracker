@@ -1,4 +1,4 @@
-@file:OptIn(org.maplibre.compose.ExperimentalMaplibreComposeApi::class)
+@file:OptIn(ExperimentalMaplibreComposeApi::class)
 
 package dev.mokveld.safari.map
 
@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.files.Path
+import org.maplibre.compose.ExperimentalMaplibreComposeApi
 import org.maplibre.compose.map.createMapRuntime
 import org.maplibre.compose.offline.*
 

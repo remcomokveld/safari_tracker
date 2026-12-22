@@ -3,6 +3,7 @@ package dev.mokveld.safari.overview
 import dev.mokveld.foundation.common.coroutines.ApplicationScope
 import dev.mokveld.foundation.common.datastore.DataStoreProvider
 import dev.mokveld.safari.SafariId
+import dev.mokveld.safari.configuration.SafariConfiguration
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.local.ExampleRouteDataSource
 import dev.mokveld.safari.data.local.SafariDataSource
@@ -14,6 +15,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -31,7 +33,7 @@ import kotlinx.serialization.Serializable
 @Inject
 @SingleIn(AppScope::class)
 class FakeLocationProvider(
-    private val configuration: dev.mokveld.safari.configuration.SafariConfiguration,
+    private val configuration: SafariConfiguration,
     private val exampleRouteDataSource: ExampleRouteDataSource,
     private val safariDataSource: SafariDataSource,
     private val dataStoreProvider: DataStoreProvider,
@@ -51,7 +53,7 @@ class FakeLocationProvider(
         }
     }
 
-    private var playback: kotlinx.coroutines.Job? = null
+    private var playback: Job? = null
 
     init {
         // Keep saved legacy tooling intact, but never run it alongside the default debug service.

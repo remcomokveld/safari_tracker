@@ -9,12 +9,20 @@ import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.local.SafariDataSource
 import dev.mokveld.safari.data.local.SafariDatabase
 import dev.mokveld.safari.data.runTest
+import dev.mokveld.safari.demo.DemoSafariState
+import dev.mokveld.safari.demo.DemoScenario
+import dev.mokveld.safari.server.LocalCommunityServer
+import dev.mokveld.safari.server.TesterAccess
+import dev.mokveld.safari.server.TesterCredential
 import dev.zacsweers.metro.createGraph
 import java.io.File
+import java.sql.DriverManager
+import java.sql.SQLException
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -81,7 +89,7 @@ class CommunitySyncTest {
             }
             assertEquals(7, first.communitySync.pendingWork().first().size)
             driver.close()
-            java.sql.DriverManager.getConnection(url).use { connection ->
+            DriverManager.getConnection(url).use { connection ->
                 connection.createStatement().use { statement ->
                     statement
                         .executeQuery(
@@ -175,21 +183,20 @@ class CommunitySyncTest {
     @Test
     fun `Ktor client syncs against the local Ktor server with ISO timestamps`() =
         createGraph<TestGraph>().runTest {
-            org.junit.jupiter.api.Assumptions.assumeTrue(
+            Assumptions.assumeTrue(
                 System.getenv("COMMUNITY_HTTP_TEST") == "1",
             )
             val token = "a".repeat(43)
             val access =
-                dev.mokveld.safari.server.TesterAccess.fromCredentials(
+                TesterAccess.fromCredentials(
                     listOf(
-                        dev.mokveld.safari.server.TesterCredential(
+                        TesterCredential(
                             "fixture",
-                            dev.mokveld.safari.server.TesterAccess.tokenHash(token),
+                            TesterAccess.tokenHash(token),
                         ),
                     ),
                 )
-            dev.mokveld.safari.server
-                .LocalCommunityServer(
+            LocalCommunityServer(
                     File(directory, "http.sqlite").toPath(),
                     port = 0,
                     access = access,
@@ -230,11 +237,11 @@ class CommunitySyncTest {
     @Test
     fun `demo logging never queues real outgoing work`() =
         createGraph<TestGraph>().runTest {
-            val demo = dev.mokveld.safari.demo.DemoSafariState()
+            val demo = DemoSafariState()
             val time = Instant.parse("2026-12-15T10:00:00Z")
             val animals = safari.animalDataSource.loadAnimals()
             val points = listOf(Waypoint(time, -24.99, 31.59))
-            demo.load(dev.mokveld.safari.demo.DemoScenario.EMPTY_DRIVE, animals, points, time)
+            demo.load(DemoScenario.EMPTY_DRIVE, animals, points, time)
             demo.addSighting(
                 Sighting(
                     time,
@@ -271,13 +278,13 @@ class CommunitySyncTest {
             try {
                 initial.addSighting(Sighting(point.time, point.location, lion), "atomic-save")
                 fail<Unit>("Expected outbox storage failure")
-            } catch (_: java.sql.SQLException) {}
+            } catch (_: SQLException) {}
             driver.close()
             driver = JdbcSqliteDriver(url)
             try {
                 val recovered = source()
                 assertFalse(recovered.isSightingSaved("atomic-save"))
-                java.sql.DriverManager.getConnection(url).use { connection ->
+                DriverManager.getConnection(url).use { connection ->
                     connection.createStatement().use { statement ->
                         statement.executeQuery("SELECT count(*) FROM sightingPublicIdentity").use {
                             rows ->
@@ -322,7 +329,7 @@ class CommunitySyncTest {
                 try {
                     recovered.communitySync.sync(transport)
                     fail<Unit>("Expected cache storage failure")
-                } catch (_: java.sql.SQLException) {}
+                } catch (_: SQLException) {}
                 driver.close()
                 driver = JdbcSqliteDriver(url)
                 assertTrue(source().communitySync.cachedFeed().first().isEmpty())

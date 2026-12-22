@@ -1,5 +1,6 @@
 package dev.mokveld.safari.server
 
+import dev.mokveld.safari.community.BundledParkCatalogue
 import dev.mokveld.safari.community.CommunityPage
 import dev.mokveld.safari.community.HttpCommunityTransport
 import dev.mokveld.safari.community.PublicSighting
@@ -17,17 +18,21 @@ import io.ktor.server.testing.testApplication
 import java.nio.file.Path
 import java.sql.DriverManager
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assumptions
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class CommunityServerTest {
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     fun loadBundledCatalogue() {
-        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+        runBlocking { BundledParkCatalogue.load() }
     }
 
     private val token = "a".repeat(43)
@@ -46,7 +51,7 @@ class CommunityServerTest {
     @Test
     fun `catalog accepts exactly seven species and rejects all personal species`() {
         val store = CommunityStore(directory.resolve("species.sqlite"))
-        val animals = dev.mokveld.safari.community.BundledParkCatalogue.value.species
+        val animals = BundledParkCatalogue.value.species
         val expected =
             setOf(
                 "ZAF-KNP-MAM-077",
@@ -177,12 +182,10 @@ class CommunityServerTest {
     fun `concurrent duplicate requests create one immutable record`() {
         val store = CommunityStore(directory.resolve("concurrent.sqlite"))
         val value = sighting()
-        val executor = java.util.concurrent.Executors.newFixedThreadPool(4)
+        val executor = Executors.newFixedThreadPool(4)
         try {
             val results =
-                executor
-                    .invokeAll(List(8) { java.util.concurrent.Callable { store.publish(value) } })
-                    .map { it.get() }
+                executor.invokeAll(List(8) { Callable { store.publish(value) } }).map { it.get() }
             assertEquals(1, results.count { it == CommunityStore.Publication.Created })
             assertEquals(7, results.count { it == CommunityStore.Publication.Duplicate })
             assertEquals(1, store.changes(0).items.size)
@@ -193,7 +196,7 @@ class CommunityServerTest {
 
     @Test
     fun `real socket client retries against local Ktor server`() = runBlocking {
-        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
+        Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
         LocalCommunityServer(directory.resolve("socket.sqlite"), port = 0, access = access).use {
             server ->
             HttpCommunityTransport("http://127.0.0.1:${server.port}", token).use { transport ->

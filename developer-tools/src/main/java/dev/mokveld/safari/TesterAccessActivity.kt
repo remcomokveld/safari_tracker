@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import dev.mokveld.safari.community.CommunityJobs
+import dev.mokveld.safari.overview.SafariGraph
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -19,10 +20,7 @@ class TesterAccessActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        val repository =
-            (application as dev.mokveld.safari.overview.SafariGraph.Owner)
-                .safariGraph
-                .communityAccessRepository
+        val repository = (application as SafariGraph.Owner).safariGraph.communityAccessRepository
         val form =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL

@@ -4,6 +4,7 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -193,7 +194,7 @@ internal fun SyncStatusDetails(state: CommunitySyncStatus) {
                 )
             }
         state.debugDetails?.let {
-            androidx.compose.foundation.text.selection.SelectionContainer {
+            SelectionContainer {
                 Text(it, style = MaterialTheme.typography.bodySmall)
             }
         }

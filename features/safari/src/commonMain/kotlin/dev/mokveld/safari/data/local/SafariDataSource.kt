@@ -1,4 +1,4 @@
-@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+@file:OptIn(ExperimentalUuidApi::class)
 
 package dev.mokveld.safari.data.local
 
@@ -10,6 +10,9 @@ import app.cash.sqldelight.coroutines.mapToOneOrNull
 import dev.mokveld.foundation.common.coroutines.ApplicationScope
 import dev.mokveld.foundation.common.database.SqlDriverFactory
 import dev.mokveld.safari.SafariId
+import dev.mokveld.safari.community.CommunitySync
+import dev.mokveld.safari.community.ConfirmationSync
+import dev.mokveld.safari.community.PublicSpecies
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import dev.zacsweers.metro.AppScope
@@ -17,6 +20,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Clock
+import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -36,8 +40,8 @@ class SafariDataSource(
 ) {
     private val clock by lazyClock
     private val database = createSafariDatabase(driverFactory)
-    val communitySync = dev.mokveld.safari.community.CommunitySync(database)
-    val confirmations = dev.mokveld.safari.community.ConfirmationSync(database)
+    val communitySync = CommunitySync(database)
+    val confirmations = ConfirmationSync(database)
 
     private val sessionLock = Mutex()
 
@@ -116,10 +120,7 @@ class SafariDataSource(
                     animalId = sighting.animal.isoId,
                     operationId = operationId,
                 )
-            if (
-                inserted > 0 &&
-                    dev.mokveld.safari.community.PublicSpecies.contains(sighting.animal.isoId)
-            ) {
+            if (inserted > 0 && PublicSpecies.contains(sighting.animal.isoId)) {
                 val publicId = Uuid.random().toString()
                 val localRowId = database.safariQueries.lastSightingRowId().awaitAsOne()
                 database.communityQueries.linkIdentity(localRowId, publicId)
@@ -178,10 +179,7 @@ class SafariDataSource(
                 rows
                     .mapNotNull { row ->
                         val personal = row.identity.startsWith("personal:")
-                        if (
-                            !personal &&
-                                !dev.mokveld.safari.community.PublicSpecies.contains(row.speciesId)
-                        )
+                        if (!personal && !PublicSpecies.contains(row.speciesId))
                             return@mapNotNull null
                         val animal = animals[row.speciesId] ?: return@mapNotNull null
                         val point =

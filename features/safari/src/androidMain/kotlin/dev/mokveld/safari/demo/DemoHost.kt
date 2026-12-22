@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.Animal
@@ -44,7 +45,7 @@ fun DemoHost(
     resetNavigation: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    if (dev.mokveld.safari.overview.LocalSafariGraph.current.configuration.developmentMode) {
+    if (LocalSafariGraph.current.configuration.developmentMode) {
         // Debug source replacement uses the NORMAL journal and readiness guard, without scenario
         // UX.
         CompositionLocalProvider(
@@ -306,13 +307,13 @@ internal val DemoScenario.description: Int
             DemoScenario.FINISHED_DRIVE -> R.string.demo_finished_description
         }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun DemoModeBannerPreview() {
     MaterialTheme { DemoBannerContent(DemoScenario.GPS_GAP, {}, {}, compact = true) }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 160)
+@Preview(showBackground = true, widthDp = 160)
 @Composable
 private fun ShortWindowDemoBannerPreview() {
     MaterialTheme {
@@ -326,7 +327,7 @@ private fun ShortWindowDemoBannerPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun LiveGpsDemoBannerPreview() {
     MaterialTheme { DemoBannerContent(DemoScenario.LIVE_GPS, {}, {}, compact = true) }

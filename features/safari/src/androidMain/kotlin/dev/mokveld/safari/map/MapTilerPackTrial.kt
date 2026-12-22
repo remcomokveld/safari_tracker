@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.maptiler.maptilersdk.MTConfig
 import com.maptiler.maptilersdk.map.*
@@ -25,6 +26,9 @@ import com.maptiler.maptilersdk.map.style.MTMapReferenceStyle
 import com.maptiler.maptilersdk.offline.*
 import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.SafariTheme
+import java.net.URL
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.*
@@ -93,7 +97,7 @@ private constructor(private val context: Context, private val mapTilerKey: Strin
                                         maxZoom = 13,
                                         referenceStyle =
                                             MTMapReferenceStyle.CUSTOM(
-                                                java.net.URL(
+                                                URL(
                                                     "https://api.maptiler.com/maps/hybrid-v4/style.json?key=${mapTilerKey}",
                                                 ),
                                             ),
@@ -156,7 +160,7 @@ private constructor(private val context: Context, private val mapTilerKey: Strin
 internal fun MapTilerPackScreen(points: List<Waypoint>, close: () -> Unit) {
     BackHandler(onBack = close)
     val context = LocalContext.current
-    val key = dev.mokveld.safari.overview.LocalSafariGraph.current.configuration.mapTilerKey
+    val key = LocalSafariGraph.current.configuration.mapTilerKey
     val model = remember(context, key) { MapTilerPackTrial.get(context, key) }
     val pack by model.pack.collectAsState()
     val state = pack?.stateFlow?.collectAsState()?.value
@@ -312,10 +316,10 @@ private fun SatellitePackStatus(status: String, expires: String?, error: String?
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun SatellitePackStatusPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         Surface {
             Column(Modifier.padding(16.dp)) {
                 SatellitePackStatus("Paused · 80/120 resources", "Expires in 30 days", null)

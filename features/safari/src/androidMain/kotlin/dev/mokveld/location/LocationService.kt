@@ -28,6 +28,8 @@ import com.google.android.gms.location.Priority
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.asWayPoint
+import dev.mokveld.safari.demo.DemoController
+import dev.mokveld.safari.notifications.safariNotification
 import dev.mokveld.safari.overview.SafariGraph
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
@@ -137,7 +140,7 @@ class LocationService : LifecycleService() {
                         ServiceCompat.startForeground(
                             this@LocationService,
                             NOTIFICATION_ID,
-                            dev.mokveld.safari.notifications.safariNotification(
+                            safariNotification(
                                 this@LocationService,
                                 CHANNEL_ID,
                                 replay = false,
@@ -193,8 +196,7 @@ class LocationService : LifecycleService() {
         else return result
     }
 
-    private fun buildNotification() =
-        dev.mokveld.safari.notifications.safariNotification(this, CHANNEL_ID, replay = false)
+    private fun buildNotification() = safariNotification(this, CHANNEL_ID, replay = false)
 
     private fun createNotificationChannel() {
         val channel =
@@ -224,12 +226,11 @@ class LocationService : LifecycleService() {
 @AssistedInject
 class LocationUpdatesRequester(
     private val safariState: SafariState,
-    private val demoController: dev.mokveld.safari.demo.DemoController,
+    private val demoController: DemoController,
     @Assisted val activity: ComponentActivity,
 ) {
     private val s =
-        kotlinx.coroutines.flow
-            .combine(safariState.activeSafari, demoController.isRecording) { real, demo ->
+        combine(safariState.activeSafari, demoController.isRecording) { real, demo ->
                 real != null || demo
             }
             .stateIn(

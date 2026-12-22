@@ -5,6 +5,7 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 internal data class MapDownloadRequest(
@@ -12,7 +13,7 @@ internal data class MapDownloadRequest(
     val ids: List<String> = emptyList(),
     val paused: Boolean = false,
     val error: String? = null,
-    @kotlinx.serialization.Transient val loaded: Boolean = true,
+    @Transient val loaded: Boolean = true,
 ) {
     val pending
         get() = loaded && ids.isNotEmpty() && !paused && error == null

@@ -3,6 +3,7 @@ package dev.mokveld.safari.community
 import android.content.Context
 import dev.mokveld.foundation.common.datastore.DataStoreProvider
 import dev.mokveld.safari.overview.SafariGraph
+import java.net.URI
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
@@ -49,7 +50,7 @@ internal object CommunitySyncDiagnostics {
         failure: Exception? = null,
     ) {
         if (!developmentMode(context)) return
-        val host = runCatching { java.net.URI(endpoint).host }.getOrNull() ?: "unknown host"
+        val host = runCatching { URI(endpoint).host }.getOrNull() ?: "unknown host"
         val detail = failure?.let(::safeSyncFailure) ?: "Completed"
         try {
             store(context)

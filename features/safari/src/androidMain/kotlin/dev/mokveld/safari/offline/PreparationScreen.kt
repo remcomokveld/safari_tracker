@@ -1,32 +1,43 @@
 package dev.mokveld.safari.offline
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.SafariTheme
+import dev.mokveld.safari.startup.LaunchReadyReason
+import dev.mokveld.safari.startup.LocalLaunchReady
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
-    val launchReady = dev.mokveld.safari.startup.LocalLaunchReady.current
-    LaunchedEffect(Unit) { launchReady(dev.mokveld.safari.startup.LaunchReadyReason.NonMap) }
-    androidx.activity.compose.BackHandler(onBack = close)
-    val maps = RequiredOfflineMaps.get(androidx.compose.ui.platform.LocalContext.current)
+    val launchReady = LocalLaunchReady.current
+    LaunchedEffect(Unit) { launchReady(LaunchReadyReason.NonMap) }
+    BackHandler(onBack = close)
+    val maps = RequiredOfflineMaps.get(LocalContext.current)
     val state by maps.state.collectAsState()
     val downloads by maps.downloads.collectAsState()
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<String?>(null) }
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val notifications =
-        androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
         ) {
             /* Permission denial does not cancel the already durable download request. */
         }
@@ -50,11 +61,11 @@ internal fun PreparationScreen(close: () -> Unit, practice: () -> Unit) {
     fun requestDownload(id: String? = null) {
         act { if (id == null) maps.downloadAll() else maps.download(id) }
         if (
-            android.os.Build.VERSION.SDK_INT >= 33 &&
-                context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-                    android.content.pm.PackageManager.PERMISSION_GRANTED
+            Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
         ) {
-            notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
     PreparationContent(
@@ -272,7 +283,7 @@ private fun PreparationContent(
                 }
                 Spacer(Modifier.height(16.dp))
             }
-            if (!dev.mokveld.safari.overview.LocalSafariGraph.current.configuration.developmentMode)
+            if (!LocalSafariGraph.current.configuration.developmentMode)
                 TextButton(onClick = practice, modifier = Modifier.fillMaxWidth()) {
                     Text("Try an isolated practice drive")
                 }
@@ -280,10 +291,10 @@ private fun PreparationContent(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun PreparationPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         PreparationContent(
             PreparationState(opening = false, filesHealthy = true),
             DownloadQueueState(),
@@ -301,10 +312,10 @@ private fun PreparationPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 640, heightDp = 360)
+@Preview(showBackground = true, widthDp = 640, heightDp = 360)
 @Composable
 private fun PreparationShortPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         PreparationContent(
             PreparationState(opening = false, filesHealthy = true),
             DownloadQueueState(paused = true),
@@ -322,7 +333,7 @@ private fun PreparationShortPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
 @Composable
 private fun PreparationDownloadingPreview() {
     val saved =
@@ -342,7 +353,7 @@ private fun PreparationDownloadingPreview() {
             400,
             downloading = true,
         )
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         PreparationContent(
             PreparationState(opening = false, packs = saved + partial, filesHealthy = true),
             DownloadQueueState(active = true, currentId = current.id),

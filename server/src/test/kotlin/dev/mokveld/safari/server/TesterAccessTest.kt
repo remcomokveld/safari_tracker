@@ -1,5 +1,6 @@
 package dev.mokveld.safari.server
 
+import dev.mokveld.safari.community.BundledParkCatalogue
 import dev.mokveld.safari.community.CommunityRateLimitedException
 import dev.mokveld.safari.community.CommunityUnauthorizedException
 import dev.mokveld.safari.community.HttpCommunityTransport
@@ -24,13 +25,15 @@ import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assumptions
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class TesterAccessTest {
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     fun loadBundledCatalogue() {
-        kotlinx.coroutines.runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
+        runBlocking { BundledParkCatalogue.load() }
     }
 
     @TempDir lateinit var directory: Path
@@ -196,7 +199,7 @@ class TesterAccessTest {
 
     @Test
     fun `real client surfaces denied access and typed retry deadline`() = runBlocking {
-        org.junit.jupiter.api.Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
+        Assumptions.assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
         val limits = TesterRateLimits(downloads = RequestLimit(1, 1.hours))
         LocalCommunityServer(
                 directory.resolve("client.sqlite"),

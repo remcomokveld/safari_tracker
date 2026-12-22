@@ -1,6 +1,8 @@
 package dev.mokveld.safari.community
 
+import dev.mokveld.safari.community.resources.Res
 import dev.mokveld.safari.data.Animal
+import kotlin.concurrent.Volatile
 import kotlin.math.abs
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +17,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 @Serializable
 data class GeoPoint(val latitude: Double, val longitude: Double) {
@@ -140,20 +143,20 @@ data class ParkCatalogue(
 
 object BundledParkCatalogue {
     private val mutex = Mutex()
-    @kotlin.concurrent.Volatile private var cached: ParkCatalogue? = null
+    @Volatile private var cached: ParkCatalogue? = null
 
     /** Available after [load] completes. Access never performs I/O. */
     val value: ParkCatalogue
         get() = checkNotNull(cached) { "Load the bundled catalogue first" }
 
-    @OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+    @OptIn(ExperimentalResourceApi::class)
     suspend fun load(): ParkCatalogue =
         cached
             ?: mutex.withLock {
                 cached
                     ?: withContext(Dispatchers.IO) {
                             val json =
-                                dev.mokveld.safari.community.resources.Res.readBytes(
+                                Res.readBytes(
                                     "files/park-catalogue.json",
                                 )
                             Json.decodeFromString<ParkCatalogue>(json.decodeToString()).validate()

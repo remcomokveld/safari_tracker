@@ -1,17 +1,23 @@
 package dev.mokveld.safari.map
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.startup.InitialMapRenderGate
+import dev.mokveld.safari.startup.LaunchReadyReason
+import dev.mokveld.safari.startup.LocalLaunchReady
 import kotlin.math.abs
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraConstraints
 import org.maplibre.compose.camera.CameraPosition
@@ -22,12 +28,15 @@ import org.maplibre.compose.interaction.GestureOptions
 import org.maplibre.compose.layer.CircleLayer
 import org.maplibre.compose.layer.FillLayer
 import org.maplibre.compose.layer.LineLayer
+import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapRuntime
 import org.maplibre.compose.map.MaplibreMap
+import org.maplibre.compose.map.RenderStats
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.source.GeoJsonData
 import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.style.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
 
 @Composable
@@ -40,7 +49,7 @@ fun ParkMapCanvas(
     onStyleFailure: () -> Unit = {},
     topOverlay: Float = 0f,
     bottomOverlay: Float = 0f,
-    now: kotlin.time.Instant = Clock.System.now(),
+    now: Instant = Clock.System.now(),
     refitOnSighting: Sighting? = null,
     parkJson: String,
     initialContentReady: Boolean = true,
@@ -48,7 +57,7 @@ fun ParkMapCanvas(
     val track = remember(state.currentDriveWaypoints) { DriveTrack(state.currentDriveWaypoints) }
     val parkBounds = remember(parkJson) { parkMapRegion(parkJson) }
     val mask = remember(parkJson) { outsideParkMask(parkJson) }
-    val routeColor = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val routeColor = MaterialTheme.colorScheme.primary
     val map =
         rememberMapState(
             runtime = runtime,
@@ -88,31 +97,30 @@ fun ParkMapCanvas(
             }
         }
     val latestFailure by rememberUpdatedState(onStyleFailure)
-    val launchReady = dev.mokveld.safari.startup.LocalLaunchReady.current
+    val launchReady = LocalLaunchReady.current
     val latestReady by rememberUpdatedState(launchReady)
     val latestContentReady by rememberUpdatedState(initialContentReady)
     val renderGate =
         remember(map, styleUrl) {
-            dev.mokveld.safari.startup.InitialMapRenderGate {
-                latestReady(dev.mokveld.safari.startup.LaunchReadyReason.InitialMapFull)
+            InitialMapRenderGate {
+                latestReady(LaunchReadyReason.InitialMapFull)
             }
         }
     var fittedCamera by remember(map, styleUrl) { mutableStateOf<CameraPosition?>(null) }
     LaunchedEffect(map, styleUrl) {
         map.events.collect { event ->
             when (event) {
-                is org.maplibre.compose.map.MapEvent.StyleLoadFailed,
-                is org.maplibre.compose.map.MapEvent.SourceDataFailed -> {
+                is MapEvent.StyleLoadFailed,
+                is MapEvent.SourceDataFailed -> {
                     latestFailure()
-                    latestReady(dev.mokveld.safari.startup.LaunchReadyReason.MapError)
+                    latestReady(LaunchReadyReason.MapError)
                 }
-                is org.maplibre.compose.map.MapEvent.FrameRendered -> {
+                is MapEvent.FrameRendered -> {
                     val target = fittedCamera
                     val camera = map.cameraPosition
                     renderGate.frame(
-                        full = event.stats.mode == org.maplibre.compose.map.RenderStats.Mode.Full,
-                        styleReady =
-                            map.style.loadState == org.maplibre.compose.style.StyleLoadState.Ready,
+                        full = event.stats.mode == RenderStats.Mode.Full,
+                        styleReady = map.style.loadState == StyleLoadState.Ready,
                         contentReady = latestContentReady,
                         cameraMatches =
                             target != null &&
@@ -227,10 +235,7 @@ fun ParkMapCanvas(
                     val x = point.x.value.coerceIn(40f, width - 40f)
                     var y = point.y.value.coerceIn(topOverlay + 40f, height - bottomOverlay - 40f)
                     latestPoint?.let { latest ->
-                        if (
-                            kotlin.math.abs(x - latest.x.value) < 64 &&
-                                kotlin.math.abs(y - latest.y.value) < 64
-                        ) {
+                        if (abs(x - latest.x.value) < 64 && abs(y - latest.y.value) < 64) {
                             y =
                                 if (latest.y.value + 76 < height - bottomOverlay - 40)
                                     latest.y.value + 76
@@ -266,7 +271,7 @@ fun ParkMapCanvas(
                         // Center each compact marker on the screen-space anchor.
                         Box(
                             Modifier.offset {
-                                    androidx.compose.ui.unit.IntOffset(
+                                    IntOffset(
                                         -40.dp.roundToPx(),
                                         -32.dp.roundToPx(),
                                     )

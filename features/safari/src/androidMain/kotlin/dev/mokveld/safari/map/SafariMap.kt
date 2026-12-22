@@ -1,5 +1,6 @@
 package dev.mokveld.safari.map
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +23,13 @@ import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.demo.LocalDemoControls
+import dev.mokveld.safari.offline.RequiredOfflineMaps
+import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.SafariTheme
+import dev.mokveld.safari.overview.currentParkCatalogue
+import dev.mokveld.safari.startup.LaunchReadyReason
+import dev.mokveld.safari.startup.LocalLaunchReady
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
@@ -34,7 +43,7 @@ fun SafariMap(
     bottomOverlay: Dp = 88.dp,
     prepareMaps: () -> Unit = {},
 ) {
-    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
+    val catalogue = currentParkCatalogue()
     var rangeName by rememberSaveable { mutableStateOf(SightingRange.RECENT.name) }
     var species by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var speciesPicker by remember { mutableStateOf(false) }
@@ -64,12 +73,12 @@ fun SafariMap(
         }
     val context = LocalContext.current.applicationContext
     val preparation =
-        dev.mokveld.safari.offline.RequiredOfflineMaps.get(
-            androidx.compose.ui.platform.LocalContext.current,
+        RequiredOfflineMaps.get(
+            LocalContext.current,
         )
     val preparedState by preparation.state.collectAsState()
-    val demo = dev.mokveld.safari.demo.LocalDemoControls.current?.state != null
-    val source = dev.mokveld.safari.overview.LocalSafariGraph.current.safariDataSource
+    val demo = LocalDemoControls.current?.state != null
+    val source = LocalSafariGraph.current.safariDataSource
     val initialJournal by
         produceState<InitialJournal?>(null, source, demo) {
             if (!demo)
@@ -88,18 +97,18 @@ fun SafariMap(
     LaunchedEffect(matchesInitialJournal) {
         if (matchesInitialJournal) initialContentSettled = true
     }
-    val launchReady = dev.mokveld.safari.startup.LocalLaunchReady.current
-    val activity = androidx.activity.compose.LocalActivity.current
+    val launchReady = LocalLaunchReady.current
+    val activity = LocalActivity.current
     LaunchedEffect(preparedState.opening, preparedState.ready, state.driveStartedAt, demo) {
         if (
             !demo && !preparedState.opening && !preparedState.ready && state.driveStartedAt == null
         ) {
-            launchReady(dev.mokveld.safari.startup.LaunchReadyReason.NonMap)
+            launchReady(LaunchReadyReason.NonMap)
         }
     }
     val mapProblem =
         !demo && state.driveStartedAt != null && !preparedState.opening && !preparedState.ready
-    val mapTilerKey = dev.mokveld.safari.overview.LocalSafariGraph.current.configuration.mapTilerKey
+    val mapTilerKey = LocalSafariGraph.current.configuration.mapTilerKey
     val satellite =
         if (demo)
             remember(context, mapTilerKey) {
@@ -125,8 +134,8 @@ fun SafariMap(
                 ParkMapCanvas(
                     visible,
                     runtime,
-                    dev.mokveld.safari.overview.LocalSafariGraph.current.development
-                        ?.launchMapStyle(activity, styleUrl) ?: styleUrl,
+                    LocalSafariGraph.current.development?.launchMapStyle(activity, styleUrl)
+                        ?: styleUrl,
                     fitRequest,
                     { selected = it },
                     { failed = true },
@@ -139,8 +148,7 @@ fun SafariMap(
                 )
             } else {
                 LaunchedEffect(preparedState.opening) {
-                    if (!preparedState.opening)
-                        launchReady(dev.mokveld.safari.startup.LaunchReadyReason.MapError)
+                    if (!preparedState.opening) launchReady(LaunchReadyReason.MapError)
                 }
                 Text(
                     if (preparedState.opening) "Opening map…"
@@ -307,10 +315,10 @@ interface SafariMapState {
     val currentDriveWaypoints: List<Waypoint>
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun MapFiltersPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         Surface(color = MaterialTheme.colorScheme.primaryContainer) {
             MapFilters(SightingRange.RECENT.name, {}, true, {})
         }
@@ -328,8 +336,8 @@ private fun MapPreparationNotice(review: () -> Unit) {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun MapPreparationNoticePreview() {
-    dev.mokveld.safari.overview.SafariTheme { MapPreparationNotice({}) }
+    SafariTheme { MapPreparationNotice({}) }
 }

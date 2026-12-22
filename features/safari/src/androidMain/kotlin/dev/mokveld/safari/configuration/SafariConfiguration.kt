@@ -1,5 +1,6 @@
 package dev.mokveld.safari.configuration
 
+import android.app.Activity
 import android.content.Context
 import androidx.activity.ComponentActivity
 import dev.mokveld.safari.data.SafariState
@@ -27,5 +28,5 @@ interface DevelopmentFeatures {
 
     fun stop(context: Context) = Unit
 
-    fun launchMapStyle(activity: android.app.Activity?, styleUrl: String): String = styleUrl
+    fun launchMapStyle(activity: Activity?, styleUrl: String): String = styleUrl
 }

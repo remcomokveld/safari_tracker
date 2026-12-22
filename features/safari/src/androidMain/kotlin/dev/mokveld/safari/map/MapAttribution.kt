@@ -12,8 +12,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
+import dev.mokveld.safari.overview.SafariTheme
 
 @Composable
 fun MapAttribution(satellite: Boolean, modifier: Modifier = Modifier) {
@@ -60,8 +62,8 @@ fun MapAttribution(satellite: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun MapAttributionPreview() {
-    dev.mokveld.safari.overview.SafariTheme { MapAttribution(satellite = true) }
+    SafariTheme { MapAttribution(satellite = true) }
 }

@@ -2,6 +2,7 @@
 
 - Use strong time types: `kotlin.time.Instant` for timestamps and `kotlin.time.Duration` for durations. Serialize timestamps as ISO 8601 strings in HTTP and SQLite; avoid epoch-millisecond fields. Convert durations to raw units only at platform API boundaries.
 - Use Ktor for HTTP clients and servers.
+- Use imports for Kotlin types, annotations and functions rather than fully qualified names in code. When names conflict, use a clear, descriptive import alias such as `JavaInstant` or `runCoroutineTest`.
 - Keep module build scripts declarative: convention-plugin roles, dependencies and small module metadata. Put target/toolchain/test defaults, build-property handling and task policy in shared build-logic conventions, including the server and standalone server build. Avoid cross-project configuration.
 - Format Kotlin sources and Kotlin Gradle scripts with `./gradlew ktfmtFormat` from the repository root. Verify with `./gradlew ktfmtCheck`; root `check` also includes this check. Use the shared four-space Kotlin style rather than module-specific formatter configuration.
 - Use Jetpack DataStore exclusively for app-owned non-database persisted state. Reuse the typed DataStoreProvider for ordinary state; keep credentials encrypted with an Android Keystore-backed DataStore serializer. Do not introduce SharedPreferences or custom state files. Map/media content files and SDK-managed caches/databases retain their appropriate storage.

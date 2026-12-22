@@ -2,14 +2,12 @@ package dev.mokveld.safari.map
 
 import dev.mokveld.safari.community.BundledParkCatalogue
 import dev.mokveld.safari.data.Animal
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class SpeciesSectionsTest {
-    private val animals =
-        kotlinx.coroutines
-            .runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
-            .species
+    private val animals = runBlocking { BundledParkCatalogue.load() }.species
 
     @Test
     fun `Big Five then large cats then other mammals keep every species exactly once`() {

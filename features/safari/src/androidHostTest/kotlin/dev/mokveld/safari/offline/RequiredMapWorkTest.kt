@@ -1,7 +1,9 @@
 package dev.mokveld.safari.offline
 
 import android.app.Application
+import android.app.Notification
 import android.content.Context
+import android.content.pm.ServiceInfo
 import androidx.room.Room
 import androidx.work.*
 import androidx.work.impl.WorkDatabase
@@ -171,12 +173,12 @@ class RequiredMapWorkTest {
             val info = worker(backend).getForegroundInfo()
             assertEquals(1003, info.notificationId)
             assertEquals(
-                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
                 info.foregroundServiceType,
             )
             assertEquals(
                 "Starting map downloads",
-                info.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT),
+                info.notification.extras.getCharSequence(Notification.EXTRA_TEXT),
             )
             assertEquals(1, info.notification.actions.size)
             assertFalse(executed)

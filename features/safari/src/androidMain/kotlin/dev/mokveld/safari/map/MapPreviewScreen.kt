@@ -16,12 +16,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.mokveld.features.safari.R
+import dev.mokveld.safari.community.BundledParkCatalogue
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.demo.DemoSafariState
 import dev.mokveld.safari.demo.DemoScenario
 import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.SafariTheme
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import org.maplibre.compose.network.ConnectivityMode
@@ -125,9 +128,7 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                             fitRequest,
                             { selected = it },
                             { satelliteFailed = true },
-                            parkJson =
-                                dev.mokveld.safari.community.BundledParkCatalogue.value.boundary
-                                    .toString(),
+                            parkJson = BundledParkCatalogue.value.boundary.toString(),
                         )
                     }
                 else ->
@@ -137,9 +138,7 @@ internal fun MapPreviewScreen(close: () -> Unit) {
                         offline.styleUrl,
                         fitRequest,
                         { selected = it },
-                        parkJson =
-                            dev.mokveld.safari.community.BundledParkCatalogue.value.boundary
-                                .toString(),
+                        parkJson = BundledParkCatalogue.value.boundary.toString(),
                     )
             }
             if (loaded && (!satellite || imagery.configured)) {
@@ -269,10 +268,10 @@ internal fun MapPreviewToolbar(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320)
+@Preview(showBackground = true, widthDp = 320)
 @Composable
 private fun MapPreviewToolbarPreview() {
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         Surface { MapPreviewToolbar(true, {}, true, {}, {}) }
     }
 }

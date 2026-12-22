@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mokveld.features.safari.R
@@ -12,6 +13,7 @@ import dev.mokveld.safari.community.*
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.demo.LocalDemoControls
 import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.SafariTheme
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -120,11 +122,11 @@ internal fun ConfirmationDetails(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun ConfirmationDetailsPreview() {
     val now = Instant.parse("2026-12-19T12:00:00Z")
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         Column(Modifier.padding(24.dp)) {
             Text("Lion", style = MaterialTheme.typography.titleLarge)
             ConfirmationDetails(ConfirmationSummary(now, null, null), now, false, false) {}
@@ -132,11 +134,11 @@ private fun ConfirmationDetailsPreview() {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 320, fontScale = 2f)
+@Preview(showBackground = true, widthDp = 320, fontScale = 2f)
 @Composable
 private fun ConfirmationPendingLargeTextPreview() {
     val now = Instant.parse("2026-12-19T12:00:00Z")
-    dev.mokveld.safari.overview.SafariTheme {
+    SafariTheme {
         Column(Modifier.padding(24.dp)) {
             ConfirmationDetails(
                 ConfirmationSummary(

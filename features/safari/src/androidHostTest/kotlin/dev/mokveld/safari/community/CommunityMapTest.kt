@@ -17,6 +17,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest as runCoroutineTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -97,7 +98,7 @@ class CommunityMapTest {
                 assertEquals(3, before.map { it.id }.toSet().size)
                 val remote = Remote()
                 assertThrows(IllegalStateException::class.java) {
-                    kotlinx.coroutines.test.runTest { author.communitySync.sync(remote) }
+                    runCoroutineTest { author.communitySync.sync(remote) }
                 }
                 assertEquals(3, author.getMapSightings().first().size)
                 a.close()

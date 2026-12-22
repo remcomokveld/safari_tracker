@@ -37,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,11 +45,18 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.mokveld.features.safari.R
 import dev.mokveld.location.rememberCurrentWayPointAsState
 import dev.mokveld.safari.data.SafariState
+import dev.mokveld.safari.data.Waypoint
+import dev.mokveld.safari.demo.DemoScenario
 import dev.mokveld.safari.demo.LocalDemoControls
 import dev.mokveld.safari.isInPark
+import dev.mokveld.safari.offline.RequiredOfflineMaps
+import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.currentParkCatalogue
 import dev.mokveld.safari.sightings.add.OpenAddSightingDialog
 import dev.mokveld.safari.wishlist.OpenWishList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Composable
@@ -94,10 +102,10 @@ fun SafariControls(
     modifier: Modifier = Modifier,
     prepareMaps: () -> Unit = {},
 ) {
-    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
+    val catalogue = currentParkCatalogue()
     val demo = LocalDemoControls.current?.state
     val activeSafari by safari.activeSafari.collectAsState()
-    if (demo != null && demo.scenario != dev.mokveld.safari.demo.DemoScenario.LIVE_GPS) {
+    if (demo != null && demo.scenario != DemoScenario.LIVE_GPS) {
         DriveActions(
             safari,
             demo.currentWaypoint,
@@ -114,19 +122,19 @@ fun SafariControls(
     }
     if (demo == null) {
         val maps =
-            dev.mokveld.safari.offline.RequiredOfflineMaps.get(
-                androidx.compose.ui.platform.LocalContext.current,
+            RequiredOfflineMaps.get(
+                LocalContext.current,
             )
         val preparation by maps.state.collectAsState()
-        androidx.lifecycle.compose.LifecycleStartEffect(maps) {
+        LifecycleStartEffect(maps) {
             val refresh =
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                CoroutineScope(Dispatchers.Main).launch {
                     maps.refresh()
                 }
             onStopOrDispose { refresh.cancel() }
         }
         if (!preparation.ready) {
-            val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+            val short = LocalConfiguration.current.screenHeightDp < 480
             Column(
                 modifier
                     .padding(16.dp)
@@ -139,10 +147,7 @@ fun SafariControls(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        if (
-                            dev.mokveld.safari.overview.LocalSafariGraph.current.configuration
-                                .developmentMode
-                        )
+                        if (LocalSafariGraph.current.configuration.developmentMode)
                             "Browse while preparing the offline maps."
                         else "Browse now or try a practice drive while maps download.",
                         style = MaterialTheme.typography.bodySmall,
@@ -153,10 +158,10 @@ fun SafariControls(
             return
         }
     }
-    if (dev.mokveld.safari.overview.LocalSafariGraph.current.configuration.developmentMode) {
+    if (LocalSafariGraph.current.configuration.developmentMode) {
         DriveActions(
             safari,
-            dev.mokveld.safari.overview.LocalSafariGraph.current.development?.idleWaypoint(),
+            LocalSafariGraph.current.development?.idleWaypoint(),
             false,
             openAddSightingDialog,
             modifier,
@@ -214,7 +219,7 @@ fun SafariControls(
 @Composable
 private fun DriveActions(
     safari: SafariState,
-    waypoint: dev.mokveld.safari.data.Waypoint?,
+    waypoint: Waypoint?,
     active: Boolean,
     openAddSightingDialog: OpenAddSightingDialog,
     modifier: Modifier,

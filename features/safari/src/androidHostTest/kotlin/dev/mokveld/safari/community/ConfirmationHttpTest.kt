@@ -16,6 +16,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -25,7 +26,7 @@ class ConfirmationHttpTest {
     @Test
     fun `two independent stores exchange seen and not-found reports over real HTTP and retain them offline`() =
         createGraph<TestGraph>().runTest {
-            org.junit.jupiter.api.Assumptions.assumeTrue(
+            Assumptions.assumeTrue(
                 System.getenv("COMMUNITY_HTTP_TEST") == "1",
             )
             val token = "a".repeat(43)

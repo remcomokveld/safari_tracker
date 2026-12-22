@@ -3,6 +3,8 @@ package dev.mokveld.safari.community
 import android.app.Application
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import androidx.datastore.core.DataStoreFactory
+import dev.mokveld.foundation.common.coroutines.ApplicationScope
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -10,22 +12,23 @@ import dev.zacsweers.metro.SingleIn
 import java.security.KeyStore
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 @Inject
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class AndroidCommunityAccessStore(
     application: Application,
-    @dev.mokveld.foundation.common.coroutines.ApplicationScope
-    scope: kotlinx.coroutines.CoroutineScope,
+    @ApplicationScope scope: CoroutineScope,
 ) : CommunityAccessStore {
     private val encrypted =
         DataStoreCommunityAccessStore(
-            androidx.datastore.core.DataStoreFactory.create(
+            DataStoreFactory.create(
                 serializer = EncryptedCommunityAccessSerializer(::key),
                 scope =
-                    kotlinx.coroutines.CoroutineScope(
-                        scope.coroutineContext + kotlinx.coroutines.Dispatchers.IO,
+                    CoroutineScope(
+                        scope.coroutineContext + Dispatchers.IO,
                     ),
                 produceFile = {
                     application.noBackupFilesDir.resolve("datastore/community-access.encrypted")

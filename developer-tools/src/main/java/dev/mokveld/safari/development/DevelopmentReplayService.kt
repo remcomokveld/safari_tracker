@@ -6,6 +6,8 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import dev.mokveld.safari.SafariId
+import dev.mokveld.safari.notifications.safariNotification
 import dev.mokveld.safari.offline.dueReplayPoints
 import dev.mokveld.safari.overview.SafariGraph
 import kotlin.time.Clock
@@ -20,7 +22,7 @@ import kotlinx.coroutines.flow.first
 class DevelopmentReplayService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var replay: Job? = null
-    private var replaySessionId: dev.mokveld.safari.SafariId? = null
+    private var replaySessionId: SafariId? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -34,7 +36,7 @@ class DevelopmentReplayService : Service() {
             ),
         )
         val notification =
-            dev.mokveld.safari.notifications.safariNotification(
+            safariNotification(
                 this,
                 "development_replay",
                 replay = true,
@@ -72,7 +74,7 @@ class DevelopmentReplayService : Service() {
                 ServiceCompat.startForeground(
                     this@DevelopmentReplayService,
                     1002,
-                    dev.mokveld.safari.notifications.safariNotification(
+                    safariNotification(
                         this@DevelopmentReplayService,
                         "development_replay",
                         replay = true,

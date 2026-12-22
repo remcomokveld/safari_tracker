@@ -12,6 +12,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -207,7 +208,7 @@ class ConfirmationSyncTest {
 
     @Test
     fun `rejected sighting upload cannot starve confirmation work but authentication stops both`() =
-        kotlinx.coroutines.test.runTest {
+        runTest {
             var confirmations = 0
             try {
                 communityTransferPass({ error("Rejected sighting") }, { confirmations++ })

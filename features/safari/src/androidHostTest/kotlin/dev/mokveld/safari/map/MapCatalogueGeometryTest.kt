@@ -1,6 +1,7 @@
 package dev.mokveld.safari.map
 
 import dev.mokveld.safari.community.BundledParkCatalogue
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -18,10 +19,7 @@ class MapCatalogueGeometryTest {
         assertEquals(-22.0, region.north)
         val baseline =
             parkMapRegion(
-                kotlinx.coroutines
-                    .runBlocking { dev.mokveld.safari.community.BundledParkCatalogue.load() }
-                    .boundary
-                    .toString(),
+                runBlocking { BundledParkCatalogue.load() }.boundary.toString(),
             )
         assertTrue(baseline.west < LIVE_LONGITUDE && baseline.east > LIVE_LONGITUDE)
     }

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mokveld.features.safari.R
@@ -40,6 +41,8 @@ import dev.mokveld.safari.demo.DemoModeBanner
 import dev.mokveld.safari.demo.LocalSafariState
 import dev.mokveld.safari.demo.LocalSightingScope
 import dev.mokveld.safari.overview.LocalSafariGraph
+import dev.mokveld.safari.overview.currentParkCatalogue
+import java.time.Instant as JavaInstant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -52,7 +55,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun AddSightingScreen(close: () -> Unit) {
-    val catalogue = dev.mokveld.safari.overview.currentParkCatalogue()
+    val catalogue = currentParkCatalogue()
     val graph = LocalSafariGraph.current
     val safariState = LocalSafariState.current
     val safari by safariState.activeSafari.collectAsStateWithLifecycle()
@@ -635,9 +638,9 @@ private fun StopTimeline(window: SightingRouteWindow) {
 internal fun Instant.displayTime(): String =
     DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
         .withZone(ZoneId.systemDefault())
-        .format(java.time.Instant.ofEpochMilli(toEpochMilliseconds()))
+        .format(JavaInstant.ofEpochMilli(toEpochMilliseconds()))
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun SightingAnimalPickerPreview() {
     val animals =
