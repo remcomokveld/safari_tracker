@@ -1,20 +1,22 @@
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.tasks.InputFile
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.initialization.Settings
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 abstract class ModuleConventionCheck : DefaultTask() {
-    @get:InputFile
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val buildScript: RegularFileProperty
+    abstract val buildScript: ConfigurableFileCollection
 
     @TaskAction
     fun checkConvention() {
-        val script = buildScript.get().asFile
+        val script = buildScript.singleFile
+        if (!script.exists()) return
         val block = Regex("""plugins\s*\{([^}]*)}""").find(script.readText())?.groupValues?.get(1)
         val convention = Regex("""\s*id\("convention-[^"]+"\)\s*""")
         if (block == null || !convention.matches(block)) {
@@ -23,14 +25,16 @@ abstract class ModuleConventionCheck : DefaultTask() {
     }
 }
 
-/** Register once even when a role composes several conventions. */
 fun Project.registerModuleConventionCheck() {
-    if (tasks.names.contains("checkModuleConvention")) return
     val validation =
         tasks.register("checkModuleConvention", ModuleConventionCheck::class.java) {
             group = "verification"
             description = "Check that this module declares one convention plugin."
-            buildScript.set(buildFile)
+            buildScript.from(buildFile)
         }
     tasks.matching { it.name == "check" }.configureEach { dependsOn(validation) }
+}
+
+fun Settings.registerModuleConventionChecks() {
+    gradle.lifecycle.beforeProject { registerModuleConventionCheck() }
 }

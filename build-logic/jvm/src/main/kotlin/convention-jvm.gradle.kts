@@ -5,6 +5,6 @@ plugins {
 
 kotlin { jvmToolchain(17) }
 
-configureJvmTests("test")
-
-registerModuleConventionCheck()
+configureJvmTests(
+    "test",
+)

@@ -84,5 +84,3 @@ dependencies {
     testImplementation(catalogLibrary("junit-jupiter"))
     testRuntimeOnly(catalogLibrary("junit-launcher"))
 }
-
-registerModuleConventionCheck()
