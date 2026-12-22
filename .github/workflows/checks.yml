@@ -58,7 +58,8 @@ jobs:
       - name: Build both variants and run Android checks
         run: >-
           ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug
-          :features:safari:testAndroidHostTest -Psafari.abi=arm64-v8a
+          :features:safari:testAndroidHostTest :features:safari:checkDataStoreSchemas
+          -Psafari.abi=arm64-v8a -Dorg.gradle.jvmargs=-Xmx3g
           --continue --stacktrace --console=plain
       - name: Retain reports
         if: always()
