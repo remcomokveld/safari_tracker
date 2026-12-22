@@ -15,7 +15,10 @@ The shared setup action installs Java 17 for compilation/server tests and the
 full JetBrains Java 21 SDK matching the daemon criteria. It verifies `jlink` is
 present. Android jobs accept SDK licenses; Gradle installs the platform/build
 tools specified by the convention plugins. Gradle setup validates the wrapper
-and caches dependencies, with cache writes limited to main.
+and uses Gradle's enhanced caching provider, with cache writes limited to main.
+Enhanced caching provides fine-grained entries, deduplication and cleanup. It is
+proprietary and currently free in preview for private repositories; see Gradle's
+[distribution and licensing terms](https://github.com/gradle/actions/blob/main/DISTRIBUTION.md).
 
 Checks use pinned action commits and read-only repository permissions. No app
 or server credentials are needed. HTTP integration uses local test servers.
