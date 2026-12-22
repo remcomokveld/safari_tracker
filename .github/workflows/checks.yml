@@ -1,0 +1,152 @@
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality:
+    name: Formatting and build logic
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          android: 'true'
+      - name: Check Kotlin formatting
+        run: ./gradlew :check --stacktrace --console=plain
+      - name: Test convention plugins
+        run: ./gradlew -p build-logic test :jvm:test --stacktrace --console=plain
+      - name: Retain reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: quality-reports
+          path: '**/build/reports/**'
+          retention-days: 7
+
+  android:
+    name: Android builds, lint and host tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      COMMUNITY_HTTP_TEST: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          android: 'true'
+      - name: Build both variants and run Android checks
+        run: >-
+          ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug
+          :features:safari:testAndroidHostTest -Psafari.abi=arm64-v8a
+          --continue --stacktrace --console=plain
+      - name: Retain reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-reports
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+          retention-days: 7
+
+  jvm:
+    name: Shared JVM tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMMUNITY_HTTP_TEST: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          android: 'true'
+      - name: Run shared tests including loopback HTTP
+        run: >-
+          ./gradlew :features:safari:jvmTest :foundation:common:jvmTest
+          --continue --stacktrace --console=plain
+      - name: Retain reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: jvm-reports
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+          retention-days: 7
+
+  server:
+    name: Standalone server and container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMMUNITY_HTTP_TEST: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Test and package without Android SDK environment
+        run: >-
+          env -u ANDROID_HOME -u ANDROID_SDK_ROOT
+          ./gradlew -p server-build :server:test :server:installDist
+          --stacktrace --console=plain
+      - name: Build server container
+        run: docker build --file server/Dockerfile --tag safari-server:ci .
+      - name: Retain reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: server-reports
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+          retention-days: 7
+
+  ios:
+    name: iOS compilation
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          android: 'true'
+      - name: Compile shared device and simulator code
+        run: >-
+          ./gradlew :features:safari:compileKotlinIosArm64
+          :features:safari:compileKotlinIosSimulatorArm64
+          :foundation:common:compileKotlinIosArm64
+          :foundation:common:compileKotlinIosSimulatorArm64
+          --continue --stacktrace --console=plain
+      - name: Retain reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-reports
+          path: '**/build/reports/**'
+          retention-days: 7

@@ -1,0 +1,35 @@
+name: Set up build
+description: Install the project JDKs, optional Android tools, and Gradle cache.
+inputs:
+  android:
+    description: Whether this job needs Android SDK tools and accepted licenses.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Java 17 toolchain
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        distribution: temurin
+        java-version: '17'
+    - name: Install full Java 21 SDK for the Gradle daemon
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        distribution: jetbrains
+        java-version: '21'
+        java-package: jdk
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+    - name: Verify the Java SDK includes jlink
+      shell: bash
+      run: '"$JAVA_HOME/bin/jlink" --version'
+    - name: Set up Android SDK tools and licenses
+      if: inputs.android == 'true'
+      uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      with:
+        log-accepted-android-sdk-licenses: 'false'
+    - name: Set up Gradle and validate the wrapper
+      uses: gradle/actions/setup-gradle@34200a0beec884c862797c4cb3a7f0a9a0ce5c28 # v6
+      with:
+        cache-provider: basic
+        cache-read-only: ${{ github.ref != 'refs/heads/main' }}
