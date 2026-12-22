@@ -10,6 +10,8 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
+    implementation(libs.compose.gradlePlugin)
+    implementation(libs.kotlin.composeGradlePlugin)
     implementation(libs.kotlin.gradlePlugin)
     implementation(libs.kotlin.serializationGradlePlugin)
 }
