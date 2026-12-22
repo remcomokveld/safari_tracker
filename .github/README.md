@@ -9,7 +9,7 @@ manual dispatch. New commits cancel older runs for the same PR or branch.
 | Android | Debug/release assembly, debug lint and Android host tests |
 | Shared JVM tests | Safari and foundation tests, including loopback HTTP |
 | Standalone server and container | Tests and distribution without Android SDK environment variables, plus the Docker build |
-| iOS compilation (disabled) | Retained for future use; no macOS runner is started |
+| iOS compilation (disabled) | No automatic job; compile device/simulator code locally |
 
 The shared setup action installs Java 17 for compilation/server tests and the
 full JetBrains Java 21 SDK matching the daemon criteria. It verifies `jlink` is

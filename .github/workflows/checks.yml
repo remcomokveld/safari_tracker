@@ -124,31 +124,3 @@ jobs:
             **/build/reports/**
             **/build/test-results/**
           retention-days: 7
-
-  ios:
-    name: iOS compilation
-    # Disabled at the user's request; retain the commands for future re-enablement.
-    if: ${{ false }}
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-build
-        with:
-          android: 'true'
-      - name: Compile shared device and simulator code
-        run: >-
-          ./gradlew :features:safari:compileKotlinIosArm64
-          :features:safari:compileKotlinIosSimulatorArm64
-          :foundation:common:compileKotlinIosArm64
-          :foundation:common:compileKotlinIosSimulatorArm64
-          --continue --stacktrace --console=plain
-      - name: Retain reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: ios-reports
-          path: '**/build/reports/**'
-          retention-days: 7
