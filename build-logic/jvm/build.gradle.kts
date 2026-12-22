@@ -14,4 +14,5 @@ dependencies {
     implementation(libs.kotlin.composeGradlePlugin)
     implementation(libs.kotlin.gradlePlugin)
     implementation(libs.kotlin.serializationGradlePlugin)
+    implementation(libs.ktfmt.gradlePlugin)
 }
