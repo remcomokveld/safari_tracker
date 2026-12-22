@@ -97,7 +97,7 @@ class ConfirmationSyncTest {
                     SqlDriverFactory { _, _ -> driver },
                     animalDataSource,
                     lazy { Clock.System },
-                    scope.backgroundScope,
+                    scope,
                 )
             var author = source()
             seed(author)
@@ -136,7 +136,7 @@ class ConfirmationSyncTest {
                     SqlDriverFactory { _, _ -> observerDriver },
                     animalDataSource,
                     lazy { Clock.System },
-                    scope.backgroundScope,
+                    scope,
                 )
             seed(observer)
             observer.confirmations.sync(remote)
@@ -153,7 +153,7 @@ class ConfirmationSyncTest {
                 SqlDriverFactory { _, _ -> driver },
                 animalDataSource,
                 lazy { Clock.System },
-                scope.backgroundScope,
+                scope,
             )
         seed(source)
         val cursors = mutableListOf<Long>()

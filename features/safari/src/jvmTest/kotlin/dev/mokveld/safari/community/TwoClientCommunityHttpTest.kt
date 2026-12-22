@@ -32,7 +32,7 @@ class TwoClientCommunityHttpTest {
         runJvmTest {
             assumeTrue(System.getenv("COMMUNITY_HTTP_TEST") == "1")
             val animals = animalDataSource
-            val applicationScope = scope.backgroundScope
+            val applicationScope = scope
             val catalogue = animals.loadAnimals()
             val lion = catalogue.first { it.isoId == "ZAF-KNP-MAM-077" }
             val rhino = catalogue.first { it.isoId == "ZAF-KNP-MAM-021" }

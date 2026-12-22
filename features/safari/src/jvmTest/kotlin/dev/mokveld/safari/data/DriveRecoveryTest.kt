@@ -31,7 +31,7 @@ class DriveRecoveryTest {
                     SqlDriverFactory { _, _ -> firstDriver },
                     animals,
                     lazy { Clock.System },
-                    scope.backgroundScope,
+                    scope,
                 )
             val time = Instant.parse("2026-12-15T10:00:00Z")
             val start = Waypoint(time, -24.99, 31.59)
@@ -58,7 +58,7 @@ class DriveRecoveryTest {
                         SqlDriverFactory { _, _ -> secondDriver },
                         animals,
                         lazy { Clock.System },
-                        scope.backgroundScope,
+                        scope,
                     )
                 assertTrue(second.hasActiveSafari())
                 assertEquals(id, second.getActiveSessionStream().first()?.id)
