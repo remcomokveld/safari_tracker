@@ -1,3 +1,7 @@
+import org.gradle.api.Project
+import org.gradle.api.file.RegularFile
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -8,9 +12,16 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import java.util.Base64
 
-abstract class BundledCatalogueConvention {
-    abstract val source: RegularFileProperty
-    abstract val packageName: Property<String>
+open class BundledCatalogueConvention @Inject constructor(private val project: Project) {
+    fun from(source: RegularFile, packageName: String) {
+        val generate = project.tasks.register("generateIosCatalogue", GenerateIosCatalogue::class.java) {
+            this.source.set(source)
+            this.packageName.set(packageName)
+            outputDirectory.set(project.layout.buildDirectory.dir("generated/catalogue/iosMain"))
+        }
+        project.extensions.getByType(KotlinMultiplatformExtension::class.java)
+            .sourceSets.named("iosMain") { kotlin.srcDir(generate) }
+    }
 }
 
 abstract class GenerateIosCatalogue : DefaultTask() {

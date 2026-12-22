@@ -12,8 +12,7 @@ and [ADR 0019](../adrs/0019-shared-build-conventions.md).
 | `convention-module` | Android library defaults |
 | `convention-development-tools` | Android development library and validated community connection inputs |
 | `convention-multiplatform-jvm` | JVM multiplatform target and `jvmAndAndroidMain` source group |
-| `convention-multiplatform` | Adds the Android library target to the JVM convention |
-| `convention-bundled-catalogue` | Generates the iOS catalogue binding from the shared JSON resource |
+| `convention-multiplatform` | Adds Android and iOS targets and optional bundled catalogue generation |
 | `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests |
 | `convention-database` | Asynchronous SQLDelight generation; module declares schema name and package |
 | `convention-jvm` | Kotlin/JVM, serialization, Java 17 and JUnit Platform |

@@ -1,7 +1,4 @@
-plugins {
-    id("convention-multiplatform")
-    id("convention-bundled-catalogue")
-}
+plugins { id("convention-multiplatform") }
 
 kotlin { android { namespace = "dev.mokveld.safari.community" } }
 
@@ -16,6 +13,8 @@ dependencies {
 }
 
 bundledCatalogue {
-    source.set(layout.projectDirectory.file("src/jvmAndAndroidMain/resources/park-catalogue.json"))
-    packageName.set("dev.mokveld.safari.community")
+    from(
+        layout.projectDirectory.file("src/jvmAndAndroidMain/resources/park-catalogue.json"),
+        "dev.mokveld.safari.community",
+    )
 }
