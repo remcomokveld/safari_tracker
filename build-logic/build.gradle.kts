@@ -4,23 +4,7 @@ plugins {
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
-tasks.test {
-    systemProperty("conventions.repo", rootDir.parentFile.absolutePath)
-    inputs.files(
-        fileTree(rootDir.parentFile) {
-            include(
-                "app/**/build.gradle.kts",
-                "community/**/build.gradle.kts",
-                "community/server-build.gradle.kts",
-                "developer-tools/**/build.gradle.kts",
-                "features/**/build.gradle.kts",
-                "foundation/**/build.gradle.kts",
-                "server/**/build.gradle.kts",
-            )
-            exclude("**/build/**", "**/.gradle/**", "**/.kotlin/**")
-        },
-    )
-}
+tasks.test { systemProperty("conventions.repo", rootDir.parentFile.absolutePath) }
 
 dependencies {
     testImplementation(gradleTestKit())

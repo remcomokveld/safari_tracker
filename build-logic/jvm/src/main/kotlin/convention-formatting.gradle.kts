@@ -38,3 +38,5 @@ tasks.named("ktfmtCheck") { dependsOn(checkProject) }
 tasks.named("ktfmtFormat") { dependsOn(formatProject) }
 
 tasks.matching { it.name == "check" }.configureEach { dependsOn("ktfmtCheck") }
+
+registerModuleConventionCheck()
