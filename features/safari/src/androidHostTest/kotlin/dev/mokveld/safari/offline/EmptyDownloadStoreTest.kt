@@ -4,7 +4,8 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class EmptyDownloadStoreTest {
-    @Test fun `empty lazy native database may prepare content but never qualifies a safari`() {
+    @Test
+    fun `empty lazy native database may prepare content but never qualifies a safari`() {
         assertTrue(downloadStoreCanPrepare(null, false, true, true))
         assertFalse(baselineReady(emptyList(), false))
         assertFalse(baselineReady(emptyList(), true))

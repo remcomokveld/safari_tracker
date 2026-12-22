@@ -11,11 +11,16 @@ plugins {
 
 android {
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
-    namespace = "dev.mokveld" + path.trim(':').replace(':', '.').replace('-', '.').let { if (it.isEmpty()) "" else ".$it" }
+    namespace =
+        "dev.mokveld" +
+            path.trim(':').replace(':', '.').replace('-', '.').let {
+                if (it.isEmpty()) "" else ".$it"
+            }
     defaultConfig {
         minSdk = 26
     }
@@ -32,7 +37,9 @@ android {
 }
 
 composeCompiler {
-    stabilityConfigurationFiles.add(layout.projectDirectory.file(relativePath(rootDir.resolve("stability_config.conf"))))
+    stabilityConfigurationFiles.add(
+        layout.projectDirectory.file(relativePath(rootDir.resolve("stability_config.conf"))),
+    )
 }
 
 extensions.create<ContractDependenciesExtension>("contractDependencies")

@@ -8,6 +8,9 @@ import dev.zacsweers.metro.Inject
 @ContributesBinding(AppScope::class)
 class JvmResourceReader : ResourceReader {
     override suspend fun read(assetName: String): String =
-        checkNotNull(javaClass.classLoader.getResourceAsStream(assetName)) { "Missing resource $assetName" }
-            .bufferedReader().use { it.readText() }
+        checkNotNull(javaClass.classLoader.getResourceAsStream(assetName)) {
+                "Missing resource $assetName"
+            }
+            .bufferedReader()
+            .use { it.readText() }
 }

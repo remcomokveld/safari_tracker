@@ -45,27 +45,35 @@ internal class RequiredDownloadQueue(
     }
 
     /** Keeps ownership through cancellation cleanup, including a pending local pack creation. */
-    @Synchronized fun start(ids: List<String>): Boolean {
+    @Synchronized
+    fun start(ids: List<String>): Boolean {
         if (worker != null) return false
         snapshot.value = DownloadQueueState(active = true)
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            try {
-                execute(ids) { id ->
-                    snapshot.value = snapshot.value.copy(currentId = id)
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    execute(ids) { id ->
+                        snapshot.value = snapshot.value.copy(currentId = id)
+                    }
+                } catch (cancelled: CancellationException) {
+                    snapshot.value = snapshot.value.copy(paused = true)
+                    throw cancelled
+                } catch (failure: Exception) {
+                    snapshot.value =
+                        snapshot.value.copy(
+                            error =
+                                failure.message
+                                    ?: "Download interrupted. Check connection and storage, then resume.",
+                        )
                 }
-            } catch (cancelled: CancellationException) {
-                snapshot.value = snapshot.value.copy(paused = true)
-                throw cancelled
-            } catch (failure: Exception) {
-                snapshot.value = snapshot.value.copy(error = failure.message ?: "Download interrupted. Check connection and storage, then resume.")
             }
-        }
         worker = job
         job.invokeOnCompletion {
             synchronized(this) {
                 if (worker === job) {
                     worker = null
-                    snapshot.value = snapshot.value.copy(active = false, currentId = null, stopping = false)
+                    snapshot.value =
+                        snapshot.value.copy(active = false, currentId = null, stopping = false)
                 }
             }
         }
@@ -73,7 +81,8 @@ internal class RequiredDownloadQueue(
         return true
     }
 
-    @Synchronized fun pause() {
+    @Synchronized
+    fun pause() {
         if (worker == null) return
         snapshot.value = snapshot.value.copy(stopping = true, paused = true)
         worker?.cancel()

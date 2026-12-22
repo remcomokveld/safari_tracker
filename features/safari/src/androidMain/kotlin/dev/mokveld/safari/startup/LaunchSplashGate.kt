@@ -1,13 +1,19 @@
 package dev.mokveld.safari.startup
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
-enum class LaunchReadyReason { InitialMapFull, NonMap, MapError, Deadline, Destroyed }
+enum class LaunchReadyReason {
+    InitialMapFull,
+    NonMap,
+    MapError,
+    Deadline,
+    Destroyed,
+}
 
 /** Owns only the native overlay, never Android's first-draw/keep-on-screen condition. */
 class LaunchSplashGate(
@@ -20,11 +26,17 @@ class LaunchSplashGate(
     private var deadline: Job? = null
 
     fun attach(removeOverlay: () -> Unit) {
-        if (released) { removeOverlay(); return }
+        if (released) {
+            removeOverlay()
+            return
+        }
         remove?.invoke()
         remove = removeOverlay
         deadline?.cancel()
-        deadline = scope.launch { delay(maximumWait); release(LaunchReadyReason.Deadline) }
+        deadline = scope.launch {
+            delay(maximumWait)
+            release(LaunchReadyReason.Deadline)
+        }
     }
 
     fun release(reason: LaunchReadyReason) {
@@ -42,8 +54,15 @@ class LaunchSplashGate(
 internal class InitialMapRenderGate(private val ready: () -> Unit) {
     private var fitted = false
     private var released = false
-    fun fitting() { fitted = false }
-    fun fitted() { fitted = true }
+
+    fun fitting() {
+        fitted = false
+    }
+
+    fun fitted() {
+        fitted = true
+    }
+
     fun frame(full: Boolean, styleReady: Boolean, contentReady: Boolean, cameraMatches: Boolean) {
         if (!released && fitted && full && styleReady && contentReady && cameraMatches) {
             released = true

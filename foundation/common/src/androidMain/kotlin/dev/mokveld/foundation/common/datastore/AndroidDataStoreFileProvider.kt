@@ -9,7 +9,8 @@ import java.io.File
 
 @Inject
 @ContributesBinding(AppScope::class)
-class AndroidDataStoreFileProvider(private val application: Application) : DefaultDataStoreProvider.DataStoreFileProvider {
+class AndroidDataStoreFileProvider(private val application: Application) :
+    DefaultDataStoreProvider.DataStoreFileProvider {
     override fun get(spec: DataStoreProvider.Spec<*>): File =
         if (spec.backupEnabled) application.dataStoreFile("${spec.fileName}.json")
         else application.noBackupFilesDir.resolve("datastore/${spec.fileName}.json")

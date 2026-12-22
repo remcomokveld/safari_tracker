@@ -1,5 +1,6 @@
 package dev.mokveld.safari.sightings.add
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -20,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
-import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,23 +32,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mokveld.features.safari.R
-import dev.mokveld.safari.demo.LocalSafariState
-import dev.mokveld.safari.demo.LocalSightingScope
-import dev.mokveld.safari.data.local.SightingDraft
-import java.util.UUID
-import dev.mokveld.safari.demo.DemoModeBanner
 import dev.mokveld.safari.data.Animal
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.icon
+import dev.mokveld.safari.data.local.SightingDraft
+import dev.mokveld.safari.demo.DemoModeBanner
+import dev.mokveld.safari.demo.LocalSafariState
+import dev.mokveld.safari.demo.LocalSightingScope
 import dev.mokveld.safari.overview.LocalSafariGraph
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.UUID
 import kotlin.math.roundToLong
-import kotlin.time.Instant
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun AddSightingScreen(close: () -> Unit) {
@@ -91,17 +91,25 @@ fun AddSightingScreen(close: () -> Unit) {
                 return@LaunchedEffect
             }
             selectedAnimalId = draft?.animalId
-            selectedTimeMillis = draft?.selectedTimeMillis ?: safari?.waypoints?.lastOrNull()?.time?.toEpochMilliseconds()
+            selectedTimeMillis =
+                draft?.selectedTimeMillis
+                    ?: safari?.waypoints?.lastOrNull()?.time?.toEpochMilliseconds()
             lookbackMinutes = draft?.lookbackMinutes?.coerceAtLeast(30) ?: 30
             operationId = draft?.operationId ?: UUID.randomUUID().toString()
             readyDraftKey = key
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { draftLoadFailed = true }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            draftLoadFailed = true
+        }
     }
     LaunchedEffect(readyDraftKey, selectedAnimalId, selectedTimeMillis, lookbackMinutes) {
         val key = readyDraftKey ?: return@LaunchedEffect
         val id = operationId ?: return@LaunchedEffect
-        if (key == draftKey && !saving) repository.saveDraft(SightingDraft(key, id, selectedAnimalId, selectedTimeMillis, lookbackMinutes))
+        if (key == draftKey && !saving)
+            repository.saveDraft(
+                SightingDraft(key, id, selectedAnimalId, selectedTimeMillis, lookbackMinutes),
+            )
     }
     val draftReady = draftKey != null && readyDraftKey == draftKey
     val editable = draftReady && !saving && !finalizing
@@ -109,7 +117,16 @@ fun AddSightingScreen(close: () -> Unit) {
         val key = readyDraftKey
         val id = operationId
         if (key != null && id != null && key == draftKey) {
-            repository.saveDraft(SightingDraft(key, id, selectedAnimalId, selectedTimeMillis, lookbackMinutes, reopenOnLaunch = false))
+            repository.saveDraft(
+                SightingDraft(
+                    key,
+                    id,
+                    selectedAnimalId,
+                    selectedTimeMillis,
+                    lookbackMinutes,
+                    reopenOnLaunch = false,
+                ),
+            )
         }
         close()
     }
@@ -129,50 +146,92 @@ fun AddSightingScreen(close: () -> Unit) {
         }
     }
 
-    val window = remember(timeline, lookbackMinutes, selectedTimeMillis) {
-        if (timeline.waypoints.isEmpty()) null else SightingRouteWindow(
-            timeline,
-            lookbackMinutes.minutes,
-            selectedTimeMillis?.let(Instant::fromEpochMilliseconds),
-        )
-    }
+    val window =
+        remember(timeline, lookbackMinutes, selectedTimeMillis) {
+            if (timeline.waypoints.isEmpty()) null
+            else
+                SightingRouteWindow(
+                    timeline,
+                    lookbackMinutes.minutes,
+                    selectedTimeMillis?.let(Instant::fromEpochMilliseconds),
+                )
+        }
     val first = window?.start
     val last = window?.end
     val selectStop: (RouteStop) -> Unit = { stop ->
         selectedTimeMillis = stop.start.time.toEpochMilliseconds()
-        last?.let { lookbackMinutes = maxOf(lookbackMinutes, (it - stop.start.time).inWholeMinutes.toInt() + 1) }
+        last?.let {
+            lookbackMinutes =
+                maxOf(lookbackMinutes, (it - stop.start.time).inWholeMinutes.toInt() + 1)
+        }
     }
-    val selectedTime = if (first != null && last != null) {
-        Instant.fromEpochMilliseconds(selectedTimeMillis ?: last.toEpochMilliseconds()).coerceIn(first, last)
-    } else null
+    val selectedTime =
+        if (first != null && last != null) {
+            Instant.fromEpochMilliseconds(selectedTimeMillis ?: last.toEpochMilliseconds())
+                .coerceIn(first, last)
+        } else null
     val point = remember(timeline, selectedTime) { selectedTime?.let(timeline::waypointAt) }
     val animal = animals.firstOrNull { it.isoId == selectedAnimalId }
 
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+    ) {
         val shortWindow = maxHeight < 480.dp
         Scaffold(
             topBar = { DemoModeBanner(Modifier.statusBarsPadding(), compact = true) },
             bottomBar = {
                 Surface(tonalElevation = 2.dp) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = if (shortWindow) 4.dp else 16.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = if (shortWindow) 4.dp else 16.dp,
+                            ),
+                    ) {
                         if (saveFailed) {
-                            Text(stringResource(R.string.sighting_save_failed), color = MaterialTheme.colorScheme.error)
+                            Text(
+                                stringResource(R.string.sighting_save_failed),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                             Spacer(Modifier.height(8.dp))
                         }
                         Button(
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = animal != null && point != null && safari != null && draftReady && !saving,
+                            enabled =
+                                animal != null &&
+                                    point != null &&
+                                    safari != null &&
+                                    draftReady &&
+                                    !saving,
                             onClick = {
-                                val sighting = Sighting(checkNotNull(point).time, point.location, checkNotNull(animal))
+                                val sighting =
+                                    Sighting(
+                                        checkNotNull(point).time,
+                                        point.location,
+                                        checkNotNull(animal),
+                                    )
                                 saving = true
                                 saveFailed = false
                                 scope.launch {
                                     try {
-                                        repository.saveDraft(SightingDraft(checkNotNull(draftKey), checkNotNull(operationId), selectedAnimalId, selectedTimeMillis, lookbackMinutes))
+                                        repository.saveDraft(
+                                            SightingDraft(
+                                                checkNotNull(draftKey),
+                                                checkNotNull(operationId),
+                                                selectedAnimalId,
+                                                selectedTimeMillis,
+                                                lookbackMinutes,
+                                            ),
+                                        )
                                         repository.flush()
                                         safariState.addSighting(sighting, checkNotNull(operationId))
                                         finalizing = true
-                                        repository.clearDraft(checkNotNull(draftKey), checkNotNull(operationId))
+                                        repository.clearDraft(
+                                            checkNotNull(draftKey),
+                                            checkNotNull(operationId),
+                                        )
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (_: Exception) {
@@ -186,7 +245,12 @@ fun AddSightingScreen(close: () -> Unit) {
                                 }
                             },
                         ) {
-                            Text(stringResource(if (saving) R.string.sighting_saving else R.string.sighting_save))
+                            Text(
+                                stringResource(
+                                    if (saving) R.string.sighting_saving
+                                    else R.string.sighting_save,
+                                ),
+                            )
                         }
                     }
                 }
@@ -198,77 +262,163 @@ fun AddSightingScreen(close: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(if (shortWindow) 8.dp else 16.dp),
             ) {
                 item {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.sighting_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = closeRecording, enabled = !saving) { Text(stringResource(R.string.sighting_close)) }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.sighting_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = closeRecording, enabled = !saving) {
+                            Text(stringResource(R.string.sighting_close))
+                        }
                     }
                 }
                 if (draftLoadFailed) {
                     item {
                         Column(Modifier.padding(horizontal = 20.dp)) {
-                            Text(stringResource(R.string.sighting_restore_failed), color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = { draftLoadAttempt++ }) { Text(stringResource(R.string.sighting_retry)) }
+                            Text(
+                                stringResource(R.string.sighting_restore_failed),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            TextButton(onClick = { draftLoadAttempt++ }) {
+                                Text(stringResource(R.string.sighting_retry))
+                            }
                         }
                     }
                 }
                 item {
-                    Text(stringResource(R.string.sighting_animal), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.sighting_animal),
+                        Modifier.padding(horizontal = 20.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                 }
                 item {
                     when {
-                        loading -> Text(stringResource(R.string.sighting_loading_animals), Modifier.padding(horizontal = 20.dp))
-                        loadFailed -> Column(Modifier.padding(horizontal = 20.dp)) {
-                            Text(stringResource(R.string.sighting_animals_failed))
-                            TextButton(onClick = { loadAttempt++ }) { Text(stringResource(R.string.sighting_retry)) }
-                        }
-                        else -> AnimalPicker(animals, selectedAnimalId, enabled = editable) { selectedAnimalId = it.isoId }
+                        loading ->
+                            Text(
+                                stringResource(R.string.sighting_loading_animals),
+                                Modifier.padding(horizontal = 20.dp),
+                            )
+                        loadFailed ->
+                            Column(Modifier.padding(horizontal = 20.dp)) {
+                                Text(stringResource(R.string.sighting_animals_failed))
+                                TextButton(onClick = { loadAttempt++ }) {
+                                    Text(stringResource(R.string.sighting_retry))
+                                }
+                            }
+                        else ->
+                            AnimalPicker(animals, selectedAnimalId, enabled = editable) {
+                                selectedAnimalId = it.isoId
+                            }
                     }
                 }
-                if (safari == null || selectedTime == null || first == null || last == null || window == null) {
+                if (
+                    safari == null ||
+                        selectedTime == null ||
+                        first == null ||
+                        last == null ||
+                        window == null
+                ) {
                     item {
                         Text(
-                            stringResource(if (safari == null) R.string.sighting_no_session else R.string.sighting_no_route),
+                            stringResource(
+                                if (safari == null) R.string.sighting_no_session
+                                else R.string.sighting_no_route,
+                            ),
                             Modifier.padding(horizontal = 20.dp),
                         )
                     }
                 } else {
                     item {
-                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(stringResource(R.string.sighting_time, selectedTime.displayTime()), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.sighting_where), style = MaterialTheme.typography.titleSmall)
+                        Column(
+                            Modifier.padding(horizontal = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.sighting_time, selectedTime.displayTime()),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                stringResource(R.string.sighting_where),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
                         }
                     }
                     item(key = "route-map") {
                         Box(Modifier.padding(horizontal = 20.dp)) {
-                            SightingRouteMap(window.route, point, window.stops, height = if (shortWindow) 128.dp else 200.dp)
+                            SightingRouteMap(
+                                window.route,
+                                point,
+                                window.stops,
+                                height = if (shortWindow) 128.dp else 200.dp,
+                            )
                         }
                     }
                     item(key = "timeline") {
-                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(
+                            Modifier.padding(horizontal = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             val duration = (last - first).inWholeMilliseconds.toFloat()
                             if (duration > 0f) {
                                 val timelineLabel = stringResource(R.string.sighting_timeline)
                                 Slider(
-                                    value = (selectedTime - first).inWholeMilliseconds.toFloat().coerceIn(0f, duration),
-                                    onValueChange = { selectedTimeMillis = first.toEpochMilliseconds() + it.roundToLong() },
+                                    value =
+                                        (selectedTime - first)
+                                            .inWholeMilliseconds
+                                            .toFloat()
+                                            .coerceIn(0f, duration),
+                                    onValueChange = {
+                                        selectedTimeMillis =
+                                            first.toEpochMilliseconds() + it.roundToLong()
+                                    },
                                     valueRange = 0f..duration,
                                     enabled = editable,
-                                    modifier = Modifier.semantics { contentDescription = timelineLabel; stateDescription = selectedTime.displayTime() },
+                                    modifier =
+                                        Modifier.semantics {
+                                            contentDescription = timelineLabel
+                                            stateDescription = selectedTime.displayTime()
+                                        },
                                 )
                                 StopTimeline(window)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(first.displayTime(), style = MaterialTheme.typography.labelSmall)
-                                    Text(last.displayTime(), style = MaterialTheme.typography.labelSmall)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        first.displayTime(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                    Text(
+                                        last.displayTime(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
                                 }
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
                                 if (window.hasEarlier) {
-                                    TextButton(onClick = { lookbackMinutes += 30 }, enabled = editable) {
+                                    TextButton(
+                                        onClick = { lookbackMinutes += 30 },
+                                        enabled = editable,
+                                    ) {
                                         Text(stringResource(R.string.sighting_show_earlier))
                                     }
                                 }
                                 if (lookbackMinutes > 30 || last - first > 30.minutes) {
-                                    TextButton(onClick = { lookbackMinutes = 30; selectedTimeMillis = null }, enabled = editable) {
+                                    TextButton(
+                                        onClick = {
+                                            lookbackMinutes = 30
+                                            selectedTimeMillis = null
+                                        },
+                                        enabled = editable,
+                                    ) {
                                         Text(stringResource(R.string.sighting_recent_window))
                                     }
                                 }
@@ -276,16 +426,35 @@ fun AddSightingScreen(close: () -> Unit) {
                         }
                     }
                     item(key = "location-and-stops") {
-                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.sighting_stop_legend), style = MaterialTheme.typography.bodySmall)
+                        Column(
+                            Modifier.padding(horizontal = 20.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.sighting_stop_legend),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                             if (point == null) {
-                                Text(stringResource(R.string.sighting_gap), color = MaterialTheme.colorScheme.error)
+                                Text(
+                                    stringResource(R.string.sighting_gap),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
                             } else {
                                 val exact = timeline.waypoints.any { it.time == selectedTime }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(stringResource(if (exact) R.string.sighting_recorded_location else R.string.sighting_route_location), style = MaterialTheme.typography.bodySmall)
                                     Text(
-                                        stringResource(R.string.sighting_coordinates, point.location.lat, point.location.long),
+                                        stringResource(
+                                            if (exact) R.string.sighting_recorded_location
+                                            else R.string.sighting_route_location,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    Text(
+                                        stringResource(
+                                            R.string.sighting_coordinates,
+                                            point.location.lat,
+                                            point.location.long,
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -293,18 +462,35 @@ fun AddSightingScreen(close: () -> Unit) {
                             }
                             val previous = window.stops.lastOrNull { it.end < selectedTime }
                             val next = window.stops.firstOrNull { it.start.time > selectedTime }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { previous?.let(selectStop) }, enabled = previous != null && editable, modifier = Modifier.weight(1f)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = { previous?.let(selectStop) },
+                                    enabled = previous != null && editable,
+                                    modifier = Modifier.weight(1f),
+                                ) {
                                     Text(stringResource(R.string.sighting_previous_stop))
                                 }
-                                OutlinedButton(onClick = { next?.let(selectStop) }, enabled = next != null && editable, modifier = Modifier.weight(1f)) {
+                                OutlinedButton(
+                                    onClick = { next?.let(selectStop) },
+                                    enabled = next != null && editable,
+                                    modifier = Modifier.weight(1f),
+                                ) {
                                     Text(stringResource(R.string.sighting_next_stop))
                                 }
                             }
                         }
                     }
                     if (window.stops.isEmpty()) {
-                        item { Text(stringResource(R.string.sighting_no_stops), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall) }
+                        item {
+                            Text(
+                                stringResource(R.string.sighting_no_stops),
+                                Modifier.padding(horizontal = 20.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                     items(window.stops, key = { it.start.time.toEpochMilliseconds() }) { stop ->
                         FilterChip(
@@ -312,7 +498,16 @@ fun AddSightingScreen(close: () -> Unit) {
                             enabled = editable,
                             onClick = { selectStop(stop) },
                             modifier = Modifier.padding(horizontal = 20.dp),
-                            label = { Text(stringResource(R.string.sighting_stop, stop.start.time.displayTime(), stop.end.displayTime(), (stop.end - stop.start.time).inWholeMinutes)) },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        R.string.sighting_stop,
+                                        stop.start.time.displayTime(),
+                                        stop.end.displayTime(),
+                                        (stop.end - stop.start.time).inWholeMinutes,
+                                    ),
+                                )
+                            },
                         )
                     }
                 }
@@ -322,11 +517,17 @@ fun AddSightingScreen(close: () -> Unit) {
 }
 
 @Composable
-private fun AnimalPicker(animals: List<Animal>, selectedId: String?, enabled: Boolean, select: (Animal) -> Unit) {
+private fun AnimalPicker(
+    animals: List<Animal>,
+    selectedId: String?,
+    enabled: Boolean,
+    select: (Animal) -> Unit,
+) {
     val listState = rememberLazyListState()
     LaunchedEffect(animals, selectedId) {
         val index = animals.indexOfFirst { it.isoId == selectedId }
-        if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+        if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index })
+            listState.scrollToItem(index)
     }
     LazyRow(
         state = listState,
@@ -338,18 +539,51 @@ private fun AnimalPicker(animals: List<Animal>, selectedId: String?, enabled: Bo
             val selected = animal.isoId == selectedId
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.width(104.dp).clip(MaterialTheme.shapes.medium)
-                    .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = { select(animal) }),
+                color =
+                    if (selected) MaterialTheme.colorScheme.secondaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainer,
+                modifier =
+                    Modifier.width(104.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .selectable(
+                            selected,
+                            enabled = enabled,
+                            role = Role.RadioButton,
+                            onClick = { select(animal) },
+                        ),
             ) {
-                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         val icon = animal.icon
-                        if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(40.dp))
-                        else Icon(Icons.Default.Pets, contentDescription = null, modifier = Modifier.size(40.dp))
-                        if (selected) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp).align(Alignment.TopEnd))
+                        if (icon != null)
+                            Icon(
+                                painterResource(icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp),
+                            )
+                        else
+                            Icon(
+                                Icons.Default.Pets,
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp),
+                            )
+                        if (selected)
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp).align(Alignment.TopEnd),
+                            )
                     }
-                    Text(animal.commonName, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, minLines = 2)
+                    Text(
+                        animal.commonName,
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        minLines = 2,
+                    )
                 }
             }
         }
@@ -364,37 +598,72 @@ private fun StopTimeline(window: SightingRouteWindow) {
     val trackColor = MaterialTheme.colorScheme.outlineVariant
     val gapColor = MaterialTheme.colorScheme.surface
     Canvas(Modifier.fillMaxWidth().height(8.dp)) {
-        fun x(time: Instant) = ((time - first).inWholeMilliseconds / duration * size.width).coerceIn(0f, size.width)
-        drawLine(trackColor, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = size.height)
+        fun x(time: Instant) =
+            ((time - first).inWholeMilliseconds / duration * size.width).coerceIn(0f, size.width)
+        drawLine(
+            trackColor,
+            Offset(0f, size.height / 2),
+            Offset(size.width, size.height / 2),
+            strokeWidth = size.height,
+        )
         window.gaps.forEach { (a, b) ->
-            drawLine(gapColor, Offset(x(a.time), size.height / 2), Offset(x(b.time), size.height / 2), strokeWidth = size.height)
-            drawLine(trackColor, Offset(x(a.time), size.height / 2), Offset(x(b.time), size.height / 2), strokeWidth = size.height, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
+            drawLine(
+                gapColor,
+                Offset(x(a.time), size.height / 2),
+                Offset(x(b.time), size.height / 2),
+                strokeWidth = size.height,
+            )
+            drawLine(
+                trackColor,
+                Offset(x(a.time), size.height / 2),
+                Offset(x(b.time), size.height / 2),
+                strokeWidth = size.height,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+            )
         }
         window.stops.forEach { stop ->
-            drawLine(stopColor, Offset(x(stop.start.time), size.height / 2), Offset(x(stop.end), size.height / 2), strokeWidth = size.height)
+            drawLine(
+                stopColor,
+                Offset(x(stop.start.time), size.height / 2),
+                Offset(x(stop.end), size.height / 2),
+                strokeWidth = size.height,
+            )
         }
     }
 }
 
-internal fun Instant.displayTime(): String = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
-    .withZone(ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(toEpochMilliseconds()))
+internal fun Instant.displayTime(): String =
+    DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+        .withZone(ZoneId.systemDefault())
+        .format(java.time.Instant.ofEpochMilli(toEpochMilliseconds()))
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun SightingAnimalPickerPreview() {
-    val animals = listOf(
-        Triple("070", "Leopard", "Panthera pardus"),
-        Triple("077", "Lion", "Panthera leo"),
-        Triple("007", "African elephant", "Loxodonta africana"),
-        Triple("004", "African buffalo", "Syncerus caffer"),
-        Triple("040", "Cheetah", "Acinonyx jubatus"),
-        Triple("011", "African wild dog", "Lycaon pictus"),
-        Triple("113", "Serval", "Leptailurus serval"),
-    ).map { (id, name, scientificName) -> Animal("ZAF-KNP-MAM-$id", name, scientificName, Animal.Type.LargeMammal) }
+    val animals =
+        listOf(
+                Triple("070", "Leopard", "Panthera pardus"),
+                Triple("077", "Lion", "Panthera leo"),
+                Triple("007", "African elephant", "Loxodonta africana"),
+                Triple("004", "African buffalo", "Syncerus caffer"),
+                Triple("040", "Cheetah", "Acinonyx jubatus"),
+                Triple("011", "African wild dog", "Lycaon pictus"),
+                Triple("113", "Serval", "Leptailurus serval"),
+            )
+            .map { (id, name, scientificName) ->
+                Animal("ZAF-KNP-MAM-$id", name, scientificName, Animal.Type.LargeMammal)
+            }
     MaterialTheme {
         Surface {
-            Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.sighting_animal), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleSmall)
+            Column(
+                Modifier.padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    stringResource(R.string.sighting_animal),
+                    Modifier.padding(horizontal = 20.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 AnimalPicker(animals, "ZAF-KNP-MAM-070", enabled = true, select = {})
             }
         }

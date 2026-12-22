@@ -10,6 +10,10 @@ import dev.zacsweers.metro.SingleIn
 @ContributesBinding(AppScope::class, replaces = [AndroidCommunityAccessStore::class])
 class TestCommunityAccessStore : CommunityAccessStore {
     private var value: StoredCommunityAccess? = null
+
     override suspend fun read() = value
-    override suspend fun write(value: StoredCommunityAccess?) { this.value = value }
+
+    override suspend fun write(value: StoredCommunityAccess?) {
+        this.value = value
+    }
 }

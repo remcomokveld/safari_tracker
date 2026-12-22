@@ -14,8 +14,12 @@ interface NetworkOperation<INPUT, OUTPUT> {
     fun extractTemplates(input: INPUT): Map<String, String> = emptyMap()
 
     interface Executor {
-        suspend fun <INPUT, OUTPUT> execute(operation: NetworkOperation<INPUT, OUTPUT>, input: INPUT): OUTPUT
+        suspend fun <INPUT, OUTPUT> execute(
+            operation: NetworkOperation<INPUT, OUTPUT>,
+            input: INPUT,
+        ): OUTPUT
 
-        suspend fun <OUTPUT> execute(operation: NetworkOperation<Unit, OUTPUT>): OUTPUT = execute(operation, Unit)
+        suspend fun <OUTPUT> execute(operation: NetworkOperation<Unit, OUTPUT>): OUTPUT =
+            execute(operation, Unit)
     }
 }

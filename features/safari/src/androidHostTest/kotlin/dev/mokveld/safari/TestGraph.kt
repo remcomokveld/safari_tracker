@@ -14,6 +14,7 @@ interface TestGraph {
             override val mapTilerKey = ""
             override val communityEndpoint = ""
         }
+
     val safari: SafariGraph
     val scope: TestScope
 }

@@ -9,7 +9,5 @@ import io.ktor.client.engine.okhttp.OkHttp
 
 @ContributesTo(AppScope::class)
 interface NetworkClientContributor {
-    @Provides
-    @SingleIn(AppScope::class)
-    fun networkClient(): HttpClient = HttpClient(OkHttp)
+    @Provides @SingleIn(AppScope::class) fun networkClient(): HttpClient = HttpClient(OkHttp)
 }

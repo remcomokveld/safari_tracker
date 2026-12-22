@@ -3,6 +3,7 @@ plugins {
 }
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }
+
 tasks.test { systemProperty("conventions.repo", rootDir.parentFile.absolutePath) }
 
 dependencies {
@@ -21,5 +22,4 @@ dependencies {
     implementation(libs.kotlin.powerAssertGradlePlugin)
     implementation(libs.kotlin.gradlePlugin)
     implementation(libs.kotlin.serializationGradlePlugin)
-
 }

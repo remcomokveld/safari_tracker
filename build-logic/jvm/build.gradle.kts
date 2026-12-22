@@ -3,6 +3,7 @@ plugins {
 }
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }
+
 tasks.test { systemProperty("conventions.repo", rootDir.parentFile.absolutePath) }
 
 dependencies {

@@ -16,7 +16,9 @@ val LocalSafariGraph = staticCompositionLocalOf<SafariGraph> { error("") }
 interface SafariGraph {
     val configuration: dev.mokveld.safari.configuration.SafariConfiguration
     @OptionalBinding
-    val development: dev.mokveld.safari.configuration.DevelopmentFeatures? get() = null
+    val development: dev.mokveld.safari.configuration.DevelopmentFeatures?
+        get() = null
+
     val dataStoreProvider: dev.mokveld.foundation.common.datastore.DataStoreProvider
     val demoController: dev.mokveld.safari.demo.DemoController
     val communityAccessRepository: dev.mokveld.safari.community.CommunityAccessRepository

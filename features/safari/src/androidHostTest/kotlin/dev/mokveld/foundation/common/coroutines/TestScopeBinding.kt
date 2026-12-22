@@ -8,7 +8,5 @@ import inc.dna.coroutines.test.TestScope
 
 @ContributesTo(AppScope::class)
 interface TestScopeBinding {
-    @Provides
-    @SingleIn(AppScope::class)
-    fun testScope(): TestScope = TestScope()
+    @Provides @SingleIn(AppScope::class) fun testScope(): TestScope = TestScope()
 }

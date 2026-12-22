@@ -1,11 +1,11 @@
 package dev.mokveld.safari.offline
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Duration.Companion.milliseconds
 
 data class PreparationState(
     val opening: Boolean = true,
@@ -13,10 +13,13 @@ data class PreparationState(
     val filesHealthy: Boolean = false,
     val error: String? = null,
 ) {
-    val ready get() = !opening && error == null && baselineReady(packs, filesHealthy)
+    val ready
+        get() = !opening && error == null && baselineReady(packs, filesHealthy)
 }
 
-/** Publish a fresh native inventory after file checks; screen entry never copies cached pack state. */
+/**
+ * Publish a fresh native inventory after file checks; screen entry never copies cached pack state.
+ */
 internal class MapPreparationReadiness(
     private val readPacks: () -> List<LocalPackStatus>,
     private val checkFiles: suspend (deep: Boolean) -> Boolean,
@@ -27,7 +30,11 @@ internal class MapPreparationReadiness(
     private val snapshot = MutableStateFlow(PreparationState())
     val state = snapshot.asStateFlow()
 
-    fun opening() { generation++; snapshot.value = PreparationState() }
+    fun opening() {
+        generation++
+        snapshot.value = PreparationState()
+    }
+
     fun failed(message: String) {
         generation++
         snapshot.value = PreparationState(opening = false, error = message)
@@ -47,13 +54,17 @@ internal class MapPreparationReadiness(
             }
         }
         if (generation == started) {
-            snapshot.value = PreparationState(
-                opening = packs.any { !it.reported },
-                packs = packs,
-                filesHealthy = healthy,
-                error = problem() ?: if (!healthy && packs.isNotEmpty())
-                    "Required map files are missing or damaged. Free storage and retry opening maps." else null,
-            )
+            snapshot.value =
+                PreparationState(
+                    opening = packs.any { !it.reported },
+                    packs = packs,
+                    filesHealthy = healthy,
+                    error =
+                        problem()
+                            ?: if (!healthy && packs.isNotEmpty())
+                                "Required map files are missing or damaged. Free storage and retry opening maps."
+                            else null,
+                )
         }
     }
 }

@@ -9,7 +9,11 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
     android {
-        namespace = "dev.mokveld" + project.path.trim(':').replace(':', '.').replace('-', '.').let { if (it.isEmpty()) "" else ".$it" }
+        namespace =
+            "dev.mokveld" +
+                project.path.trim(':').replace(':', '.').replace('-', '.').let {
+                    if (it.isEmpty()) "" else ".$it"
+                }
         compileSdk { version = release(37) { minorApiLevel = 2 } }
         minSdk = 26
         androidResources.enable = true

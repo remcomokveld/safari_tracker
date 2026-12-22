@@ -1,33 +1,42 @@
 package dev.mokveld.safari.demo
 
+import dev.mokveld.safari.TestGraph
 import dev.mokveld.safari.data.Animal
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
-import dev.mokveld.safari.TestGraph
 import dev.mokveld.safari.data.runTest
-import dev.zacsweers.metro.createGraph
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.hours
 import dev.mokveld.safari.sightings.add.RouteTimeline
+import dev.zacsweers.metro.createGraph
 import inc.dna.coroutines.test.runTest
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-import kotlin.time.Instant
 
 class DemoSafariStateTest {
     private val now = Instant.parse("2026-12-15T10:00:00Z")
-    private val animals = listOf("070", "007", "077").map { Animal("ZAF-KNP-MAM-$it", it, "", Animal.Type.LargeMammal) }
-
-    private val recorded = (0..60).map { minute ->
-        val progress = when {
-            minute <= 12 -> minute.toDouble()
-            minute <= 20 -> 12.0
-            minute <= 40 -> minute - 8.0
-            minute <= 50 -> 32.0
-            else -> minute - 18.0
+    private val animals =
+        listOf("070", "007", "077").map {
+            Animal("ZAF-KNP-MAM-$it", it, "", Animal.Type.LargeMammal)
         }
-        Waypoint(now - (60 - minute).minutes, -24.99 + progress * 0.0008, 31.59 + progress * 0.001)
-    }
+
+    private val recorded =
+        (0..60).map { minute ->
+            val progress =
+                when {
+                    minute <= 12 -> minute.toDouble()
+                    minute <= 20 -> 12.0
+                    minute <= 40 -> minute - 8.0
+                    minute <= 50 -> 32.0
+                    else -> minute - 18.0
+                }
+            Waypoint(
+                now - (60 - minute).minutes,
+                -24.99 + progress * 0.0008,
+                31.59 + progress * 0.001,
+            )
+        }
 
     @Test
     fun `stops scenario supports recording a sighting and finishing without losing it`() = runTest {
@@ -61,7 +70,9 @@ class DemoSafariStateTest {
         val second = DemoSafariState()
         first.load(DemoScenario.SIGHTINGS_AND_STOPS, animals, recorded, now)
         second.load(DemoScenario.EMPTY_DRIVE, animals, recorded, now)
-        first.addSighting(Sighting(now, checkNotNull(first.currentWaypoint).location, animals.first()))
+        first.addSighting(
+            Sighting(now, checkNotNull(first.currentWaypoint).location, animals.first()),
+        )
         assertTrue(second.sightings.value.isEmpty())
         first.load(DemoScenario.BEFORE_DRIVE, animals, recorded, now)
         assertNull(first.activeSafari.value)
@@ -89,10 +100,17 @@ class DemoSafariStateTest {
             val route = checkNotNull(demo.activeSafari.value).waypoints
             assertEquals(-25.005378, original.first().location.lat, 0.000001)
             assertEquals(original.map { it.location }, route.map { it.location })
-            assertEquals(original.zipWithNext().map { (a, b) -> b.time - a.time }, route.zipWithNext().map { (a, b) -> b.time - a.time })
+            assertEquals(
+                original.zipWithNext().map { (a, b) -> b.time - a.time },
+                route.zipWithNext().map { (a, b) -> b.time - a.time },
+            )
             assertEquals(now, route.last().time)
             assertEquals(3, demo.sightings.value.size)
-            assertTrue(demo.sightings.value.all { it.location in original.map { point -> point.location } })
+            assertTrue(
+                demo.sightings.value.all {
+                    it.location in original.map { point -> point.location }
+                },
+            )
             assertTrue(demo.sightings.value.all { it.time >= now - 2.hours && it.time <= now })
         }
 
@@ -148,5 +166,4 @@ class DemoSafariStateTest {
         demo.onLocationUpdate(Waypoint(now + 1.minutes, -33.0, 18.0))
         assertEquals(LIVE_GPS_LATITUDE, checkNotNull(demo.currentWaypoint).location.lat, 0.000001)
     }
-
 }

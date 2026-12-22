@@ -5,13 +5,13 @@ import android.content.Context
 import androidx.startup.AppInitializer
 import androidx.startup.Initializer
 import dev.mokveld.location.LocationUpdatesRequester
-import dev.mokveld.safari.overview.SafariGraph
-import dev.mokveld.safari.configuration.SafariConfiguration
-import dev.mokveld.safari.configuration.DevelopmentFeatures
 import dev.mokveld.safari.community.CommunityProvisioning
-import dev.zacsweers.metro.OptionalBinding
+import dev.mokveld.safari.configuration.DevelopmentFeatures
+import dev.mokveld.safari.configuration.SafariConfiguration
+import dev.mokveld.safari.overview.SafariGraph
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraphFactory
 import logcat.AndroidLogcatLogger
@@ -21,7 +21,8 @@ import logcat.LogPriority
 interface AppGraph {
 
     @OptionalBinding
-    val communityProvisioning: CommunityProvisioning? get() = null
+    val communityProvisioning: CommunityProvisioning?
+        get() = null
 
     @Provides
     fun configuration(development: DevelopmentFeatures? = null): SafariConfiguration =
@@ -57,7 +58,7 @@ class LogCatInitializer : Initializer<Unit> {
     override fun create(context: Context) {
         AndroidLogcatLogger.installOnDebuggableApp(
             context.applicationContext as Application,
-            minPriority = LogPriority.VERBOSE
+            minPriority = LogPriority.VERBOSE,
         )
     }
 

@@ -14,8 +14,9 @@ import platform.Foundation.stringWithContentsOfFile
 @ContributesBinding(AppScope::class)
 class IosResourceReader : ResourceReader {
     override suspend fun read(assetName: String): String {
-        val path = NSBundle.mainBundle.pathForResource(assetName, ofType = null)
-            ?: error("Missing resource $assetName")
+        val path =
+            NSBundle.mainBundle.pathForResource(assetName, ofType = null)
+                ?: error("Missing resource $assetName")
         return NSString.stringWithContentsOfFile(path, NSUTF8StringEncoding, null)
             ?: error("Unable to read resource $assetName")
     }

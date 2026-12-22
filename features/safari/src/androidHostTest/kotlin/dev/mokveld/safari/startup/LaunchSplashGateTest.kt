@@ -1,15 +1,16 @@
 package dev.mokveld.safari.startup
 
-import kotlinx.coroutines.test.runTest
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-import kotlin.time.Duration.Companion.seconds
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class LaunchSplashGateTest {
-    @Test fun `early readiness removes a later provider immediately and never re-shows`() = runTest {
+    @Test
+    fun `early readiness removes a later provider immediately and never re-shows`() = runTest {
         var removed = 0
         val reasons = mutableListOf<LaunchReadyReason>()
         val gate = LaunchSplashGate(backgroundScope, onReleased = reasons::add)
@@ -23,7 +24,8 @@ class LaunchSplashGateTest {
         assertEquals(2, removed)
     }
 
-    @Test fun `full initial frame releases without a minimum delay and cancels the deadline`() = runTest {
+    @Test
+    fun `full initial frame releases without a minimum delay and cancels the deadline`() = runTest {
         var removed = 0
         val reasons = mutableListOf<LaunchReadyReason>()
         val gate = LaunchSplashGate(backgroundScope, onReleased = reasons::add)
@@ -36,7 +38,8 @@ class LaunchSplashGateTest {
         assertEquals(listOf(LaunchReadyReason.InitialMapFull), reasons)
     }
 
-    @Test fun `missing callback has a bounded three second deadline`() = runTest {
+    @Test
+    fun `missing callback has a bounded three second deadline`() = runTest {
         var removed = 0
         val reasons = mutableListOf<LaunchReadyReason>()
         val gate = LaunchSplashGate(backgroundScope, onReleased = reasons::add)
@@ -50,8 +53,14 @@ class LaunchSplashGateTest {
         assertEquals(listOf(LaunchReadyReason.Deadline), reasons)
     }
 
-    @Test fun `non-map error and destruction release immediately`() = runTest {
-        for (reason in listOf(LaunchReadyReason.NonMap, LaunchReadyReason.MapError, LaunchReadyReason.Destroyed)) {
+    @Test
+    fun `non-map error and destruction release immediately`() = runTest {
+        for (reason in
+            listOf(
+                LaunchReadyReason.NonMap,
+                LaunchReadyReason.MapError,
+                LaunchReadyReason.Destroyed,
+            )) {
             var removed = 0
             val gate = LaunchSplashGate(backgroundScope)
             gate.attach { removed++ }
@@ -60,7 +69,8 @@ class LaunchSplashGateTest {
         }
     }
 
-    @Test fun `partial unstyled unfitted and stale-camera frames never release`() {
+    @Test
+    fun `partial unstyled unfitted and stale-camera frames never release`() {
         var ready = 0
         val gate = InitialMapRenderGate { ready++ }
         gate.frame(true, true, true, true)

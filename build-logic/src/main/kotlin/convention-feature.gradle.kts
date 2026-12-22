@@ -11,10 +11,13 @@ kotlin {
 }
 
 composeCompiler {
-    stabilityConfigurationFiles.add(layout.projectDirectory.file(relativePath(rootDir.resolve("stability_config.conf"))))
+    stabilityConfigurationFiles.add(
+        layout.projectDirectory.file(relativePath(rootDir.resolve("stability_config.conf"))),
+    )
 }
 
 configureJvmTests("androidHostTest", runtimeVersion = 21)
+
 dependencies {
     add("commonMainImplementation", catalogLibrary("compose-runtime"))
     add("commonMainImplementation", catalogLibrary("compose-foundation"))

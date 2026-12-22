@@ -1,18 +1,20 @@
 package dev.mokveld.safari.server
 
-import kotlinx.serialization.json.Json
-import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 class TesterAccessBootstrapTest {
     @TempDir lateinit var directory: Path
     private val token = "c".repeat(43)
-    private val entry get() = TesterCredential("bootstrap", TesterAccess.tokenHash(token))
+    private val entry
+        get() = TesterCredential("bootstrap", TesterAccess.tokenHash(token))
+
     private fun seed() = Json.encodeToString(listOf(entry))
 
     @Test
@@ -33,7 +35,9 @@ class TesterAccessBootstrapTest {
         val path = directory.resolve("access/testers.json")
         TesterAccessBootstrap.initialize(path, null)
         assertFalse(Files.exists(path))
-        assertThrows(IllegalArgumentException::class.java) { TesterAccessBootstrap.initialize(path, "invalid") }
+        assertThrows(IllegalArgumentException::class.java) {
+            TesterAccessBootstrap.initialize(path, "invalid")
+        }
         assertFalse(Files.exists(path))
         Files.createDirectories(path.parent)
         Files.writeString(path, "invalid existing file")
@@ -47,15 +51,20 @@ class TesterAccessBootstrapTest {
         val path = directory.resolve("testers.json")
         val executor = Executors.newFixedThreadPool(4)
         try {
-            val tasks = (1..8).map { index -> Callable {
-                val unique = entry.copy(id = "tester-$index")
-                TesterAccessBootstrap.initialize(path, Json.encodeToString(listOf(unique)))
-            } }
+            val tasks =
+                (1..8).map { index ->
+                    Callable {
+                        val unique = entry.copy(id = "tester-$index")
+                        TesterAccessBootstrap.initialize(path, Json.encodeToString(listOf(unique)))
+                    }
+                }
             executor.invokeAll(tasks).forEach { it.get() }
             val entries = TesterAccess.read(path)
             assertEquals(1, entries.size)
             assertTrue(entries.single().id.startsWith("tester-"))
             assertNotNull(TesterAccess.fromFile(path).authenticate(token))
-        } finally { executor.shutdownNow() }
+        } finally {
+            executor.shutdownNow()
+        }
     }
 }

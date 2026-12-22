@@ -1,16 +1,16 @@
 package dev.mokveld.safari.community
 
-import dev.mokveld.safari.data.local.safariIoDispatcher
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOne
 import dev.mokveld.safari.data.local.SafariDatabase
+import dev.mokveld.safari.data.local.safariIoDispatcher
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Clock
 
 /** Construct with the real SafariDatabase only. Demo snapshots never enter this store. */
 class CommunitySync(private val database: SafariDatabase) {
@@ -18,11 +18,18 @@ class CommunitySync(private val database: SafariDatabase) {
     private val queries = database.communityQueries
 
     /** Offline feed for presentation; observation and receipt timestamps remain separate. */
-    fun cachedFeed() = queries.cached().asFlow().mapToList(safariIoDispatcher)
-        .map { rows -> rows.sortedByDescending { it.observedAt } }
+    fun cachedFeed() =
+        queries.cached().asFlow().mapToList(safariIoDispatcher).map { rows ->
+            rows.sortedByDescending { it.observedAt }
+        }
+
     fun pendingWork() = queries.pending().asFlow().mapToList(safariIoDispatcher)
+
     fun pendingCount() = queries.pendingCount().asFlow().mapToOne(safariIoDispatcher)
-    fun lastRefresh() = queries.refreshState().asFlow().mapToOne(safariIoDispatcher).map { it.refreshedAt }
+
+    fun lastRefresh() =
+        queries.refreshState().asFlow().mapToOne(safariIoDispatcher).map { it.refreshedAt }
+
     suspend fun refreshState() = queries.refreshState().awaitAsOne()
 
     /** One bounded pass; WorkManager retries pending work after failure or process death. */
@@ -31,7 +38,15 @@ class CommunitySync(private val database: SafariDatabase) {
         for (row in queries.pending().awaitAsList()) {
             try {
                 check(PublicSpecies.contains(row.speciesId))
-                transport.publish(PublicSighting(row.id, row.speciesId, row.observedAt, row.latitude, row.longitude))
+                transport.publish(
+                    PublicSighting(
+                        row.id,
+                        row.speciesId,
+                        row.observedAt,
+                        row.latitude,
+                        row.longitude,
+                    ),
+                )
                 queries.acknowledge(row.id)
             } catch (limited: CommunityRateLimitedException) {
                 throw limited
@@ -59,7 +74,15 @@ class CommunitySync(private val database: SafariDatabase) {
             require(page.nextCursor == previous)
             database.transaction {
                 page.items.forEach { row ->
-                    queries.cache(row.id, row.sequence, row.speciesId, row.observedAt, row.latitude, row.longitude, row.receivedAt)
+                    queries.cache(
+                        row.id,
+                        row.sequence,
+                        row.speciesId,
+                        row.observedAt,
+                        row.latitude,
+                        row.longitude,
+                        row.receivedAt,
+                    )
                 }
                 queries.advance(page.nextCursor, Clock.System.now())
             }

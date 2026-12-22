@@ -8,26 +8,26 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.createGraph
+import inc.dna.coroutines.test.runTest
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.runCurrent
-import inc.dna.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
 class SafariTest {
 
     @Test
-    fun name() = createGraph<TestGraph>().runTest {
-        val graph = safari
-        graph.safariState.activeSafari.launchIn(scope.backgroundScope)
-        scope.runCurrent()
-        graph.fakeLocationProvider.start()
-        scope.runCurrent()
-        graph
-        assert(graph.safariState.activeSafari.value != null)
-    }
+    fun name() =
+        createGraph<TestGraph>().runTest {
+            val graph = safari
+            graph.safariState.activeSafari.launchIn(scope.backgroundScope)
+            scope.runCurrent()
+            graph.fakeLocationProvider.start()
+            scope.runCurrent()
+            graph
+            assert(graph.safariState.activeSafari.value != null)
+        }
 }
-
 
 @Inject
 @SingleIn(AppScope::class)

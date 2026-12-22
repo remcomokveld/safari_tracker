@@ -11,7 +11,8 @@ import io.ktor.client.engine.okhttp.OkHttp
 interface NetworkClientContributor {
     @Provides
     @SingleIn(AppScope::class)
-    fun networkClient(interceptor: FakeNetworkOperationInterceptor): HttpClient = HttpClient(OkHttp) {
-        engine { addInterceptor(interceptor) }
-    }
+    fun networkClient(interceptor: FakeNetworkOperationInterceptor): HttpClient =
+        HttpClient(OkHttp) {
+            engine { addInterceptor(interceptor) }
+        }
 }

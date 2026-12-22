@@ -9,9 +9,10 @@ plugins {
 
 android {
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
     defaultConfig {
         minSdk = 26

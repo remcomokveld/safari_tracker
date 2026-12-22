@@ -10,4 +10,3 @@ import kotlinx.coroutines.CoroutineScope
 @Inject
 @ContributesBinding(AppScope::class, replaces = [ApplicationScopeContributor::class])
 class TestApplicationScope(testScope: TestScope) : CoroutineScope by testScope.backgroundScope
-

@@ -24,11 +24,15 @@ fun SightingDraftRecovery(openDraft: () -> Unit) {
                 val draft = repository.loadDraft(current)
                 attemptedKey = current
                 if (draft != null) {
-                    if (state.isSightingSaved(draft.operationId)) repository.clearDraft(current, draft.operationId)
+                    if (state.isSightingSaved(draft.operationId))
+                        repository.clearDraft(current, draft.operationId)
                     else if (draft.reopenOnLaunch) open.value()
                 }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_: Exception) { attemptedKey = current }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                attemptedKey = current
+            }
         }
     }
 }

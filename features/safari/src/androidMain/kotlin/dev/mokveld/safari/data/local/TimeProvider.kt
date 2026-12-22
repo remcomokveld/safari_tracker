@@ -21,13 +21,14 @@ interface TimeProviderModule {
     fun provider(
         fakeLocationProvider: FakeLocationProvider,
         configuration: dev.mokveld.safari.configuration.SafariConfiguration,
-    ): Clock = object : Clock {
-        override fun now(): kotlin.time.Instant {
-            // Default debug playback uses ordinary wall-clock timestamps in the normal journal.
-            // A retained legacy fake-state file must not freeze or rewind new session timestamps.
-            return if (configuration.developmentMode) Clock.System.now()
-            else fakeLocationProvider.state.value?.now ?: Clock.System.now()
+    ): Clock =
+        object : Clock {
+            override fun now(): kotlin.time.Instant {
+                // Default debug playback uses ordinary wall-clock timestamps in the normal journal.
+                // A retained legacy fake-state file must not freeze or rewind new session
+                // timestamps.
+                return if (configuration.developmentMode) Clock.System.now()
+                else fakeLocationProvider.state.value?.now ?: Clock.System.now()
+            }
         }
-    }
 }
-
