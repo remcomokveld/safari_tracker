@@ -14,7 +14,7 @@ class JvmConventionTest {
             .writeText(
                 """
             dependencyResolutionManagement {
-                repositories { maven("https://maven-central.storage-download.googleapis.com/maven2/") }
+                repositories { mavenCentral() }
                 versionCatalogs { create("libs") { from(files("${catalog.invariantSeparatorsPath}")) } }
             }
             rootProject.name = "fixture"
