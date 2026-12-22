@@ -1,6 +1,7 @@
 plugins {
     id("convention-feature")
     id("convention-database")
+    id("convention-datastore-schema")
 }
 
 database { schema("SafariDatabase", packageName = "dev.mokveld.safari.data.local") }
@@ -27,4 +28,5 @@ dependencies {
     androidHostTestImplementation(project(":server"))
     androidHostTestImplementation(project(":foundation:common"))
     androidHostTestImplementation(libs.sqldelight.sqliteDriver)
+    androidHostTestImplementation(libs.classgraph)
 }

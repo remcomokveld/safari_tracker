@@ -1,0 +1,503 @@
+{
+    "community-build-access-provisioned": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            {
+                "type": "boolean"
+            },
+            {
+                "type": "null"
+            }
+        ]
+    },
+    "community-sync-diagnostics": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            {
+                "type": "string"
+            },
+            {
+                "type": "null"
+            }
+        ]
+    },
+    "demo-session": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            {
+                "$ref": "#/$defs/dev.mokveld.safari.data.local.DemoSnapshot"
+            },
+            {
+                "type": "null"
+            }
+        ],
+        "$defs": {
+            "dev.mokveld.safari.data.Animal": {
+                "type": "object",
+                "properties": {
+                    "isoId": {
+                        "type": "string"
+                    },
+                    "commonName": {
+                        "type": "string"
+                    },
+                    "scientificName": {
+                        "type": "string"
+                    },
+                    "animalType": {
+                        "type": "string",
+                        "enum": [
+                            "LargeMammal",
+                            "SmallMammal"
+                        ]
+                    }
+                },
+                "required": [
+                    "isoId",
+                    "commonName",
+                    "scientificName",
+                    "animalType"
+                ],
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.data.Sighting": {
+                "type": "object",
+                "properties": {
+                    "time": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "$ref": "#/$defs/dev.mokveld.safari.data.Waypoint.Point"
+                    },
+                    "animal": {
+                        "$ref": "#/$defs/dev.mokveld.safari.data.Animal"
+                    },
+                    "id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "time",
+                    "location",
+                    "animal"
+                ],
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.data.Waypoint": {
+                "type": "object",
+                "properties": {
+                    "time": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "$ref": "#/$defs/dev.mokveld.safari.data.Waypoint.Point"
+                    }
+                },
+                "required": [
+                    "time",
+                    "location"
+                ],
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.data.Waypoint.Point": {
+                "type": "object",
+                "properties": {
+                    "lat": {
+                        "type": "number"
+                    },
+                    "long": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "lat",
+                    "long"
+                ],
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.data.local.DemoSessionSnapshot": {
+                "type": "object",
+                "properties": {
+                    "startedAt": {
+                        "type": "string"
+                    },
+                    "waypoints": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/$defs/dev.mokveld.safari.data.Waypoint"
+                        }
+                    },
+                    "sightings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/$defs/dev.mokveld.safari.data.Sighting"
+                        }
+                    }
+                },
+                "required": [
+                    "startedAt",
+                    "waypoints",
+                    "sightings"
+                ],
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.data.local.DemoSnapshot": {
+                "type": "object",
+                "properties": {
+                    "scenario": {
+                        "type": "string"
+                    },
+                    "startingPoint": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/dev.mokveld.safari.data.Waypoint"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "active": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/dev.mokveld.safari.data.local.DemoSessionSnapshot"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "sightings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/$defs/dev.mokveld.safari.data.Sighting"
+                        }
+                    },
+                    "appliedOperations": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "gpsOrigin": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/dev.mokveld.safari.data.Waypoint"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "scenario",
+                    "startingPoint",
+                    "active",
+                    "sightings"
+                ],
+                "additionalProperties": false
+            }
+        }
+    },
+    "fakeSafari": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            {
+                "$ref": "#/$defs/dev.mokveld.safari.overview.FakeLocationProvider.FakeState"
+            },
+            {
+                "type": "null"
+            }
+        ],
+        "$defs": {
+            "dev.mokveld.safari.overview.FakeLocationProvider.FakeState": {
+                "type": "object",
+                "properties": {
+                    "safariId": {
+                        "type": "string"
+                    },
+                    "speedMultiplier": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                    },
+                    "isDriving": {
+                        "type": "boolean"
+                    },
+                    "offset": {
+                        "type": "string"
+                    },
+                    "now": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "safariId",
+                    "speedMultiplier",
+                    "isDriving",
+                    "offset",
+                    "now"
+                ],
+                "additionalProperties": false
+            }
+        }
+    },
+    "map-download-kruger-vector-roads-v1": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            {
+                "$ref": "#/$defs/dev.mokveld.safari.offline.MapDownloadRequest"
+            },
+            {
+                "type": "null"
+            }
+        ],
+        "$defs": {
+            "dev.mokveld.safari.offline.MapDownloadRequest": {
+                "type": "object",
+                "properties": {
+                    "generation": {
+                        "type": "string"
+                    },
+                    "ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "paused": {
+                        "type": "boolean"
+                    },
+                    "error": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            }
+        }
+    },
+    "park-catalogue": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            {
+                "$ref": "#/$defs/dev.mokveld.safari.community.ParkCatalogue"
+            },
+            {
+                "type": "null"
+            }
+        ],
+        "$defs": {
+            "dev.mokveld.safari.community.GeoPoint": {
+                "type": "object",
+                "properties": {
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    }
+                },
+                "required": [
+                    "latitude",
+                    "longitude"
+                ],
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.community.ParkCatalogue": {
+                "type": "object",
+                "properties": {
+                    "schemaVersion": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                    },
+                    "revision": {
+                        "type": "integer",
+                        "minimum": -9223372036854775808,
+                        "maximum": 9223372036854775807
+                    },
+                    "publishedAt": {
+                        "type": "string"
+                    },
+                    "parkId": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "center": {
+                        "$ref": "#/$defs/dev.mokveld.safari.community.GeoPoint"
+                    },
+                    "boundary": {
+                        "type": "object"
+                    },
+                    "species": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/$defs/dev.mokveld.safari.data.Animal"
+                        }
+                    },
+                    "featuredSpeciesIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "publicSpeciesIds": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "schemaVersion",
+                    "revision",
+                    "publishedAt",
+                    "parkId",
+                    "name",
+                    "center",
+                    "boundary",
+                    "species",
+                    "featuredSpeciesIds",
+                    "publicSpeciesIds"
+                ],
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.data.Animal": {
+                "type": "object",
+                "properties": {
+                    "isoId": {
+                        "type": "string"
+                    },
+                    "commonName": {
+                        "type": "string"
+                    },
+                    "scientificName": {
+                        "type": "string"
+                    },
+                    "animalType": {
+                        "type": "string",
+                        "enum": [
+                            "LargeMammal",
+                            "SmallMammal"
+                        ]
+                    }
+                },
+                "required": [
+                    "isoId",
+                    "commonName",
+                    "scientificName",
+                    "animalType"
+                ],
+                "additionalProperties": false
+            }
+        }
+    },
+    "sighting-drafts": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "anyOf": [
+            {
+                "$ref": "#/$defs/dev.mokveld.safari.data.local.ExperienceRepository.Drafts"
+            },
+            {
+                "type": "null"
+            }
+        ],
+        "$defs": {
+            "dev.mokveld.safari.data.local.ExperienceRepository.Drafts": {
+                "type": "object",
+                "properties": {
+                    "entries": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/$defs/dev.mokveld.safari.data.local.SightingDraft"
+                        }
+                    },
+                    "developmentReplayDrive": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "developmentReplayPending": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false
+            },
+            "dev.mokveld.safari.data.local.SightingDraft": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "operationId": {
+                        "type": "string"
+                    },
+                    "animalId": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "selectedTimeMillis": {
+                        "anyOf": [
+                            {
+                                "type": "integer",
+                                "minimum": -9223372036854775808,
+                                "maximum": 9223372036854775807
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "lookbackMinutes": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                    },
+                    "reopenOnLaunch": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "key",
+                    "operationId"
+                ],
+                "additionalProperties": false
+            }
+        }
+    }
+}
