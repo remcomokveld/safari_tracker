@@ -1,7 +1,12 @@
 package dev.mokveld.safari.sightings.add
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,7 +40,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mokveld.features.safari.R
 import dev.mokveld.safari.data.Animal
 import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.icon
+import dev.mokveld.safari.data.local.DraftPhoto
+import dev.mokveld.safari.data.local.PhotoSuggestions
 import dev.mokveld.safari.data.local.SightingDraft
 import dev.mokveld.safari.demo.DemoModeBanner
 import dev.mokveld.safari.demo.LocalSafariState
@@ -69,6 +77,15 @@ fun AddSightingScreen(close: () -> Unit) {
         mutableStateOf<Long?>(null)
     }
     var lookbackMinutes by rememberSaveable { mutableIntStateOf(30) }
+    var photo by remember { mutableStateOf<DraftPhoto?>(null) }
+    var photoPlacementConfirmed by remember { mutableStateOf(false) }
+    var photoObservationTime by remember { mutableStateOf<Instant?>(null) }
+    var photoLocation by remember { mutableStateOf<Waypoint.Point?>(null) }
+    var suggestions by remember { mutableStateOf<PhotoSuggestions?>(null) }
+    var importedPhotoId by remember { mutableStateOf<String?>(null) }
+    var photoBusy by remember { mutableStateOf(false) }
+    var photoFailed by remember { mutableStateOf(false) }
+    var photoAttempt by remember { mutableIntStateOf(0) }
     var finalizing by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
@@ -76,6 +93,7 @@ fun AddSightingScreen(close: () -> Unit) {
     val context = LocalContext.current
     val savedMessage = stringResource(R.string.sighting_saved)
     val repository = graph.experienceRepository
+    val photoStore = LocalSightingPhotoStore.current
     val experienceScope = LocalSightingScope.current
     val draftKey = safari?.startedAt?.let { "$experienceScope:$it" }
     var readyDraftKey by remember { mutableStateOf<String?>(null) }
@@ -90,9 +108,14 @@ fun AddSightingScreen(close: () -> Unit) {
             val draft = repository.loadDraft(key)
             if (draft != null && safariState.isSightingSaved(draft.operationId)) {
                 repository.clearDraft(key, draft.operationId)
+                draft.photo?.let { photoStore.release(it) }
                 close()
                 return@LaunchedEffect
             }
+            photo = draft?.photo
+            photoObservationTime = draft?.photoObservationTime
+            photoLocation = draft?.photoLocation
+            photoPlacementConfirmed = draft?.photoPlacementConfirmed ?: false
             selectedAnimalId = draft?.animalId
             selectedTimeMillis =
                 draft?.selectedTimeMillis
@@ -106,34 +129,139 @@ fun AddSightingScreen(close: () -> Unit) {
             draftLoadFailed = true
         }
     }
-    LaunchedEffect(readyDraftKey, selectedAnimalId, selectedTimeMillis, lookbackMinutes) {
+    fun draftSnapshot(key: String, id: String, reopen: Boolean = true) =
+        SightingDraft(
+            key = key,
+            operationId = id,
+            animalId = selectedAnimalId,
+            selectedTimeMillis = selectedTimeMillis,
+            lookbackMinutes = lookbackMinutes,
+            reopenOnLaunch = reopen,
+            photo = photo,
+            photoObservationTime = photoObservationTime,
+            photoLocation = photoLocation,
+            photoPlacementConfirmed = photoPlacementConfirmed,
+        )
+
+    var includePhotoLocation by rememberSaveable { mutableStateOf(false) }
+    val pickPhoto =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                val key = readyDraftKey
+                val id = operationId
+                if (key != null && id != null) {
+                    photoBusy = true
+                    photoFailed = false
+                    scope.launch {
+                        try {
+                            val acquired =
+                                photoStore.acquire(
+                                    uri,
+                                    experienceScope != "real",
+                                    includePhotoLocation,
+                                )
+                            val snapshot = draftSnapshot(key, id).copy(photo = acquired)
+                            repository.saveDraft(snapshot)
+                            repository.flush()
+                            photo = acquired
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            photoFailed = true
+                        } finally {
+                            photoBusy = false
+                        }
+                    }
+                }
+            }
+        }
+    var showPhotoLocationPermission by rememberSaveable { mutableStateOf(false) }
+    val requestPhotoLocation =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            includePhotoLocation = granted
+            pickPhoto.launch(arrayOf("image/*"))
+        }
+    fun choosePhoto() {
+        if (
+            Build.VERSION.SDK_INT >= 29 &&
+                context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) !=
+                    PackageManager.PERMISSION_GRANTED
+        ) {
+            showPhotoLocationPermission = true
+        } else {
+            includePhotoLocation = true
+            pickPhoto.launch(arrayOf("image/*"))
+        }
+    }
+    if (showPhotoLocationPermission) {
+        AlertDialog(
+            onDismissRequest = { showPhotoLocationPermission = false },
+            title = { Text(stringResource(R.string.sighting_photo_permission_title)) },
+            text = { Text(stringResource(R.string.sighting_photo_permission_explanation)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoLocationPermission = false
+                        requestPhotoLocation.launch(Manifest.permission.ACCESS_MEDIA_LOCATION)
+                    },
+                ) {
+                    Text(stringResource(R.string.sighting_allow_photo_location))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoLocationPermission = false
+                        includePhotoLocation = false
+                        pickPhoto.launch(arrayOf("image/*"))
+                    },
+                ) {
+                    Text(stringResource(R.string.sighting_choose_without_location))
+                }
+            },
+        )
+    }
+    LaunchedEffect(photo, photoAttempt) {
+        val selected = photo ?: return@LaunchedEffect
+        photoBusy = true
+        photoFailed = false
+        importedPhotoId = null
+        suggestions = null
+        try {
+            suggestions = photoStore.import(selected)
+            importedPhotoId = selected.attachment.id
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            photoFailed = true
+        } finally {
+            photoBusy = false
+        }
+    }
+    LaunchedEffect(
+        readyDraftKey,
+        selectedAnimalId,
+        selectedTimeMillis,
+        lookbackMinutes,
+        photo,
+        photoObservationTime,
+        photoLocation,
+    ) {
         val key = readyDraftKey ?: return@LaunchedEffect
         val id = operationId ?: return@LaunchedEffect
-        if (key == draftKey && !saving)
-            repository.saveDraft(
-                SightingDraft(key, id, selectedAnimalId, selectedTimeMillis, lookbackMinutes),
-            )
+        if (key == draftKey && !saving) repository.saveDraft(draftSnapshot(key, id))
     }
     val draftReady = draftKey != null && readyDraftKey == draftKey
-    val editable = draftReady && !saving && !finalizing
+    val editable = draftReady && !saving && !finalizing && !photoBusy
     val closeRecording: () -> Unit = {
         val key = readyDraftKey
         val id = operationId
         if (key != null && id != null && key == draftKey) {
-            repository.saveDraft(
-                SightingDraft(
-                    key,
-                    id,
-                    selectedAnimalId,
-                    selectedTimeMillis,
-                    lookbackMinutes,
-                    reopenOnLaunch = false,
-                ),
-            )
+            repository.saveDraft(draftSnapshot(key, id, reopen = false))
         }
         close()
     }
-    BackHandler(enabled = !saving, onBack = closeRecording)
+    BackHandler(enabled = !saving && !photoBusy, onBack = closeRecording)
 
     LaunchedEffect(loadAttempt, catalogue.revision) {
         loading = true
@@ -162,6 +290,9 @@ fun AddSightingScreen(close: () -> Unit) {
     val first = window?.start
     val last = window?.end
     val selectStop: (RouteStop) -> Unit = { stop ->
+        photoObservationTime = null
+        photoLocation = null
+        photoPlacementConfirmed = false
         selectedTimeMillis = stop.start.time.toEpochMilliseconds()
         last?.let {
             lookbackMinutes =
@@ -173,7 +304,13 @@ fun AddSightingScreen(close: () -> Unit) {
             Instant.fromEpochMilliseconds(selectedTimeMillis ?: last.toEpochMilliseconds())
                 .coerceIn(first, last)
         } else null
-    val point = remember(timeline, selectedTime) { selectedTime?.let(timeline::waypointAt) }
+    val observationTime = photoObservationTime ?: selectedTime
+    val point =
+        remember(timeline, observationTime, photoLocation) {
+            observationTime?.let { time ->
+                photoLocation?.let { Waypoint(time, it) } ?: timeline.waypointAt(time)
+            }
+        }
     val animal = animals.firstOrNull { it.isoId == selectedAnimalId }
 
     BoxWithConstraints(
@@ -207,6 +344,10 @@ fun AddSightingScreen(close: () -> Unit) {
                                     point != null &&
                                     safari != null &&
                                     draftReady &&
+                                    !photoBusy &&
+                                    (photo == null ||
+                                        (importedPhotoId == photo?.attachment?.id &&
+                                            photoPlacementConfirmed)) &&
                                     !saving,
                             onClick = {
                                 val sighting =
@@ -214,18 +355,16 @@ fun AddSightingScreen(close: () -> Unit) {
                                         checkNotNull(point).time,
                                         point.location,
                                         checkNotNull(animal),
+                                        photo = photo?.attachment,
                                     )
                                 saving = true
                                 saveFailed = false
                                 scope.launch {
                                     try {
                                         repository.saveDraft(
-                                            SightingDraft(
+                                            draftSnapshot(
                                                 checkNotNull(draftKey),
                                                 checkNotNull(operationId),
-                                                selectedAnimalId,
-                                                selectedTimeMillis,
-                                                lookbackMinutes,
                                             ),
                                         )
                                         repository.flush()
@@ -235,6 +374,7 @@ fun AddSightingScreen(close: () -> Unit) {
                                             checkNotNull(draftKey),
                                             checkNotNull(operationId),
                                         )
+                                        photo?.let { photoStore.release(it) }
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (_: Exception) {
@@ -274,7 +414,7 @@ fun AddSightingScreen(close: () -> Unit) {
                             style = MaterialTheme.typography.headlineSmall,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = closeRecording, enabled = !saving) {
+                        TextButton(onClick = closeRecording, enabled = !saving && !photoBusy) {
                             Text(stringResource(R.string.sighting_close))
                         }
                     }
@@ -319,6 +459,88 @@ fun AddSightingScreen(close: () -> Unit) {
                             }
                     }
                 }
+                item(key = "photo") {
+                    SightingPhotoControls(
+                        photo = photo?.attachment,
+                        store = photoStore,
+                        suggestions = suggestions,
+                        busy = photoBusy,
+                        failed = photoFailed,
+                        enabled = editable,
+                        onPick = ::choosePhoto,
+                        onRetry = { photoAttempt++ },
+                        onRemove = {
+                            val selected = photo
+                            val key = readyDraftKey
+                            val id = operationId
+                            if (selected != null && key != null && id != null) {
+                                photoBusy = true
+                                scope.launch {
+                                    try {
+                                        repository.saveDraft(
+                                            draftSnapshot(key, id)
+                                                .copy(
+                                                    photo = null,
+                                                    photoObservationTime = null,
+                                                    photoLocation = null,
+                                                    photoPlacementConfirmed = false,
+                                                ),
+                                        )
+                                        repository.flush()
+                                        photo = null
+                                        photoObservationTime = null
+                                        photoLocation = null
+                                        photoPlacementConfirmed = false
+                                        suggestions = null
+                                        importedPhotoId = null
+                                        photoFailed = false
+                                        photoStore.discard(selected)
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        photoFailed = true
+                                    } finally {
+                                        photoBusy = false
+                                    }
+                                }
+                            }
+                        },
+                        onUseTime = {
+                            suggestions?.time?.let { time ->
+                                photoObservationTime = time
+                                photoPlacementConfirmed = false
+                                if (
+                                    time in
+                                        (timeline.waypoints.firstOrNull()?.time ?: time)..(timeline
+                                                .waypoints
+                                                .lastOrNull()
+                                                ?.time ?: time)
+                                ) {
+                                    selectedTimeMillis = time.toEpochMilliseconds()
+                                    val age =
+                                        (timeline.waypoints.last().time - time)
+                                            .inWholeMinutes
+                                            .toInt()
+                                    lookbackMinutes = maxOf(lookbackMinutes, age + 1)
+                                }
+                            }
+                        },
+                        onUseLocation = {
+                            photoLocation = suggestions?.location
+                            photoPlacementConfirmed = false
+                        },
+                        onUseRoute = {
+                            photoObservationTime = null
+                            photoLocation = null
+                            photoPlacementConfirmed = false
+                        },
+                        selectedPoint = point,
+                        placementConfirmed = photoPlacementConfirmed,
+                        onConfirm = { photoPlacementConfirmed = true },
+                        photoSelectionActive =
+                            photoObservationTime != null || photoLocation != null,
+                    )
+                }
                 if (
                     safari == null ||
                         selectedTime == null ||
@@ -342,7 +564,10 @@ fun AddSightingScreen(close: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                stringResource(R.string.sighting_time, selectedTime.displayTime()),
+                                stringResource(
+                                    R.string.sighting_time,
+                                    (observationTime ?: selectedTime).displayTime(),
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
@@ -376,6 +601,9 @@ fun AddSightingScreen(close: () -> Unit) {
                                             .toFloat()
                                             .coerceIn(0f, duration),
                                     onValueChange = {
+                                        photoObservationTime = null
+                                        photoLocation = null
+                                        photoPlacementConfirmed = false
                                         selectedTimeMillis =
                                             first.toEpochMilliseconds() + it.roundToLong()
                                     },
@@ -419,6 +647,9 @@ fun AddSightingScreen(close: () -> Unit) {
                                         onClick = {
                                             lookbackMinutes = 30
                                             selectedTimeMillis = null
+                                            photoObservationTime = null
+                                            photoLocation = null
+                                            photoPlacementConfirmed = false
                                         },
                                         enabled = editable,
                                     ) {

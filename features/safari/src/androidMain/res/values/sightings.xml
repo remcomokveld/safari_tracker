@@ -27,4 +27,22 @@
     <string name="sighting_saving">Saving…</string>
     <string name="sighting_save_failed">Couldn’t finish saving your sighting. Please try again.</string>
     <string name="sighting_saved">Sighting saved</string>
+    <string name="sighting_photo">Photo</string>
+    <string name="sighting_add_photo">Add photo</string>
+    <string name="sighting_remove_photo">Remove photo</string>
+    <string name="sighting_photo_failed">Couldn’t import or update the photo. Try again or remove it.</string>
+    <string name="sighting_photo_time">Photo time · %1$s</string>
+    <string name="sighting_photo_timezone">The photo has no time zone. This uses the device time zone.</string>
+    <string name="sighting_photo_coordinates">Photo location · %1$.5f, %2$.5f</string>
+    <string name="sighting_photo_location">Location from photo</string>
+    <string name="sighting_use_photo_time">Use photo time</string>
+    <string name="sighting_use_photo_location">Use photo location</string>
+    <string name="sighting_use_route">Use route time and location</string>
+    <string name="sighting_photo_permission_title">Read photo locations?</string>
+    <string name="sighting_photo_permission_explanation">Allow access to GPS metadata in the photo you select. You can choose a photo without granting this permission.</string>
+    <string name="sighting_allow_photo_location">Allow location</string>
+    <string name="sighting_choose_without_location">Choose without location</string>
+    <string name="sighting_photo_selected_time">Selected time · %1$s</string>
+    <string name="sighting_confirm_photo_placement">Confirm time and location</string>
+    <string name="sighting_photo_confirmed">Time and location confirmed</string>
 </resources>

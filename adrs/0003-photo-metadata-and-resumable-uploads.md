@@ -2,7 +2,7 @@
 
 - Date: 2026-12-15
 - Status: Accepted
-- Implementation: Planned; photo import and upload are not implemented in Android.
+- Implementation: Android supports one locally stored photo per sighting and confirms EXIF time and GPS suggestions. Resumable uploads remain planned.
 
 ## Context
 
@@ -23,3 +23,19 @@ On-device animal identification may later suggest a species from a photo. It rem
 ## Open questions
 
 Upload protocol, storage provider, EXIF timezone handling, multiple-photo encounter grouping, and fallback location entry remain undecided.
+
+
+## Local import implementation
+
+The Android document picker grants access to the selected image. The draft
+records the selection before copying it into private app storage, so an
+interrupted copy can resume after reopening. The saved sighting retains the
+local photo reference. Demo photos use separate storage.
+
+The user can accept the photo time and location independently. When EXIF lacks
+a time zone, the suggestion uses the device time zone and labels that
+assumption. Android may redact GPS unless the user grants media location
+access. Missing metadata leaves the route selection available.
+
+Photos remain on the device and are excluded from community metadata sync.
+Multiple photos per sighting and the upload protocol remain open.

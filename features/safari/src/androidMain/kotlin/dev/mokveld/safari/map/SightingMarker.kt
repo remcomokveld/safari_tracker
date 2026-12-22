@@ -24,6 +24,8 @@ import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.icon
 import dev.mokveld.safari.overview.SafariTheme
+import dev.mokveld.safari.sightings.add.LocalSightingPhotoStore
+import dev.mokveld.safari.sightings.add.SightingPhotoPreview
 import java.time.Instant as JavaInstant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -134,6 +136,12 @@ private fun SightingDetailsContent(
                     contentDescription = stringResource(R.string.sighting_close),
                 )
             }
+        }
+        sighting.photo?.let { photo ->
+            SightingPhotoPreview(
+                photo,
+                LocalSightingPhotoStore.current,
+            )
         }
         followUp()
     }

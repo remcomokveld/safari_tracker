@@ -11,4 +11,8 @@ data class Sighting(
     val location: Waypoint.Point,
     val animal: Animal,
     val id: String? = null,
+    val photo: SightingPhoto? = null,
 )
+
+/** A local photo attachment. Community metadata never includes this reference. */
+@Serializable @Immutable data class SightingPhoto(val id: String, val mimeType: String)

@@ -8,6 +8,7 @@ import dev.mokveld.location.LocationUpdatesRequester
 import dev.mokveld.safari.community.CommunityProvisioning
 import dev.mokveld.safari.configuration.DevelopmentFeatures
 import dev.mokveld.safari.configuration.SafariConfiguration
+import dev.mokveld.safari.data.local.SightingPhotoStore
 import dev.mokveld.safari.overview.SafariGraph
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -31,6 +32,8 @@ interface AppGraph {
             override val mapTilerKey = BuildConfig.MAPTILER_API_KEY
             override val communityEndpoint = development?.communityEndpoint.orEmpty()
         }
+
+    val photoStore: SightingPhotoStore
 
     val safariGraph: SafariGraph
 

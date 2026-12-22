@@ -14,7 +14,9 @@ fun SightingDraftRecovery(openDraft: () -> Unit) {
     val state = LocalSafariState.current
     val scope = LocalSightingScope.current
     val active by state.activeSafari.collectAsStateWithLifecycle()
-    val repository = LocalSafariGraph.current.experienceRepository
+    val graph = LocalSafariGraph.current
+    val repository = graph.experienceRepository
+    val photoStore = LocalSightingPhotoStore.current
     val key = active?.startedAt?.let { "$scope:$it" }
     var attemptedKey by rememberSaveable { mutableStateOf<String?>(null) }
     val open = rememberUpdatedState(openDraft)
@@ -25,9 +27,10 @@ fun SightingDraftRecovery(openDraft: () -> Unit) {
                 val draft = repository.loadDraft(current)
                 attemptedKey = current
                 if (draft != null) {
-                    if (state.isSightingSaved(draft.operationId))
+                    if (state.isSightingSaved(draft.operationId)) {
                         repository.clearDraft(current, draft.operationId)
-                    else if (draft.reopenOnLaunch) open.value()
+                        draft.photo?.let { photoStore.release(it) }
+                    } else if (draft.reopenOnLaunch) open.value()
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

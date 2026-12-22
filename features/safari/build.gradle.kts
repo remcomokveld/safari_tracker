@@ -12,6 +12,7 @@ dependencies {
     commonMainImplementation(libs.sqldelight.async)
     jvmAndAndroidMainImplementation(libs.kotlinx.serializationJson)
     jvmAndAndroidMainImplementation(libs.dna.dispatchers)
+    androidMainImplementation(libs.exifinterface)
     androidMainImplementation(androidx.work.workRuntime)
     androidMainImplementation(androidx.activity.activityCompose)
     androidMainImplementation(androidx.lifecycle.lifecycleProcess)

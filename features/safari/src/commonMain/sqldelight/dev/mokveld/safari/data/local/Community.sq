@@ -61,10 +61,10 @@ INSERT INTO sightingPublicIdentity(localId, publicId) VALUES (?, ?);
 
 mapSightings:
 SELECT 'personal:' || s.localId AS identity, s.time AS observedAt, s.location AS localLocation,
-       s.animalId AS speciesId, NULL AS latitude, NULL AS longitude
+       s.animalId AS speciesId, NULL AS latitude, NULL AS longitude, s.photoId, s.photoMimeType
 FROM sighting s
 UNION ALL
 SELECT 'public:' || c.id AS identity, c.observedAt, NULL AS localLocation,
-       c.speciesId, c.latitude, c.longitude
+       c.speciesId, c.latitude, c.longitude, NULL, NULL
 FROM communitySighting c
 WHERE NOT EXISTS (SELECT 1 FROM sightingPublicIdentity l WHERE l.publicId = c.id);

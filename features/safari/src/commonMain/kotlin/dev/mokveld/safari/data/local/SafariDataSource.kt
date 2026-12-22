@@ -14,6 +14,7 @@ import dev.mokveld.safari.community.CommunitySync
 import dev.mokveld.safari.community.ConfirmationSync
 import dev.mokveld.safari.community.PublicSpecies
 import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.data.SightingPhoto
 import dev.mokveld.safari.data.Waypoint
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -119,6 +120,8 @@ class SafariDataSource(
                     location = sighting.location,
                     animalId = sighting.animal.isoId,
                     operationId = operationId,
+                    photoId = sighting.photo?.id,
+                    photoMimeType = sighting.photo?.mimeType,
                 )
             if (inserted > 0 && PublicSpecies.contains(sighting.animal.isoId)) {
                 val publicId = Uuid.random().toString()
@@ -146,7 +149,17 @@ class SafariDataSource(
             ) { rows, _ ->
                 val animalsById = animalDataSource.loadAnimals().associateBy { it.isoId }
                 rows.mapNotNull { row ->
-                    animalsById[row.animalId]?.let { Sighting(row.time, row.location, it) }
+                    animalsById[row.animalId]?.let {
+                        Sighting(
+                            row.time,
+                            row.location,
+                            it,
+                            photo =
+                                row.photoId?.let { id ->
+                                    SightingPhoto(id, checkNotNull(row.photoMimeType))
+                                },
+                        )
+                    }
                 }
             },
         )
@@ -162,7 +175,17 @@ class SafariDataSource(
                 // race.
                 val animalsById = animalDataSource.loadAnimals().associateBy { it.isoId }
                 rows.mapNotNull { row ->
-                    animalsById[row.animalId]?.let { Sighting(row.time, row.location, it) }
+                    animalsById[row.animalId]?.let {
+                        Sighting(
+                            row.time,
+                            row.location,
+                            it,
+                            photo =
+                                row.photoId?.let { id ->
+                                    SightingPhoto(id, checkNotNull(row.photoMimeType))
+                                },
+                        )
+                    }
                 }
             },
         )
@@ -188,7 +211,15 @@ class SafariDataSource(
                                     row.latitude ?: return@mapNotNull null,
                                     row.longitude ?: return@mapNotNull null,
                                 )
-                        Sighting(row.observedAt, point, animal, row.identity)
+                        Sighting(
+                            row.observedAt,
+                            point,
+                            animal,
+                            row.identity,
+                            row.photoId?.let { id ->
+                                SightingPhoto(id, checkNotNull(row.photoMimeType))
+                            },
+                        )
                     }
                     .sortedWith(compareByDescending<Sighting> { it.time }.thenBy { it.id })
             },

@@ -52,6 +52,13 @@ Acceptance: two independent local stores/server clients exchange an offline-crea
 
 The integration baseline retains both histories and the latest accepted implementation. Previous verification evidence is in `work/required-offline-preparation.md`, `work/full-map-splash.md`, `work/confirmed-safari-notification.md`, `work/download-all-offline.md` and `work/durable-offline-downloads.md`. Integration checks and community-map evidence will be recorded in `work/two-person-beta.md`.
 
+## Photo import and local storage
+
+The photo import milestone adds one local photo per sighting, EXIF suggestions
+with explicit confirmation, and recovery of interrupted imports and drafts.
+ADR 0003 tracks the remaining upload and multiple photo decisions. Photo
+content stays private and is excluded from community synchronization.
+
 ## Following milestones
 
 After the community-map loop and two-phone acceptance, add the Still there? confirmation loop, then photo import/EXIF with resumable uploads. Personal statistics and local animal recognition follow a dependable phone experience. Broader arrival/onboarding remains design work; no implementation is implied by this milestone.

@@ -20,6 +20,7 @@ androidDesugar = "2.1.5"
 dispatchersNA = "1.0.0-alpha04"
 
 [libraries]
+exifinterface = { module = "androidx.exifinterface:exifinterface", version = "1.4.2" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 datastore-core-okio = { module = "androidx.datastore:datastore-core-okio", version = "1.2.1" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }

@@ -39,7 +39,13 @@ class DriveRecoveryTest {
             val next = Waypoint(time + 1.minutes, -24.98, 31.60)
             first.addWaypoint(next)
             first.addWaypoint(next)
-            val sighting = Sighting(next.time, next.location, animals.loadAnimals().first())
+            val sighting =
+                Sighting(
+                    next.time,
+                    next.location,
+                    animals.loadAnimals().first(),
+                    photo = SightingPhoto("photo-123", "image/jpeg"),
+                )
             first.addSighting(sighting, "interrupted-draft")
             firstDriver.close()
             DriverManager.getConnection("jdbc:sqlite:${file.absolutePath}").use { connection ->

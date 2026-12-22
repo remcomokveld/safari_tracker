@@ -35,6 +35,7 @@ import dev.mokveld.safari.overview.HomeScreen
 import dev.mokveld.safari.overview.LocalSafariGraph
 import dev.mokveld.safari.overview.SafariTheme
 import dev.mokveld.safari.sightings.add.AddSightingScreen
+import dev.mokveld.safari.sightings.add.LocalSightingPhotoStore
 import dev.mokveld.safari.sightings.add.SightingDraftRecovery
 import dev.mokveld.safari.startup.LaunchReadyReason
 import dev.mokveld.safari.startup.LaunchSplashGate
@@ -91,6 +92,7 @@ class MainActivity : FragmentActivity() {
                 }
             if (!catalogueReady) return@setContent
             CompositionLocalProvider(
+                LocalSightingPhotoStore provides appGraph.photoStore,
                 LocalSafariGraph provides safariGraph,
                 LocalLaunchReady provides launchSplash::release,
             ) {
