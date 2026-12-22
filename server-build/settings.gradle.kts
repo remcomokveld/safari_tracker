@@ -1,5 +1,5 @@
 pluginManagement {
-    includeBuild("../build-logic")
+    includeBuild("../build-logic/jvm")
     repositories {
         gradlePluginPortal {
             content {
@@ -8,6 +8,10 @@ pluginManagement {
         }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
     }
+}
+
+plugins {
+    id("convention-jvm-settings")
 }
 
 dependencyResolutionManagement {

@@ -13,9 +13,11 @@ Keep build policy in the included build-logic build. Module scripts declare thei
 
 Each module applies exactly one convention plugin. Role plugins compose other
 plugins internally and expose optional capabilities through metadata extensions.
-Modules do not apply additional convention or external plugins directly. Each
-module's convention registers a check using that module's build script as its
-input. The check runs with the module's `check` task in both builds.
+Modules do not apply additional convention or external plugins directly. A
+settings convention registers a check in every project through Gradle's state
+isolating lifecycle callback. The check uses the project's build script when
+present and runs with the module's `check` task in both builds. Projects without
+a build script are valid, including implicit parent projects.
 
 Provide composed conventions for the Android app and developer-tools library, Android/JVM multiplatform libraries and features, database generation, and JVM applications. Features opt into shared Compose and host-test defaults. The database convention owns asynchronous generation; the feature declares its schema identity. Dependency declarations remain visible in modules rather than moving product relationships into build logic.
 

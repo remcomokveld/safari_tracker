@@ -11,5 +11,3 @@ android {
         )
     }
 }
-
-registerModuleConventionCheck()

@@ -51,8 +51,9 @@ packaging defaults here. Declare external plugin versions in the version
 catalogue and add their implementations to the appropriate convention project.
 Apply exactly one role plugin in each module. Compose additional plugins inside
 the role and expose optional capabilities through metadata extensions. The
-each module's `checkModuleConvention` task checks its own build script. The task
-is included in the module's `check` lifecycle.
+settings convention registers `checkModuleConvention` in every project using
+Gradle's isolated lifecycle callback. It checks the project's build script if
+present and is included in the module's `check` lifecycle.
 
 Run the functional consumer tests with:
 

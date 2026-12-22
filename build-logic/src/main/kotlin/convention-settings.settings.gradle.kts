@@ -21,3 +21,5 @@ plugins {
 }
 
 extensions.create<SettingsExtension>("modules", settings)
+
+registerModuleConventionChecks()
