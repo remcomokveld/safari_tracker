@@ -127,6 +127,8 @@ jobs:
 
   ios:
     name: iOS compilation
+    # Disabled at the user's request; retain the commands for future re-enablement.
+    if: ${{ false }}
     runs-on: macos-15
     timeout-minutes: 45
     steps:

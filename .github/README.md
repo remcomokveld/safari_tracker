@@ -9,7 +9,7 @@ manual dispatch. New commits cancel older runs for the same PR or branch.
 | Android | Debug/release assembly, debug lint and Android host tests |
 | Shared JVM tests | Safari and foundation tests, including loopback HTTP |
 | Standalone server and container | Tests and distribution without Android SDK environment variables, plus the Docker build |
-| iOS compilation | Shared Safari and foundation implementations for device and simulator ARM64 |
+| iOS compilation (disabled) | Retained for future use; no macOS runner is started |
 
 The shared setup action installs Java 17 for compilation/server tests and the
 full JetBrains Java 21 SDK matching the daemon criteria. It verifies `jlink` is
@@ -36,3 +36,6 @@ compile shared Kotlin, without claiming an iOS app or UI test.
 
 Branch protection is configured separately in GitHub settings. This workflow
 does not change deployment settings or deploy either application.
+
+The iOS job is explicitly disabled at the user's request. Automatic CI currently
+runs only on Linux; iOS device/simulator compilation remains available locally.
