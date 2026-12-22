@@ -1,6 +1,6 @@
-plugins {
-    id("convention-multiplatform-jvm")
-}
+plugins { id("convention-multiplatform-jvm") }
+
+multiplatformResources(packageName = "dev.mokveld.safari.community.resources")
 
 dependencies {
     commonMainImplementation(libs.kotlinx.datetime)
@@ -10,5 +10,3 @@ dependencies {
     commonMainImplementation(libs.ktor.serialization.json)
     jvmAndAndroidMainImplementation(libs.ktor.client.okhttp)
 }
-
-multiplatformResources(packageName = "dev.mokveld.safari.community.resources")

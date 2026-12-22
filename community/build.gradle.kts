@@ -1,8 +1,8 @@
-plugins {
-    id("convention-multiplatform")
-}
+plugins { id("convention-multiplatform") }
 
 kotlin { android { namespace = "dev.mokveld.safari.community" } }
+
+multiplatformResources(packageName = "dev.mokveld.safari.community.resources")
 
 dependencies {
     commonMainImplementation(libs.kotlinx.datetime)
@@ -13,5 +13,3 @@ dependencies {
     jvmAndAndroidMainImplementation(libs.ktor.client.okhttp)
     iosMainImplementation(libs.ktor.client.darwin)
 }
-
-multiplatformResources(packageName = "dev.mokveld.safari.community.resources")
