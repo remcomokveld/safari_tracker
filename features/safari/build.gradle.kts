@@ -1,6 +1,5 @@
 plugins {
     id("convention-feature")
-    id("convention-database")
 }
 
 database { schema("SafariDatabase", packageName = "dev.mokveld.safari.data.local") }

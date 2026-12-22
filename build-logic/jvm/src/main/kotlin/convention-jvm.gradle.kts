@@ -5,4 +5,6 @@ plugins {
 
 kotlin { jvmToolchain(17) }
 
-configureJvmTests("test")
+configureJvmTests(
+    "test",
+)
