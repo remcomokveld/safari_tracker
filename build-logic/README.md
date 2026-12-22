@@ -1,6 +1,6 @@
 # Build conventions
 
-Module build scripts declare convention plugins, dependencies and small pieces of
+Module build scripts declare one convention plugin, dependencies and small pieces of
 module identity. Shared build policy belongs here. This follows the approach in
 Square's [Herding Elephants](https://developer.squareup.com/blog/herding-elephants/)
 and [ADR 0019](../adrs/0019-shared-build-conventions.md).
@@ -14,8 +14,8 @@ and [ADR 0019](../adrs/0019-shared-build-conventions.md).
 | `convention-development-tools` | Android development library and validated community connection inputs |
 | `convention-multiplatform-jvm` | JVM multiplatform target, `jvmAndAndroidMain` source group and optional resources |
 | `convention-multiplatform` | Adds Android and iOS targets |
-| `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests |
-| `convention-database` | Asynchronous SQLDelight generation; module declares schema name and package |
+| `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests, plus optional database configuration |
+| `convention-multiplatform-metro` | Multiplatform library with Metro |
 | `convention-jvm` | Kotlin/JVM, serialization, Java 17 and JUnit Platform |
 | `convention-jvm-application` | Adds application packaging to the JVM convention |
 
@@ -49,6 +49,9 @@ configuration-cache reuse tracks changes. Keep dependencies describing product
 relationships in the module; centralize shared compiler, target, test and
 packaging defaults here. Declare external plugin versions in the version
 catalogue and add their implementations to the appropriate convention project.
+Apply exactly one role plugin in each module. Compose additional plugins inside
+the role and expose optional capabilities through metadata extensions. The
+build-logic test suite checks module plugin blocks.
 
 Run the functional consumer tests with:
 

@@ -6,6 +6,8 @@ plugins {
     id("dev.zacsweers.metro")
 }
 
+extensions.add("database", DatabaseConvention(project))
+
 kotlin {
     android { withHostTest { isIncludeAndroidResources = true } }
 }
