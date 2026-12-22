@@ -1,5 +1,5 @@
 plugins {
-    id("convention-multiplatform-metro")
+    id("convention-multiplatform")
 }
 
 dependencies {

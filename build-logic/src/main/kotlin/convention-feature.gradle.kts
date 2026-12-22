@@ -3,7 +3,6 @@ plugins {
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.power-assert")
-    id("dev.zacsweers.metro")
 }
 
 extensions.add("database", DatabaseConvention(project))

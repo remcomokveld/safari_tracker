@@ -13,9 +13,8 @@ and [ADR 0019](../adrs/0019-shared-build-conventions.md).
 | `convention-module` | Android library defaults |
 | `convention-development-tools` | Android development library and validated community connection inputs |
 | `convention-multiplatform-jvm` | JVM multiplatform target, `jvmAndAndroidMain` source group and optional resources |
-| `convention-multiplatform` | Adds Android and iOS targets |
+| `convention-multiplatform` | Adds Android and iOS targets and Metro |
 | `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests, plus optional database configuration |
-| `convention-multiplatform-metro` | Multiplatform library with Metro |
 | `convention-jvm` | Kotlin/JVM, serialization, Java 17 and JUnit Platform |
 | `convention-jvm-application` | Adds application packaging to the JVM convention |
 
