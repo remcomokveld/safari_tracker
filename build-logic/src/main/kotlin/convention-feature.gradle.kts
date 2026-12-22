@@ -7,6 +7,8 @@ plugins {
 
 extensions.add("database", DatabaseConvention(project))
 
+extensions.add("dataStoreSchemas", DataStoreSchemaConvention(project))
+
 kotlin {
     android { withHostTest { isIncludeAndroidResources = true } }
 }
