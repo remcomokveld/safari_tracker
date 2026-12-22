@@ -1,8 +1,8 @@
 package dev.mokveld.safari.offline
 
+import inc.dna.coroutines.test.runTest
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 

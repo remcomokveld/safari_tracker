@@ -24,11 +24,12 @@ as Actions artifacts; requested development deliveries follow the private
 Google Drive workflow. CI assemblies select ARM64 to reduce build time; normal
 builds continue to package all ABIs unless a property selects one.
 
-Test and lint failures fail their job. Existing Android host-test resource
-failures, lint errors and intermittent JVM coroutine timeouts are not suppressed;
-see [formatting validation](../work/ktfmt.md) for baseline test evidence. Gradle's
-`--continue` lets independent tasks finish so reports show more than the first
-failure. iOS checks compile shared Kotlin, without claiming an iOS app or UI test.
+Test and lint failures fail their job. The first run exposed test-fixture issues
+with Android resources, dispatcher contexts, asynchronous assertions and the JVM
+integration scope; fixes and verification are recorded in
+[continuous checks](../work/continuous-checks.md). Gradle's `--continue` lets
+independent tasks finish so reports show more than the first failure. iOS checks
+compile shared Kotlin, without claiming an iOS app or UI test.
 
 Branch protection is configured separately in GitHub settings. This workflow
 does not change deployment settings or deploy either application.

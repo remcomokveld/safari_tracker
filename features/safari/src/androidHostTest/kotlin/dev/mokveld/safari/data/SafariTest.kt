@@ -10,8 +10,8 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.createGraph
 import inc.dna.coroutines.test.runTest
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Test
 
 class SafariTest {
@@ -20,12 +20,8 @@ class SafariTest {
     fun name() =
         createGraph<TestGraph>().runTest {
             val graph = safari
-            graph.safariState.activeSafari.launchIn(scope.backgroundScope)
-            scope.runCurrent()
             graph.fakeLocationProvider.start()
-            scope.runCurrent()
-            graph
-            assert(graph.safariState.activeSafari.value != null)
+            assert(graph.safariState.activeSafari.filterNotNull().first().waypoints.isNotEmpty())
         }
 }
 

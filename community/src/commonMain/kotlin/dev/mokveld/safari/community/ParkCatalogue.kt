@@ -149,14 +149,15 @@ object BundledParkCatalogue {
     val value: ParkCatalogue
         get() = checkNotNull(cached) { "Load the bundled catalogue first" }
 
+    /** Uses the packaged resource by default; host tests supply the same merged asset directly. */
     @OptIn(ExperimentalResourceApi::class)
-    suspend fun load(): ParkCatalogue =
+    suspend fun load(readResource: suspend (String) -> ByteArray = Res::readBytes): ParkCatalogue =
         cached
             ?: mutex.withLock {
                 cached
                     ?: withContext(Dispatchers.IO) {
                             val json =
-                                Res.readBytes(
+                                readResource(
                                     "files/park-catalogue.json",
                                 )
                             Json.decodeFromString<ParkCatalogue>(json.decodeToString()).validate()
