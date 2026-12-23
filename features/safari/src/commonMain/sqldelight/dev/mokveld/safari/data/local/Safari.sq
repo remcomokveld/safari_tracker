@@ -14,6 +14,8 @@ CREATE TABLE sighting(
     location TEXT AS Point NOT NULL,
     animalId TEXT NOT NULL,
     operationId TEXT DEFAULT NULL,
+    photoId TEXT DEFAULT NULL,
+    photoMimeType TEXT DEFAULT NULL,
     localId INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT
 );
 
@@ -34,16 +36,16 @@ getActiveSession:
 SELECT * FROM safariSession WHERE endTime IS NULL;
 
 getSightings:
-SELECT time, location, animalId FROM sighting WHERE safariId = :safariId;
+SELECT time, location, animalId, photoId, photoMimeType FROM sighting WHERE safariId = :safariId;
 
 getAllSightings:
-SELECT time, location, animalId FROM sighting ORDER BY time DESC;
+SELECT time, location, animalId, photoId, photoMimeType FROM sighting ORDER BY time DESC;
 
 hasSightingOperation:
 SELECT count(*) FROM sighting WHERE operationId = :operationId;
 
 addSighting:
-INSERT OR IGNORE INTO sighting (safariId, time, location, animalId, operationId) VALUES (:safariId, :time, :location, :animalId, :operationId);
+INSERT OR IGNORE INTO sighting (safariId, time, location, animalId, operationId, photoId, photoMimeType) VALUES (:safariId, :time, :location, :animalId, :operationId, :photoId, :photoMimeType);
 
 addSession:
 INSERT INTO safariSession (id, startTime, endTime) VALUES (?, ?, NULL );

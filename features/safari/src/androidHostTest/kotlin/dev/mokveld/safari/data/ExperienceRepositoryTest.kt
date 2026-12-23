@@ -1,6 +1,7 @@
 package dev.mokveld.safari.data
 
 import dev.mokveld.foundation.common.datastore.DefaultDataStoreProvider
+import dev.mokveld.safari.data.local.DraftPhoto
 import dev.mokveld.safari.data.local.ExperienceRepository
 import dev.mokveld.safari.data.local.SightingDraft
 import dev.mokveld.safari.demo.DemoController
@@ -45,6 +46,33 @@ class ExperienceRepositoryTest {
         val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
         try {
             assertEquals(expected, repository(secondScope).loadDraft(key))
+        } finally {
+            secondScope.coroutineContext.job.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun `photo selection and confirmed metadata survive reopening a draft`() = runTest {
+        val firstScope = CoroutineScope(coroutineContext + SupervisorJob())
+        val draft =
+            SightingDraft(
+                key = "real:drive",
+                operationId = "photo-operation",
+                photo =
+                    DraftPhoto(SightingPhoto("photo-123", "image/jpeg"), "content://photos/123"),
+                photoObservationTime = Instant.parse("2026-12-15T10:00:00Z"),
+                photoLocation = Waypoint.Point(-24.99, 31.59),
+                photoPlacementConfirmed = true,
+            )
+        repository(firstScope).apply {
+            saveDraft(draft)
+            flush()
+        }
+        firstScope.coroutineContext.job.cancelAndJoin()
+
+        val secondScope = CoroutineScope(coroutineContext + SupervisorJob())
+        try {
+            assertEquals(draft, repository(secondScope).loadDraft(draft.key))
         } finally {
             secondScope.coroutineContext.job.cancelAndJoin()
         }

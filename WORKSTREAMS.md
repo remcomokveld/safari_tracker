@@ -8,10 +8,8 @@ The main chat handles priorities, decisions, review and integration. Start new w
 | --- | --- | --- | --- | --- |
 | Project coordination | Improve Codex Thread Organization (`01a2a28e-8d8f-7881-92d5-eee2a40ef4cc`) | `main` | Ongoing | Prioritize work and review open PRs |
 | Photo import and EXIF | Chat owner unconfirmed | `codex/photo-import-drafts` · [PR 23](https://github.com/remcomokveld/safari_tracker/pull/23) | PR open | Review and decide on integration |
-| Shared storage schema hash | Chat owner unconfirmed | `codex/shared-storage-schema-hash` · [PR 29](https://github.com/remcomokveld/safari_tracker/pull/29) | PR open | Review and decide on integration |
-| Kotlin build configuration | Assess KMP for Desktop Tests | `codex/kotlin-build-configuration` · [PR 30](https://github.com/remcomokveld/safari_tracker/pull/30) | PR open, CI pending at last chat update | Check CI and review |
 
-PR states checked on 2026-12-23. Open PRs do not imply that their chats are running. The KMP chat most recently worked on PR 30. Its title still describes the original assessment. The sidebar listing did not establish the chat owners for PRs 23 and 29. Confirm ownership before assigning further work.
+PR states checked on 2026-12-23. Open PRs do not imply that their chats are running. PRs 29 and 30 have merged. The photo import chat owner remains unconfirmed.
 
 ## Working agreements
 
@@ -25,6 +23,8 @@ PR states checked on 2026-12-23. Open PRs do not imply that their chats are runn
 - Check other chats explicitly when needed. This file does not monitor them automatically.
 
 ## Recent outcomes
+
+Shared storage schema hashing merged in [PR 29](https://github.com/remcomokveld/safari_tracker/pull/29) and Kotlin build configuration in [PR 30](https://github.com/remcomokveld/safari_tracker/pull/30).
 
 DataStore JSON schema tracking merged in [PR 24](https://github.com/remcomokveld/safari_tracker/pull/24), Maven resolution and CI heap changes in [PR 26](https://github.com/remcomokveld/safari_tracker/pull/26), single convention plugins in [PR 27](https://github.com/remcomokveld/safari_tracker/pull/27), and Gradle Isolated Projects in [PR 28](https://github.com/remcomokveld/safari_tracker/pull/28). Maven mirror configuration merged in [PR 25](https://github.com/remcomokveld/safari_tracker/pull/25).
 

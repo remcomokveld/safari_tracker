@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
 
     <application android:networkSecurityConfig="${communityNetworkSecurity}" tools:replace="android:networkSecurityConfig" android:name=".SafariApplication" android:label="Safari Tracker"
         android:icon="@mipmap/ic_launcher"

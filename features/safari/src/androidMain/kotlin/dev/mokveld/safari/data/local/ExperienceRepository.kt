@@ -3,6 +3,7 @@ package dev.mokveld.safari.data.local
 import dev.mokveld.foundation.common.coroutines.ApplicationScope
 import dev.mokveld.foundation.common.datastore.DataStoreProvider
 import dev.mokveld.safari.data.Sighting
+import dev.mokveld.safari.data.SightingPhoto
 import dev.mokveld.safari.data.Waypoint
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -25,6 +26,17 @@ data class SightingDraft(
     val selectedTimeMillis: Long? = null,
     val lookbackMinutes: Int = 30,
     val reopenOnLaunch: Boolean = true,
+    val photo: DraftPhoto? = null,
+    val photoObservationTime: Instant? = null,
+    val photoLocation: Waypoint.Point? = null,
+    val photoPlacementConfirmed: Boolean = false,
+)
+
+@Serializable
+data class DraftPhoto(
+    val attachment: SightingPhoto,
+    val sourceUri: String,
+    val includeLocation: Boolean = false,
 )
 
 @Serializable
