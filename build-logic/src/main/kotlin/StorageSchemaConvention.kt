@@ -3,7 +3,6 @@ import org.gradle.api.attributes.Usage
 import org.gradle.api.initialization.ProjectDescriptor
 import org.gradle.api.initialization.Settings
 import org.gradle.api.tasks.TaskProvider
-import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 
 open class StorageSchemaConvention(private val settings: Settings) {
@@ -17,26 +16,9 @@ open class StorageSchemaConvention(private val settings: Settings) {
             if (path in paths) {
                 val manifest = registerStorageSchemaPublication()
                 if (path == applicationPath) {
-                    val incoming =
-                        configurations.create("storageSchemas") {
-                            isCanBeConsumed = false
-                            isCanBeResolved = true
-                            attributes.attribute(
-                                Usage.USAGE_ATTRIBUTE,
-                                objects.named(Usage::class.java, STORAGE_SCHEMA_USAGE),
-                            )
-                        }
-                    paths
-                        .filter { it != applicationPath }
-                        .forEach { module ->
-                            dependencies.add(
-                                incoming.name,
-                                dependencies.project(mapOf("path" to module)),
-                            )
-                        }
                     pluginManager.withPlugin("convention-application") {
-                        tasks.named<GenerateStorageSchemaHash>("generateStorageSchemaHash") {
-                            schemas.from(incoming, manifest.flatMap { it.outputFile })
+                        tasks.withType(GenerateStorageSchemaHash::class.java).configureEach {
+                            schemas.from(manifest.flatMap { it.outputFile })
                         }
                     }
                 }
@@ -45,7 +27,7 @@ open class StorageSchemaConvention(private val settings: Settings) {
     }
 }
 
-private const val STORAGE_SCHEMA_USAGE = "safari-storage-schema"
+const val STORAGE_SCHEMA_USAGE = "safari-storage-schema"
 
 private fun Project.registerStorageSchemaPublication():
     TaskProvider<GenerateStorageSchemaManifest> {
