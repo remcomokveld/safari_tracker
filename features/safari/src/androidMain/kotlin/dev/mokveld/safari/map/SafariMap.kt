@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.mokveld.features.safari.R
+import dev.mokveld.safari.community.SightingVisibility
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
@@ -142,7 +143,10 @@ fun SafariMap(
                     topOverlay = if (mapProblem) 112f else 56f,
                     bottomOverlay = bottomOverlay.value,
                     now = now,
-                    refitOnSighting = state.personalSightings.firstOrNull(),
+                    refitOnSighting =
+                        state.personalSightings.firstOrNull {
+                            SightingVisibility.contains(it.time, now)
+                        },
                     parkJson = catalogue.boundary.toString(),
                     initialContentReady = contentReady,
                 )
@@ -173,7 +177,7 @@ fun SafariMap(
                             rangeName = SightingRange.ALL.name
                         },
                     ) {
-                        Text("Show all sightings")
+                        Text("Show last 48 hours")
                     }
                 }
             }
@@ -218,7 +222,11 @@ fun SafariMap(
     }
     if (speciesPicker)
         SpeciesPicker(catalogue.species, species, { species = it }, { speciesPicker = false })
-    selected?.let { SightingDetails(it) { selected = null } }
+    selected
+        ?.takeIf { SightingVisibility.contains(it.time, now) }
+        ?.let {
+            SightingDetails(it) { selected = null }
+        }
 }
 
 private data class InitialJournal(val startedAt: Instant?, val sightings: List<Sighting>)

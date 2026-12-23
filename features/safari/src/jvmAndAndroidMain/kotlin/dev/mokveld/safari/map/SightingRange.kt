@@ -1,5 +1,6 @@
 package dev.mokveld.safari.map
 
+import dev.mokveld.safari.community.SightingVisibility
 import dev.mokveld.safari.data.Sighting
 import java.time.Instant as JavaInstant
 import java.time.ZoneId
@@ -26,7 +27,7 @@ internal fun filterSightings(
                     JavaInstant.ofEpochMilli(now.toEpochMilliseconds()).atZone(zone).toLocalDate()
                 Instant.fromEpochMilliseconds(day.atStartOfDay(zone).toInstant().toEpochMilli())
             }
-            SightingRange.ALL -> return sightings
+            SightingRange.ALL -> now - SightingVisibility.maxAge
         }
-    return sightings.filter { it.time >= earliest && it.time <= now }
+    return sightings.filter { SightingVisibility.contains(it.time, now) && it.time >= earliest }
 }

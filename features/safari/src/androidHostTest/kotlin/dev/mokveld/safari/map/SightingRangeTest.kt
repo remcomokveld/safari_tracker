@@ -49,8 +49,14 @@ class SightingRangeTest {
     }
 
     @Test
-    fun `all retains historical sightings`() {
-        val records = listOf(sighting(now - 72.hours), sighting(now))
-        assertEquals(records, filterSightings(records, SightingRange.ALL, now))
+    fun `all includes only the past 48 hours`() {
+        val records =
+            listOf(
+                sighting(now - 72.hours),
+                sighting(now - 48.hours),
+                sighting(now),
+                sighting(now + 1.hours),
+            )
+        assertEquals(records.subList(1, 3), filterSightings(records, SightingRange.ALL, now))
     }
 }
