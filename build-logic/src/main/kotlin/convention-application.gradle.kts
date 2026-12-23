@@ -1,3 +1,5 @@
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.attributes.Usage
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -52,9 +54,33 @@ android.buildTypes {
 
 configureKotlinBuildConfiguration()
 
+val storageSchemaManifest = registerStorageSchemaManifest()
+
 val buildConfiguration =
     tasks.named<GenerateKotlinBuildConfiguration>("generateKotlinBuildConfiguration")
 
 androidComponents.onVariants { variant ->
+    val dependencySchemas =
+        variant.runtimeConfiguration.incoming
+            .artifactView {
+                withVariantReselection()
+                attributes.attribute(
+                    Usage.USAGE_ATTRIBUTE,
+                    objects.named(Usage::class.java, STORAGE_SCHEMA_USAGE),
+                )
+                componentFilter { it is ProjectComponentIdentifier }
+            }
+            .files
+    val storageSchemaHash =
+        tasks.register<GenerateStorageSchemaHash>(
+            variant.computeTaskName("generate", "StorageSchemaHash"),
+        ) {
+            schemas.from(storageSchemaManifest.flatMap { it.outputFile }, dependencySchemas)
+            packageName.set("dev.mokveld.safari.storage")
+            outputDirectory.set(
+                layout.buildDirectory.dir("generated/storage-schema/${variant.name}/kotlin"),
+            )
+        }
+    variant.sources.kotlin?.addGeneratedSourceDirectory(storageSchemaHash) { it.outputDirectory }
     variant.sources.kotlin?.addGeneratedSourceDirectory(buildConfiguration) { it.outputDirectory }
 }

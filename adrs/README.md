@@ -19,11 +19,12 @@ An **Accepted** decision describes the intended direction; it does not mean the 
 | [0012](0012-default-development-drive-simulation.md) | Default Skukuza development location and foreground drive simulation | Accepted |
 | [0013](0013-durable-offline-downloads.md) | Durable user-requested offline map downloads with WorkManager | Accepted |
 | [0014](0014-community-map-identities.md) | Durable community-map identity and offline projection | Accepted |
-| [0015](0015-current-schema-only-during-development.md) | One current schema during early development | Accepted |
+| [0015](0015-current-schema-only-during-development.md) | One current schema during early development | Superseded by 0020 |
 | [0016](0016-foreground-transfer-execution.md) | Foreground transfers independent of WorkManager entry points | Accepted |
 | [0017](0017-datastore-for-non-database-state.md) | DataStore for app-owned non-database state | Accepted |
 | [0018](0018-incremental-multiplatform-adoption.md) | Incremental multiplatform adoption | Accepted |
 | [0019](0019-shared-build-conventions.md) | Shared build conventions and declarative modules | Accepted |
+| [0020](0020-development-storage-schema-namespaces.md) | Shared storage schema namespace for development builds | Accepted |
 
 ## Keeping these records current
 

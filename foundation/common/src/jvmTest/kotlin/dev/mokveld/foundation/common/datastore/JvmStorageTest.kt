@@ -22,7 +22,7 @@ class JvmStorageTest {
                 override val fileName = "test"
                 override val serializer = Int.serializer()
             }
-        val files = JvmDataStoreFileProvider { directory }
+        val files = JvmDataStoreFileProvider({ directory }, StorageNamespace())
         val firstJob = SupervisorJob()
         val first =
             DefaultDataStoreProvider(files, CoroutineScope(firstJob + Dispatchers.IO)).get(spec)
