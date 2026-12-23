@@ -10,14 +10,6 @@ abstract class BuildConfigurationConvention {
     fun put(key: String, value: String) = values.put(key, value)
 }
 
-fun Project.stringValue(name: String): String =
-    when (name) {
-        "MAPTILER_API_KEY" -> mapTilerKey()
-        "SAFARI_COMMUNITY_BASE_URL" -> communityEndpoint()
-        "SAFARI_COMMUNITY_TESTER_TOKEN" -> communityTesterToken()
-        else -> providers.gradleProperty(name).get()
-    }
-
 fun Project.configureKotlinBuildConfiguration() {
     val configuration =
         extensions.create("kmpBuildConfig", BuildConfigurationConvention::class.java)

@@ -14,7 +14,10 @@ android {
 
 kmpBuildConfig.packageName.set("dev.mokveld.safari")
 
-kmpBuildConfig.put("mapTilerKey", stringValue("MAPTILER_API_KEY"))
+kmpBuildConfig.put(
+    "mapTilerKey",
+    stringValue("MAPTILER_API_KEY", pattern = Regex("[A-Za-z0-9_-]*")),
+)
 
 dependencies {
     implementation(libs.dna.dispatchers)
