@@ -28,3 +28,5 @@ modules {
     foundation("common", includeContract = true)
     feature("safari")
 }
+
+storageSchemas.application(":app")

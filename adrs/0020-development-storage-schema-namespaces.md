@@ -12,8 +12,10 @@ also refer to one another.
 
 ## Decision
 
-Generate one SHA-256 hash from the checked in DataStore JSON schema and the
-SQLDelight source files in the Safari feature. Use the same hash in SQLite and
+Generate one SHA-256 hash from the DataStore JSON schemas and SQLDelight source
+files across the projects in the application build. Each project publishes a
+schema manifest as a Gradle variant. The application collects these manifests
+automatically. Use the same hash in SQLite and
 ordinary DataStore filenames in development builds. The application supplies
 the namespace through Metro. Release builds keep their existing filenames.
 
@@ -29,7 +31,8 @@ identity. Media content and SDK managed storage keep their existing locations.
 A changed schema starts a fresh set of development database and DataStore
 files. Existing files remain on disk, including when switching branches.
 SQLDelight query edits also change the hash because queries share source files
-with table definitions. The scheme can reset unrelated ordinary state when
+with table definitions. Projects contribute files under `schemas/**/*.json` and
+`src/**/*.sq`. Empty manifests do not affect the hash. The scheme can reset unrelated ordinary state when
 any included schema changes.
 
 Normal restarts with the same schema continue to reopen the same files.

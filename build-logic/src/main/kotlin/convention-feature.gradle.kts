@@ -9,8 +9,6 @@ extensions.add("database", DatabaseConvention(project))
 
 extensions.add("dataStoreSchemas", DataStoreSchemaConvention(project))
 
-extensions.add("storageSchema", StorageSchemaConvention(project))
-
 kotlin {
     android { withHostTest { isIncludeAndroidResources = true } }
 }

@@ -54,3 +54,9 @@ android.buildTypes {
         proguardFiles(android.getDefaultProguardFile("proguard-android-optimize.txt"))
     }
 }
+
+val storageSchemaHash = tasks.named<GenerateStorageSchemaHash>("generateStorageSchemaHash")
+
+androidComponents.onVariants { variant ->
+    variant.sources.java?.addGeneratedSourceDirectory(storageSchemaHash) { it.outputDirectory }
+}
