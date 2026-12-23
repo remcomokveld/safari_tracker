@@ -207,8 +207,12 @@ class CommunitySyncTest {
                     HttpCommunityTransport("http://127.0.0.1:${server.port}", "a".repeat(43)).use {
                         transport ->
                         val source = safari.safariDataSource
-                        val point =
-                            Waypoint(Instant.parse("2026-12-17T10:00:00.123456789Z"), -24.99, 31.59)
+                        val observedAt =
+                            Instant.fromEpochSeconds(
+                                (Clock.System.now() - 1.hours).epochSeconds,
+                                123_456_789,
+                            )
+                        val point = Waypoint(observedAt, -24.99, 31.59)
                         source.startSafari(point)
                         val lion =
                             safari.animalDataSource.loadAnimals().first {
