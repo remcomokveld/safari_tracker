@@ -12,10 +12,9 @@ android {
     }
 }
 
-buildConfiguration {
-    packageName.set("dev.mokveld.safari")
-    mapTilerKey()
-}
+kmpBuildConfig.packageName.set("dev.mokveld.safari")
+
+kmpBuildConfig.put("mapTilerKey", stringValue("MAPTILER_API_KEY"))
 
 dependencies {
     implementation(libs.dna.dispatchers)
