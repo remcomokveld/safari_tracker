@@ -17,13 +17,11 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 37
-        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
-        buildConfigField("String", "MAPTILER_API_KEY", "\"${project.mapTilerKey()}\"")
         project.selectedAbi()?.let { ndk.abiFilters += it }
     }
     buildFeatures {
         compose = true
-        buildConfig = true
+        buildConfig = false
         resValues = true
     }
     compileOptions {
@@ -45,12 +43,18 @@ dependencies {
 }
 
 android.buildTypes {
-    getByName("debug") {
-        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security"
-    }
     getByName("release") {
         isMinifyEnabled = true
         isShrinkResources = true
         proguardFiles(android.getDefaultProguardFile("proguard-android-optimize.txt"))
     }
+}
+
+configureKotlinBuildConfiguration()
+
+val buildConfiguration =
+    tasks.named<GenerateKotlinBuildConfiguration>("generateKotlinBuildConfiguration")
+
+androidComponents.onVariants { variant ->
+    variant.sources.kotlin?.addGeneratedSourceDirectory(buildConfiguration) { it.outputDirectory }
 }

@@ -1,6 +1,23 @@
 plugins { id("convention-application") }
 
-android { namespace = "dev.mokveld.safari" }
+android {
+    namespace = "dev.mokveld.safari"
+    defaultConfig {
+        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
+    }
+    buildTypes {
+        debug {
+            manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security"
+        }
+    }
+}
+
+kmpBuildConfig.packageName.set("dev.mokveld.safari")
+
+kmpBuildConfig.put(
+    "mapTilerKey",
+    stringValue("MAPTILER_API_KEY", pattern = Regex("[A-Za-z0-9_-]*")),
+)
 
 dependencies {
     implementation(libs.dna.dispatchers)

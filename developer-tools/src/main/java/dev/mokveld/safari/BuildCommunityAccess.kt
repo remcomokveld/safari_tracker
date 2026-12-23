@@ -5,7 +5,7 @@ import dev.mokveld.safari.community.BuildAccessProvisioningState
 import dev.mokveld.safari.community.CommunityAccessRepository
 import dev.mokveld.safari.community.CommunityJobs
 import dev.mokveld.safari.community.CommunityProvisioning
-import dev.mokveld.safari.developertools.BuildConfig
+import dev.mokveld.safari.developertools.BuildConfiguration
 import dev.mokveld.safari.overview.SafariGraph
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -17,7 +17,7 @@ import kotlinx.coroutines.CancellationException
 @Inject
 @ContributesBinding(AppScope::class, binding = binding<CommunityProvisioning?>())
 class BuildCommunityAccess : CommunityProvisioning {
-    private val token = BuildConfig.COMMUNITY_TESTER_TOKEN
+    private val token = BuildConfiguration.communityTesterToken
 
     override suspend fun provision(context: Context, repository: CommunityAccessRepository) {
         if (token.isBlank()) return

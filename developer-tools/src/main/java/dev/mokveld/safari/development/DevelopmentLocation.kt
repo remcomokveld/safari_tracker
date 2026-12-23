@@ -13,7 +13,7 @@ import dev.mokveld.safari.TesterAccessActivity
 import dev.mokveld.safari.configuration.DevelopmentFeatures
 import dev.mokveld.safari.data.SafariState
 import dev.mokveld.safari.data.Waypoint
-import dev.mokveld.safari.developertools.BuildConfig
+import dev.mokveld.safari.developertools.BuildConfiguration
 import dev.mokveld.safari.overview.SafariGraph
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -112,7 +112,7 @@ private fun developmentLaunchMapStyle(activity: Activity?, styleUrl: String): St
 @Inject
 @ContributesBinding(AppScope::class, binding = binding<DevelopmentFeatures?>())
 class AndroidDevelopmentFeatures : DevelopmentFeatures {
-    override val communityEndpoint = BuildConfig.COMMUNITY_ENDPOINT
+    override val communityEndpoint = BuildConfiguration.communityEndpoint
 
     override fun openCommunityAccess(context: Context) {
         context.startActivity(

@@ -25,6 +25,8 @@ Keep JVM conventions in a build-logic subproject without Android plugin dependen
 
 Read version catalogues from each consuming project. Apply conventions locally through plugins, without allprojects/subprojects configuration or afterEvaluate hooks. Enable Gradle Isolated Projects in the main and standalone server builds. CI also checks the build logic with Isolated Projects enabled. Read ABI, endpoint, token and map-key inputs through Gradle providers; preserve tracked ABI selection, secure endpoint validation, debug-only credentials, release shrinking and existing toolchain/platform versions.
 
+Generate Android build configuration values as Kotlin sources with the shared convention. Android BuildConfig generation stays disabled.
+
 ## Validation
 
 Repository formatting is also shared build policy: the root formatting convention
