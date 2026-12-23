@@ -54,6 +54,8 @@ android.buildTypes {
 
 configureKotlinBuildConfiguration()
 
+val storageSchemaManifest = registerStorageSchemaManifest()
+
 val buildConfiguration =
     tasks.named<GenerateKotlinBuildConfiguration>("generateKotlinBuildConfiguration")
 
@@ -73,7 +75,7 @@ androidComponents.onVariants { variant ->
         tasks.register<GenerateStorageSchemaHash>(
             variant.computeTaskName("generate", "StorageSchemaHash"),
         ) {
-            schemas.from(dependencySchemas)
+            schemas.from(storageSchemaManifest.flatMap { it.outputFile }, dependencySchemas)
             packageName.set("dev.mokveld.safari.storage")
             outputDirectory.set(
                 layout.buildDirectory.dir("generated/storage-schema/${variant.name}/kotlin"),

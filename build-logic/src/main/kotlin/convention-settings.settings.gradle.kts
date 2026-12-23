@@ -22,6 +22,4 @@ plugins {
 
 extensions.create<SettingsExtension>("modules", settings)
 
-extensions.create<StorageSchemaConvention>("storageSchemas", settings)
-
 registerModuleConventionChecks()

@@ -6,6 +6,8 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
 }
 
+publishStorageSchema()
+
 kotlin {
     iosArm64()
     iosSimulatorArm64()

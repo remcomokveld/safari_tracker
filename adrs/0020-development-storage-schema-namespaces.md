@@ -14,8 +14,9 @@ also refer to one another.
 
 Generate a SHA-256 hash from the DataStore JSON schemas and SQLDelight source
 files in the application and the projects on its runtime dependency graph.
-Each project publishes a schema manifest as a Gradle variant. For each Android
-variant, the application selects schema manifests from the projects in that
+Library conventions publish schema manifests as Gradle variants. The
+application convention includes its own manifest and, for each Android
+variant, selects schema manifests from the projects in that
 variant's resolved runtime graph. Test dependencies and unrelated projects do
 not contribute. Use the same hash in SQLite and
 ordinary DataStore filenames in development builds. The application supplies
