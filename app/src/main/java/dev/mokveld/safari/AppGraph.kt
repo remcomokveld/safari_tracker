@@ -34,7 +34,7 @@ interface AppGraph {
     fun configuration(development: DevelopmentFeatures? = null): SafariConfiguration =
         object : SafariConfiguration {
             override val developmentMode = development != null
-            override val mapTilerKey = BuildConfig.MAPTILER_API_KEY
+            override val mapTilerKey = BuildConfiguration.mapTilerKey
             override val communityEndpoint = development?.communityEndpoint.orEmpty()
         }
 

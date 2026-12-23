@@ -3,6 +3,7 @@ import org.gradle.api.attributes.Usage
 import org.gradle.api.initialization.ProjectDescriptor
 import org.gradle.api.initialization.Settings
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 
 open class StorageSchemaConvention(private val settings: Settings) {
@@ -33,12 +34,10 @@ open class StorageSchemaConvention(private val settings: Settings) {
                                 dependencies.project(mapOf("path" to module)),
                             )
                         }
-                    tasks.register<GenerateStorageSchemaHash>("generateStorageSchemaHash") {
-                        schemas.from(incoming, manifest.flatMap { it.outputFile })
-                        packageName.set("dev.mokveld.safari.storage")
-                        outputDirectory.set(
-                            layout.buildDirectory.dir("generated/storage-schema/kotlin"),
-                        )
+                    pluginManager.withPlugin("convention-application") {
+                        tasks.named<GenerateStorageSchemaHash>("generateStorageSchemaHash") {
+                            schemas.from(incoming, manifest.flatMap { it.outputFile })
+                        }
                     }
                 }
             }

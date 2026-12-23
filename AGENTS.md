@@ -19,6 +19,16 @@
 - During early development, maintain only the current database schema. Do not add schema migrations, legacy data backfills or compatibility tests. Incompatible upgrades may fail and require clearing app data. Revisit upgrade compatibility only when the user requests it.
 - Read `WORKSTREAMS.md` for active feature ownership and integration agreements when coordinating work across chats.
 
+## Chat coordination
+
+- Handle new work in the current main coordination chat by default. Create a separate feature chat only when the user requests one or agrees to independent parallel work.
+- Before starting a milestone, check `WORKSTREAMS.md` and the current branch. If another chat owns the work, use the recorded owner and avoid overlapping edits.
+- Give each feature chat one bounded milestone and its own worktree and `codex/` branch. Record the chat title or ID, branch, status and next action in `WORKSTREAMS.md`.
+- Update the live entry when ownership, status or the next action changes. Keep detailed evidence in `work/` and link it from the entry.
+- At handoff, report commits, validation, remaining work and integration dependencies. The main chat reviews and integrates, then removes the live entry and records the outcome in `work/`.
+- Use consistent titles beginning with `Safari |`. Archive a feature chat after its work is integrated or explicitly closed. Keep open review work visible.
+- Prefer one main chat and up to two feature chats at a time. Discuss additional parallel work with the user when that limit would be exceeded.
+
 <!-- CODEGRAPH_START -->
 ## CodeGraph
 

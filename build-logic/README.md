@@ -78,3 +78,11 @@ root: they cover Kotlin sources for every platform, tests and Kotlin Gradle
 scripts, including `build-logic` and `server-build`. Build output and tool caches
 are excluded. Keep formatter configuration in `convention-formatting`; modules
 do not need to apply or configure it individually.
+
+## Isolated Projects
+
+The main and standalone server builds enable Gradle Isolated Projects in their
+`gradle.properties` files. Verify the included build logic independently with
+`./gradlew -p build-logic test :jvm:test --isolated-projects`. Project conventions
+configure only their own project. Register build-wide callbacks from settings
+with `gradle.lifecycle`.
