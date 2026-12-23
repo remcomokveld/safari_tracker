@@ -23,9 +23,9 @@ Provide composed conventions for the Android app and developer-tools library, An
 
 Keep JVM conventions in a build-logic subproject without Android plugin dependencies. The normal build and standalone server build resolve the same JVM application convention. The standalone community build selects the JVM-only multiplatform convention and the same shared source directory. Android tooling is not required to build/package the server. Docker includes the necessary convention sources and both community entry-point scripts.
 
-Read version catalogues from each consuming project. Apply conventions locally through plugins, without allprojects/subprojects configuration or afterEvaluate hooks. Read ABI, endpoint, token and map-key inputs through Gradle providers; preserve tracked ABI selection, secure endpoint validation, debug-only credentials, release shrinking and existing toolchain/platform versions. Generate Android
-build configuration values as Kotlin sources with the shared convention.
-Android BuildConfig generation stays disabled.
+Read version catalogues from each consuming project. Apply conventions locally through plugins, without allprojects/subprojects configuration or afterEvaluate hooks. Enable Gradle Isolated Projects in the main and standalone server builds. CI also checks the build logic with Isolated Projects enabled. Read ABI, endpoint, token and map-key inputs through Gradle providers; preserve tracked ABI selection, secure endpoint validation, debug-only credentials, release shrinking and existing toolchain/platform versions.
+
+Generate Android build configuration values as Kotlin sources with the shared convention. Android BuildConfig generation stays disabled.
 
 ## Validation
 
