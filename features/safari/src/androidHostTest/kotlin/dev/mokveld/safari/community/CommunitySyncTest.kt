@@ -19,6 +19,7 @@ import java.io.File
 import java.sql.DriverManager
 import java.sql.SQLException
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
@@ -58,7 +59,7 @@ class CommunitySyncTest {
                     )
                 }
             val page = all.filter { it.sequence > after }
-            return CommunityPage(page, page.lastOrNull()?.sequence ?: after)
+            return CommunityPage(page, page.lastOrNull()?.sequence ?: after, 48.hours)
         }
     }
 
@@ -170,6 +171,7 @@ class CommunitySyncTest {
                                 ),
                             ),
                             2,
+                            48.hours,
                         )
                 }
             try {
@@ -324,6 +326,7 @@ class CommunitySyncTest {
                                     )
                                 },
                                 2,
+                                48.hours,
                             )
                     }
                 try {
@@ -365,6 +368,7 @@ class CommunitySyncTest {
                                 )
                             },
                             3,
+                            48.hours,
                         )
                 }
             sync.sync(transport)

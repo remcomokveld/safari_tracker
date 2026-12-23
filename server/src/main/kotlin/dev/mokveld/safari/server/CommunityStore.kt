@@ -12,15 +12,22 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Immutable public metadata only. Each operation opens and closes its own SQLite connection. */
-class CommunityStore(path: Path, private val clock: Clock = Clock.System) {
+class CommunityStore(
+    path: Path,
+    private val clock: Clock = Clock.System,
+    private val visibilityWindow: Duration = 48.hours,
+) {
     private val url = "jdbc:sqlite:${path.toAbsolutePath()}"
 
     init {
+        require(visibilityWindow.isFinite() && visibilityWindow > Duration.ZERO)
         Files.createDirectories(path.toAbsolutePath().parent)
         connection().use { db ->
             db.createStatement().use {
@@ -121,7 +128,7 @@ class CommunityStore(path: Path, private val clock: Clock = Clock.System) {
         val now = clock.now()
         // Compare whole seconds in SQLite, then check the exact Instant in Kotlin.
         // ISO strings with different fractional precision do not sort reliably as text.
-        val earliestSecond = (now - SightingVisibility.maxAge).toString().take(19)
+        val earliestSecond = (now - visibilityWindow).toString().take(19)
         val items =
             connection().use { db ->
                 db.prepareStatement(
@@ -134,14 +141,20 @@ class CommunityStore(path: Path, private val clock: Clock = Clock.System) {
                             buildList {
                                 while (size < limit && rows.next()) {
                                     val record = rows.record()
-                                    if (SightingVisibility.contains(record.observedAt, now))
+                                    if (
+                                        SightingVisibility.contains(
+                                            record.observedAt,
+                                            now,
+                                            visibilityWindow,
+                                        )
+                                    )
                                         add(record)
                                 }
                             }
                         }
                     }
             }
-        return CommunityPage(items, items.lastOrNull()?.sequence ?: after)
+        return CommunityPage(items, items.lastOrNull()?.sequence ?: after, visibilityWindow)
     }
 
     enum class ConfirmationPublication {

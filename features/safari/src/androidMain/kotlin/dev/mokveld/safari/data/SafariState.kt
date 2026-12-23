@@ -3,6 +3,7 @@ package dev.mokveld.safari.data
 import android.location.Location
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.StateFlow
 
@@ -23,6 +24,8 @@ interface SafariState {
     val sightings: StateFlow<List<Sighting>>
     val mapSightings: StateFlow<List<Sighting>>
         get() = sightings
+
+    val visibilityWindow: StateFlow<Duration?>
 
     val activeSafari: StateFlow<Safari?>
 

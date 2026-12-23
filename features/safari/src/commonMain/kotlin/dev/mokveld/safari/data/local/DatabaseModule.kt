@@ -4,6 +4,7 @@ import app.cash.sqldelight.ColumnAdapter
 import dev.mokveld.foundation.common.database.SqlDriverFactory
 import dev.mokveld.safari.SafariId
 import dev.mokveld.safari.data.Waypoint.Point
+import kotlin.time.Duration
 import kotlin.time.Instant
 
 fun createSafariDatabase(driverFactory: SqlDriverFactory) =
@@ -41,6 +42,7 @@ fun createSafariDatabase(driverFactory: SqlDriverFactory) =
         communityRefreshAdapter =
             CommunityRefresh.Adapter(
                 refreshedAtAdapter = InstantAdapter,
+                visibilityWindowAdapter = DurationAdapter,
             ),
         waypointAdapter =
             Waypoint.Adapter(
@@ -60,6 +62,12 @@ object InstantAdapter : ColumnAdapter<Instant, String> {
     override fun decode(databaseValue: String): Instant = Instant.parse(databaseValue)
 
     override fun encode(value: Instant): String = value.toString()
+}
+
+object DurationAdapter : ColumnAdapter<Duration, String> {
+    override fun decode(databaseValue: String): Duration = Duration.parseIsoString(databaseValue)
+
+    override fun encode(value: Duration): String = value.toIsoString()
 }
 
 object PointAdapter : ColumnAdapter<Point, String> {

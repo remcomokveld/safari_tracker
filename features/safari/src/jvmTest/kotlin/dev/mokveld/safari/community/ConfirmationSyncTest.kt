@@ -9,6 +9,7 @@ import dev.mokveld.safari.runJvmTest
 import java.io.File
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
@@ -50,8 +51,9 @@ class ConfirmationSyncTest {
                                 ),
                             ),
                             1,
+                            48.hours,
                         )
-                    else CommunityPage(emptyList(), after)
+                    else CommunityPage(emptyList(), after, 48.hours)
             },
         )
     }

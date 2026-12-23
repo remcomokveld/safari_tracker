@@ -64,7 +64,7 @@ class SightingGroupsTest {
     @Test
     fun `time and species selection applies before counting and clearing restores all species`() {
         val rows = listOf(sighting(1), sighting(2, 1), sighting(3).copy(time = now - 3.hours))
-        val recent = filterSightings(rows, SightingRange.RECENT, now)
+        val recent = filterSightings(rows, SightingRange.RECENT, now, 48.hours)
         assertEquals(listOf(rows[1]), filterSpecies(recent, listOf(animals[1].isoId)))
         assertEquals(recent, filterSpecies(recent, emptyList()))
         assertTrue(filterSpecies(recent, listOf("absent-species")).isEmpty())

@@ -30,7 +30,7 @@ class SightingRangeTest {
             )
         assertEquals(
             listOf(records[1], records[2]),
-            filterSightings(records, SightingRange.RECENT, now),
+            filterSightings(records, SightingRange.RECENT, now, 48.hours),
         )
     }
 
@@ -44,7 +44,13 @@ class SightingRangeTest {
             )
         assertEquals(
             records.drop(1),
-            filterSightings(records, SightingRange.TODAY, now, ZoneId.of("Africa/Johannesburg")),
+            filterSightings(
+                records,
+                SightingRange.TODAY,
+                now,
+                48.hours,
+                ZoneId.of("Africa/Johannesburg"),
+            ),
         )
     }
 
@@ -57,6 +63,9 @@ class SightingRangeTest {
                 sighting(now),
                 sighting(now + 1.hours),
             )
-        assertEquals(records.subList(1, 3), filterSightings(records, SightingRange.ALL, now))
+        assertEquals(
+            records.subList(1, 3),
+            filterSightings(records, SightingRange.ALL, now, 48.hours),
+        )
     }
 }

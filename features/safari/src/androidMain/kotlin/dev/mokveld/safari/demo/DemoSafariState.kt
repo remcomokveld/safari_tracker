@@ -6,6 +6,7 @@ import dev.mokveld.safari.data.Sighting
 import dev.mokveld.safari.data.Waypoint
 import dev.mokveld.safari.data.local.DemoSessionSnapshot
 import dev.mokveld.safari.data.local.DemoSnapshot
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ internal class DemoSafariState(private val onChanged: (DemoSnapshot) -> Unit = {
     override val activeSafari = active.asStateFlow()
     private val saved = MutableStateFlow<List<Sighting>>(emptyList())
     override val sightings = saved.asStateFlow()
+    override val visibilityWindow = MutableStateFlow<Duration?>(Duration.INFINITE).asStateFlow()
     var scenario: DemoScenario? = null
         private set
 

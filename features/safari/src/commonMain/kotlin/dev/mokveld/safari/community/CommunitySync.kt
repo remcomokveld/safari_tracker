@@ -8,6 +8,7 @@ import app.cash.sqldelight.coroutines.mapToOne
 import dev.mokveld.safari.data.local.SafariDatabase
 import dev.mokveld.safari.data.local.safariIoDispatcher
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -30,6 +31,9 @@ class CommunitySync(private val database: SafariDatabase) {
 
     fun lastRefresh() =
         queries.refreshState().asFlow().mapToOne(safariIoDispatcher).map { it.refreshedAt }
+
+    fun visibilityWindow() =
+        queries.refreshState().asFlow().mapToOne(safariIoDispatcher).map { it.visibilityWindow }
 
     suspend fun refreshState() = queries.refreshState().awaitAsOne()
 
@@ -61,9 +65,19 @@ class CommunitySync(private val database: SafariDatabase) {
             }
         }
         repeat(10) {
-            val cursor = refreshState().cursor
+            val refresh = refreshState()
+            val cursor = refresh.cursor
             val page = transport.download(cursor)
             require(page.items.size <= 100)
+            require(page.visibilityWindow.isFinite() && page.visibilityWindow > Duration.ZERO)
+            if (
+                refresh.visibilityWindow != null &&
+                    refresh.visibilityWindow != page.visibilityWindow
+            ) {
+                // A wider window can make records before the current cursor visible again.
+                queries.advance(0, Clock.System.now(), page.visibilityWindow)
+                return@repeat
+            }
             var previous = cursor
             for (record in page.items) {
                 require(record.sequence > previous)
@@ -85,7 +99,7 @@ class CommunitySync(private val database: SafariDatabase) {
                         row.receivedAt,
                     )
                 }
-                queries.advance(page.nextCursor, Clock.System.now())
+                queries.advance(page.nextCursor, Clock.System.now(), page.visibilityWindow)
             }
             if (page.items.size < 100) {
                 failure?.let { throw it }

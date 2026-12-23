@@ -4,6 +4,7 @@ import dev.mokveld.safari.community.SightingVisibility
 import dev.mokveld.safari.data.Sighting
 import java.time.Instant as JavaInstant
 import java.time.ZoneId
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
@@ -17,6 +18,7 @@ internal fun filterSightings(
     sightings: List<Sighting>,
     range: SightingRange,
     now: Instant,
+    window: Duration?,
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<Sighting> {
     val earliest =
@@ -27,7 +29,10 @@ internal fun filterSightings(
                     JavaInstant.ofEpochMilli(now.toEpochMilliseconds()).atZone(zone).toLocalDate()
                 Instant.fromEpochMilliseconds(day.atStartOfDay(zone).toInstant().toEpochMilli())
             }
-            SightingRange.ALL -> now - SightingVisibility.maxAge
+            SightingRange.ALL -> null
         }
-    return sightings.filter { SightingVisibility.contains(it.time, now) && it.time >= earliest }
+    return sightings.filter {
+        SightingVisibility.contains(it.time, now, window) &&
+            (earliest == null || it.time >= earliest)
+    }
 }

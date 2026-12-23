@@ -32,6 +32,7 @@ import dev.mokveld.safari.overview.currentParkCatalogue
 import dev.mokveld.safari.startup.LaunchReadyReason
 import dev.mokveld.safari.startup.LocalLaunchReady
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -59,10 +60,11 @@ fun SafariMap(
                 delay(30_000)
             }
         }
+    val window by safari.visibilityWindow.collectAsStateWithLifecycle()
     val sightings =
-        remember(state.sightings, rangeName, now, species) {
+        remember(state.sightings, rangeName, now, species, window) {
             filterSpecies(
-                filterSightings(state.sightings, SightingRange.valueOf(rangeName), now),
+                filterSightings(state.sightings, SightingRange.valueOf(rangeName), now, window),
                 species,
             )
         }
@@ -145,7 +147,7 @@ fun SafariMap(
                     now = now,
                     refitOnSighting =
                         state.personalSightings.firstOrNull {
-                            SightingVisibility.contains(it.time, now)
+                            SightingVisibility.contains(it.time, now, window)
                         },
                     parkJson = catalogue.boundary.toString(),
                     initialContentReady = contentReady,
@@ -177,7 +179,7 @@ fun SafariMap(
                             rangeName = SightingRange.ALL.name
                         },
                     ) {
-                        Text("Show last 48 hours")
+                        Text("Show all visible sightings")
                     }
                 }
             }
@@ -189,7 +191,14 @@ fun SafariMap(
             { fitRequest++ },
             species.size,
             { speciesPicker = true },
+            window,
         )
+        if (window == null) {
+            Text(
+                "Connect to load the sighting visibility window",
+                Modifier.align(Alignment.Center).padding(24.dp),
+            )
+        }
         if (mapProblem && !failed) {
             Surface(
                 Modifier.align(Alignment.TopCenter).padding(top = 56.dp),
@@ -223,7 +232,7 @@ fun SafariMap(
     if (speciesPicker)
         SpeciesPicker(catalogue.species, species, { species = it }, { speciesPicker = false })
     selected
-        ?.takeIf { SightingVisibility.contains(it.time, now) }
+        ?.takeIf { SightingVisibility.contains(it.time, now, window) }
         ?.let {
             SightingDetails(it) { selected = null }
         }
@@ -239,6 +248,7 @@ private fun MapFilters(
     fit: () -> Unit,
     speciesCount: Int = 0,
     speciesClick: () -> Unit = {},
+    window: Duration? = null,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
@@ -259,13 +269,14 @@ private fun MapFilters(
                         ),
                     label = {
                         Text(
-                            stringResource(
-                                when (range) {
-                                    SightingRange.RECENT -> R.string.map_last_two_hours
-                                    SightingRange.TODAY -> R.string.map_today
-                                    SightingRange.ALL -> R.string.map_all
-                                },
-                            ),
+                            when (range) {
+                                SightingRange.RECENT -> stringResource(R.string.map_last_two_hours)
+                                SightingRange.TODAY -> stringResource(R.string.map_today)
+                                SightingRange.ALL ->
+                                    if (window != null && window.isFinite())
+                                        stringResource(R.string.map_window, window.toString())
+                                    else stringResource(R.string.map_all)
+                            },
                         )
                     },
                 )

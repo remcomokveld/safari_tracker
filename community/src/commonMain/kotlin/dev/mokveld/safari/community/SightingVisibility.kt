@@ -1,12 +1,10 @@
 package dev.mokveld.safari.community
 
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration
 import kotlin.time.Instant
 
-/** The rolling window for sightings shown on the community map. */
+/** Applies the server's rolling visibility window to any map marker. */
 object SightingVisibility {
-    val maxAge = 48.hours
-
-    fun contains(observedAt: Instant, now: Instant): Boolean =
-        observedAt >= now - maxAge && observedAt <= now
+    fun contains(observedAt: Instant, now: Instant, window: Duration?): Boolean =
+        window != null && observedAt <= now && now - observedAt <= window
 }
