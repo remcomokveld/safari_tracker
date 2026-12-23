@@ -1,12 +1,10 @@
 import org.gradle.api.DefaultTask
-import org.gradle.api.Project
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
-import org.gradle.kotlin.dsl.register
 
 abstract class GenerateKotlinBuildConfiguration : DefaultTask() {
     @get:Input abstract val packageName: Property<String>
@@ -56,10 +54,3 @@ private fun String.kotlinStringLiteral(): String = buildString {
     }
     append('"')
 }
-
-fun Project.generateKotlinBuildConfiguration(packageName: String, values: Map<String, String>) =
-    tasks.register<GenerateKotlinBuildConfiguration>("generateKotlinBuildConfiguration") {
-        this.packageName.set(packageName)
-        this.values.set(values)
-        outputDirectory.set(layout.buildDirectory.dir("generated/build-configuration/kotlin"))
-    }

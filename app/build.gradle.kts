@@ -1,6 +1,21 @@
 plugins { id("convention-application") }
 
-android { namespace = "dev.mokveld.safari" }
+android {
+    namespace = "dev.mokveld.safari"
+    defaultConfig {
+        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
+    }
+    buildTypes {
+        debug {
+            manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security"
+        }
+    }
+}
+
+buildConfiguration {
+    packageName.set("dev.mokveld.safari")
+    mapTilerKey()
+}
 
 dependencies {
     implementation(libs.dna.dispatchers)

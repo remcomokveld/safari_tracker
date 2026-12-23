@@ -2,6 +2,12 @@ plugins { id("convention-development-tools") }
 
 android { namespace = "dev.mokveld.safari.developertools" }
 
+buildConfiguration {
+    packageName.set("dev.mokveld.safari.developertools")
+    communityEndpoint()
+    communityTesterToken()
+}
+
 dependencies {
     implementation(project(":features:safari"))
     implementation(androidx.activity.activityCompose)

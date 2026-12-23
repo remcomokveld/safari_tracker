@@ -17,7 +17,6 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 37
-        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
         project.selectedAbi()?.let { ndk.abiFilters += it }
     }
     buildFeatures {
@@ -44,9 +43,6 @@ dependencies {
 }
 
 android.buildTypes {
-    getByName("debug") {
-        manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security"
-    }
     getByName("release") {
         isMinifyEnabled = true
         isShrinkResources = true
@@ -54,11 +50,10 @@ android.buildTypes {
     }
 }
 
+configureKotlinBuildConfiguration()
+
 val buildConfiguration =
-    generateKotlinBuildConfiguration(
-        "dev.mokveld.safari",
-        mapOf("mapTilerKey" to project.mapTilerKey()),
-    )
+    tasks.named<GenerateKotlinBuildConfiguration>("generateKotlinBuildConfiguration")
 
 androidComponents.onVariants { variant ->
     variant.sources.kotlin?.addGeneratedSourceDirectory(buildConfiguration) { it.outputDirectory }

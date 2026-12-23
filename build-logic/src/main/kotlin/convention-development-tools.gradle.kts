@@ -1,15 +1,9 @@
 plugins { id("convention-module") }
 
-android { buildFeatures.buildConfig = false }
+configureKotlinBuildConfiguration()
 
 val buildConfiguration =
-    generateKotlinBuildConfiguration(
-        "dev.mokveld.safari.developertools",
-        mapOf(
-            "communityEndpoint" to project.communityEndpoint(),
-            "communityTesterToken" to project.communityTesterToken(),
-        ),
-    )
+    tasks.named<GenerateKotlinBuildConfiguration>("generateKotlinBuildConfiguration")
 
 androidComponents.onVariants { variant ->
     variant.sources.kotlin?.addGeneratedSourceDirectory(buildConfiguration) { it.outputDirectory }
