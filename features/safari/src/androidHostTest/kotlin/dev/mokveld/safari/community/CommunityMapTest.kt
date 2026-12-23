@@ -56,7 +56,7 @@ class CommunityMapTest {
                         )
                     }
                     .filter { it.sequence > after }
-            return CommunityPage(rows, rows.lastOrNull()?.sequence ?: after)
+            return CommunityPage(rows, rows.lastOrNull()?.sequence ?: after, 48.hours)
         }
     }
 
@@ -113,7 +113,8 @@ class CommunityMapTest {
                 assertEquals(2, received.map { it.id }.toSet().size)
                 assertTrue(received.all { it.animal == public && it.time == observed })
                 assertTrue(
-                    filterSightings(received, SightingRange.RECENT, observed + 24.hours).isEmpty(),
+                    filterSightings(received, SightingRange.RECENT, observed + 24.hours, 48.hours)
+                        .isEmpty(),
                 )
                 b.close()
                 b = JdbcSqliteDriver(urls[1])

@@ -193,9 +193,12 @@ class TwoClientCommunityHttpTest {
                                 assertEquals(3, map.size)
                                 assertEquals(
                                     2,
-                                    filterSightings(map, SightingRange.RECENT, now).size,
+                                    filterSightings(map, SightingRange.RECENT, now, 48.hours).size,
                                 )
-                                assertEquals(3, filterSightings(map, SightingRange.ALL, now).size)
+                                assertEquals(
+                                    3,
+                                    filterSightings(map, SightingRange.ALL, now, 48.hours).size,
+                                )
                                 assertTrue(map.any { it.time == older })
                                 assertTrue(
                                     observer.source.communitySync

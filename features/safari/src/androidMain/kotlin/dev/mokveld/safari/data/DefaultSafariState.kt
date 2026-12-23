@@ -44,6 +44,11 @@ internal constructor(
     override val mapSightings =
         dataSource.getMapSightings().stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
 
+    override val visibilityWindow =
+        dataSource.communitySync
+            .visibilityWindow()
+            .stateIn(applicationScope, SharingStarted.Eagerly, null)
+
     override fun startFake() {
         fakeLocationProvider.start()
     }

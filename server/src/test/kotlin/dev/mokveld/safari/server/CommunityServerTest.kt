@@ -20,6 +20,8 @@ import java.sql.DriverManager
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -44,13 +46,17 @@ class CommunityServerTest {
 
     @TempDir lateinit var directory: Path
     private val observedAt = Instant.parse("2026-12-17T10:00:00.123456789Z")
+    private val clock =
+        object : Clock {
+            override fun now() = observedAt + 1.hours
+        }
 
     private fun sighting() =
         PublicSighting(UUID.randomUUID().toString(), "ZAF-KNP-MAM-077", observedAt, -24.9, 31.5)
 
     @Test
     fun `catalog accepts exactly seven species and rejects all personal species`() {
-        val store = CommunityStore(directory.resolve("species.sqlite"))
+        val store = CommunityStore(directory.resolve("species.sqlite"), clock)
         val animals = BundledParkCatalogue.value.species
         val expected =
             setOf(
@@ -77,11 +83,11 @@ class CommunityServerTest {
     fun `reopen retries preserve timestamps and late observations download incrementally`() {
         val path = directory.resolve("recovery.sqlite")
         val value = sighting()
-        val store = CommunityStore(path)
+        val store = CommunityStore(path, clock)
         assertEquals(CommunityStore.Publication.Created, store.publish(value))
         val first = store.changes(0, 1)
         val receivedAt = first.items.single().receivedAt
-        val reopened = CommunityStore(path)
+        val reopened = CommunityStore(path, clock)
         assertEquals(CommunityStore.Publication.Duplicate, reopened.publish(value))
         assertEquals(
             CommunityStore.Publication.Conflict,
@@ -97,8 +103,12 @@ class CommunityServerTest {
                 observedAt = Instant.parse("2020-01-01T00:00:00Z"),
             )
         reopened.publish(late)
+        assertTrue(reopened.changes(first.nextCursor).items.isEmpty())
+        val recent =
+            value.copy(id = UUID.randomUUID().toString(), observedAt = observedAt - 1.hours)
+        reopened.publish(recent)
         val second = reopened.changes(first.nextCursor)
-        assertEquals(late.observedAt, second.items.single().observedAt)
+        assertEquals(recent.observedAt, second.items.single().observedAt)
         assertTrue(second.nextCursor > first.nextCursor)
         DriverManager.getConnection("jdbc:sqlite:$path").use { connection ->
             connection.createStatement().use { query ->
@@ -120,7 +130,7 @@ class CommunityServerTest {
     @Test
     fun `HTTP uses ISO strings and rejects malformed timestamps and visibility flags`() =
         testApplication {
-            val store = CommunityStore(directory.resolve("http.sqlite"))
+            val store = CommunityStore(directory.resolve("http.sqlite"), clock)
             application { communityModule(store, access = access) }
             val authenticated = createClient { defaultRequest { bearerAuth(token) } }
             val value = sighting()
@@ -180,7 +190,7 @@ class CommunityServerTest {
 
     @Test
     fun `concurrent duplicate requests create one immutable record`() {
-        val store = CommunityStore(directory.resolve("concurrent.sqlite"))
+        val store = CommunityStore(directory.resolve("concurrent.sqlite"), clock)
         val value = sighting()
         val executor = Executors.newFixedThreadPool(4)
         try {
@@ -200,7 +210,7 @@ class CommunityServerTest {
         LocalCommunityServer(directory.resolve("socket.sqlite"), port = 0, access = access).use {
             server ->
             HttpCommunityTransport("http://127.0.0.1:${server.port}", token).use { transport ->
-                val value = sighting()
+                val value = sighting().copy(observedAt = Clock.System.now() - 1.hours)
                 transport.publish(value)
                 transport.publish(value)
                 val page = transport.download(0)

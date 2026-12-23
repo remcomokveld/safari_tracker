@@ -12,15 +12,22 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.util.UUID
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Immutable public metadata only. Each operation opens and closes its own SQLite connection. */
-class CommunityStore(path: Path, private val clock: Clock = Clock.System) {
+class CommunityStore(
+    path: Path,
+    private val clock: Clock = Clock.System,
+    private val visibilityWindow: Duration = 48.hours,
+) {
     private val url = "jdbc:sqlite:${path.toAbsolutePath()}"
 
     init {
+        require(visibilityWindow.isFinite() && visibilityWindow > Duration.ZERO)
         Files.createDirectories(path.toAbsolutePath().parent)
         connection().use { db ->
             db.createStatement().use {
@@ -92,6 +99,7 @@ class CommunityStore(path: Path, private val clock: Clock = Clock.System) {
                             )
                         if (existing == value) Publication.Duplicate else Publication.Conflict
                     } else {
+                        require(value.observedAt <= clock.now())
                         db.prepareStatement(
                                 "INSERT INTO sightings(id,speciesId,observedAt,latitude,longitude,receivedAt) VALUES (?,?,?,?,?,?)",
                             )
@@ -117,20 +125,36 @@ class CommunityStore(path: Path, private val clock: Clock = Clock.System) {
 
     fun changes(after: Long, limit: Int = 100): CommunityPage {
         require(after >= 0 && limit in 1..100)
+        val now = clock.now()
+        // Compare whole seconds in SQLite, then check the exact Instant in Kotlin.
+        // ISO strings with different fractional precision do not sort reliably as text.
+        val earliestSecond = (now - visibilityWindow).toString().take(19)
         val items =
             connection().use { db ->
                 db.prepareStatement(
-                        "SELECT * FROM sightings WHERE sequence > ? ORDER BY sequence LIMIT ?",
+                        "SELECT * FROM sightings WHERE sequence > ? AND substr(observedAt, 1, 19) >= ? ORDER BY sequence",
                     )
                     .use { query ->
                         query.setLong(1, after)
-                        query.setInt(2, limit)
+                        query.setString(2, earliestSecond)
                         query.executeQuery().use { rows ->
-                            buildList { while (rows.next()) add(rows.record()) }
+                            buildList {
+                                while (size < limit && rows.next()) {
+                                    val record = rows.record()
+                                    if (
+                                        SightingVisibility.contains(
+                                            record.observedAt,
+                                            now,
+                                            visibilityWindow,
+                                        )
+                                    )
+                                        add(record)
+                                }
+                            }
                         }
                     }
             }
-        return CommunityPage(items, items.lastOrNull()?.sequence ?: after)
+        return CommunityPage(items, items.lastOrNull()?.sequence ?: after, visibilityWindow)
     }
 
     enum class ConfirmationPublication {

@@ -17,6 +17,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
@@ -58,7 +59,12 @@ data class CommunityRecord(
     val receivedAt: Instant,
 )
 
-@Serializable data class CommunityPage(val items: List<CommunityRecord>, val nextCursor: Long)
+@Serializable
+data class CommunityPage(
+    val items: List<CommunityRecord>,
+    val nextCursor: Long,
+    val visibilityWindow: Duration,
+)
 
 interface CommunityTransport {
     /** Return only after an acknowledgement; an uncertain result must be retried. */

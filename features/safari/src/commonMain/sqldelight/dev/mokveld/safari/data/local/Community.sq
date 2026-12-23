@@ -1,4 +1,5 @@
 import kotlin.time.Instant;
+import kotlin.time.Duration;
 
 CREATE TABLE communityOutbox (
     id TEXT NOT NULL PRIMARY KEY,
@@ -21,9 +22,10 @@ CREATE TABLE communitySighting (
 CREATE TABLE communityRefresh (
     singleton INTEGER NOT NULL PRIMARY KEY CHECK(singleton = 1),
     cursor INTEGER NOT NULL,
-    refreshedAt TEXT AS Instant
+    refreshedAt TEXT AS Instant,
+    visibilityWindow TEXT AS Duration
 );
-INSERT INTO communityRefresh VALUES (1, 0, NULL);
+INSERT INTO communityRefresh VALUES (1, 0, NULL, NULL);
 
 -- Ownership survives outbox acknowledgement and VACUUM.
 CREATE TABLE sightingPublicIdentity (
@@ -47,13 +49,13 @@ cached:
 SELECT id, sequence, speciesId, observedAt, latitude, longitude, receivedAt FROM communitySighting;
 
 refreshState:
-SELECT singleton, cursor, refreshedAt FROM communityRefresh WHERE singleton = 1;
+SELECT singleton, cursor, refreshedAt, visibilityWindow FROM communityRefresh WHERE singleton = 1;
 
 cache:
 INSERT OR REPLACE INTO communitySighting VALUES (?, ?, ?, ?, ?, ?, ?);
 
 advance:
-UPDATE communityRefresh SET cursor = ?, refreshedAt = ? WHERE singleton = 1;
+UPDATE communityRefresh SET cursor = ?, refreshedAt = ?, visibilityWindow = ? WHERE singleton = 1;
 
 
 linkIdentity:

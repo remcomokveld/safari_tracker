@@ -19,6 +19,7 @@ import java.io.File
 import java.sql.DriverManager
 import java.sql.SQLException
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import org.junit.jupiter.api.Assertions.*
@@ -58,7 +59,7 @@ class CommunitySyncTest {
                     )
                 }
             val page = all.filter { it.sequence > after }
-            return CommunityPage(page, page.lastOrNull()?.sequence ?: after)
+            return CommunityPage(page, page.lastOrNull()?.sequence ?: after, 48.hours)
         }
     }
 
@@ -170,6 +171,7 @@ class CommunitySyncTest {
                                 ),
                             ),
                             2,
+                            48.hours,
                         )
                 }
             try {
@@ -205,8 +207,12 @@ class CommunitySyncTest {
                     HttpCommunityTransport("http://127.0.0.1:${server.port}", "a".repeat(43)).use {
                         transport ->
                         val source = safari.safariDataSource
-                        val point =
-                            Waypoint(Instant.parse("2026-12-17T10:00:00.123456789Z"), -24.99, 31.59)
+                        val observedAt =
+                            Instant.fromEpochSeconds(
+                                (Clock.System.now() - 1.hours).epochSeconds,
+                                123_456_789,
+                            )
+                        val point = Waypoint(observedAt, -24.99, 31.59)
                         source.startSafari(point)
                         val lion =
                             safari.animalDataSource.loadAnimals().first {
@@ -324,6 +330,7 @@ class CommunitySyncTest {
                                     )
                                 },
                                 2,
+                                48.hours,
                             )
                     }
                 try {
@@ -365,6 +372,7 @@ class CommunitySyncTest {
                                 )
                             },
                             3,
+                            48.hours,
                         )
                 }
             sync.sync(transport)
