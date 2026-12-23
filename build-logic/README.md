@@ -1,6 +1,6 @@
 # Build conventions
 
-Module build scripts declare convention plugins, dependencies and small pieces of
+Module build scripts declare one convention plugin, dependencies and small pieces of
 module identity. Shared build policy belongs here. This follows the approach in
 Square's [Herding Elephants](https://developer.squareup.com/blog/herding-elephants/)
 and [ADR 0019](../adrs/0019-shared-build-conventions.md).
@@ -13,9 +13,8 @@ and [ADR 0019](../adrs/0019-shared-build-conventions.md).
 | `convention-module` | Android library defaults |
 | `convention-development-tools` | Android development library and validated community connection inputs |
 | `convention-multiplatform-jvm` | JVM multiplatform target, `jvmAndAndroidMain` source group and optional resources |
-| `convention-multiplatform` | Adds Android and iOS targets |
-| `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests |
-| `convention-database` | Asynchronous SQLDelight generation; module declares schema name and package |
+| `convention-multiplatform` | Adds Android and iOS targets and Metro |
+| `convention-feature` | Multiplatform feature with Compose, Metro and Android host tests, plus optional database configuration |
 | `convention-jvm` | Kotlin/JVM, serialization, Java 17 and JUnit Platform |
 | `convention-jvm-application` | Adds application packaging to the JVM convention |
 
@@ -49,6 +48,11 @@ configuration-cache reuse tracks changes. Keep dependencies describing product
 relationships in the module; centralize shared compiler, target, test and
 packaging defaults here. Declare external plugin versions in the version
 catalogue and add their implementations to the appropriate convention project.
+Apply exactly one role plugin in each module. Compose additional plugins inside
+the role and expose optional capabilities through metadata extensions. The
+settings convention registers `checkModuleConvention` in every project using
+Gradle's isolated lifecycle callback. It checks the project's build script if
+present and is included in the module's `check` lifecycle.
 
 Run the functional consumer tests with:
 
@@ -74,3 +78,11 @@ root: they cover Kotlin sources for every platform, tests and Kotlin Gradle
 scripts, including `build-logic` and `server-build`. Build output and tool caches
 are excluded. Keep formatter configuration in `convention-formatting`; modules
 do not need to apply or configure it individually.
+
+## Isolated Projects
+
+The main and standalone server builds enable Gradle Isolated Projects in their
+`gradle.properties` files. Verify the included build logic independently with
+`./gradlew -p build-logic test :jvm:test --isolated-projects`. Project conventions
+configure only their own project. Register build-wide callbacks from settings
+with `gradle.lifecycle`.

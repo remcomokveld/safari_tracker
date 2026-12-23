@@ -2,8 +2,11 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("convention-multiplatform-jvm")
+    id("dev.zacsweers.metro")
     id("com.android.kotlin.multiplatform.library")
 }
+
+publishStorageSchema()
 
 kotlin {
     iosArm64()

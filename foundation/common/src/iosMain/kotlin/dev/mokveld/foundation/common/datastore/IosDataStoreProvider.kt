@@ -37,6 +37,7 @@ fun interface IosStorageDirectory {
 @ContributesBinding(AppScope::class)
 class IosDataStoreProvider(
     private val directory: IosStorageDirectory,
+    private val namespace: StorageNamespace,
     @ApplicationScope private val scope: CoroutineScope,
 ) : DataStoreProvider {
     private val stores = AtomicReference<Map<DataStoreProvider.Spec<*>, DataStore<*>>>(emptyMap())
@@ -53,7 +54,10 @@ class IosDataStoreProvider(
                         OkioStorage(
                             fileSystem = FileSystem.SYSTEM,
                             serializer = JsonSerializer(spec.serializer),
-                            producePath = { "${directory.path()}/${spec.fileName}.json".toPath() },
+                            producePath = {
+                                "${directory.path()}/${namespace.fileName(spec.fileName)}.json"
+                                    .toPath()
+                            },
                         ),
                     scope = scope + storeJob,
                 )

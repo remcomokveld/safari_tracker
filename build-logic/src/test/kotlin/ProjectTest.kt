@@ -47,7 +47,11 @@ class ProjectTest {
         fixture(
             """
             plugins { id("convention-application") }
-            android { namespace = "dev.mokveld.test.application" }
+            android {
+                namespace = "dev.mokveld.test.application"
+                defaultConfig { manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict" }
+            }
+            kmpBuildConfig.packageName.set("dev.mokveld.test.application")
             abstract class Inspect : DefaultTask() {
                 @get:Input abstract val model: Property<String>
                 @TaskAction fun inspect() { println("MODEL=" + model.get()) }
@@ -95,12 +99,19 @@ class ProjectTest {
             """
             plugins { id("convention-development-tools") }
             android { namespace = "dev.mokveld.test.tools" }
+            kmpBuildConfig.packageName.set("dev.mokveld.test.tools")
+            kmpBuildConfig.put("endpoint", stringValue(
+                "SAFARI_COMMUNITY_BASE_URL", defaultValue = "https://example.com", secureUrl = true
+            ))
             """
                 .trimIndent(),
         )
         val rejected =
             runner("help", "-PSAFARI_COMMUNITY_BASE_URL=http://example.com").buildAndFail()
-        assertTrue(rejected.output.contains("Community endpoint requires HTTPS"), rejected.output)
+        assertTrue(
+            rejected.output.contains("SAFARI_COMMUNITY_BASE_URL requires HTTPS"),
+            rejected.output,
+        )
         runner("help", "-PSAFARI_COMMUNITY_BASE_URL=http://127.0.0.1:8788").build()
     }
 }

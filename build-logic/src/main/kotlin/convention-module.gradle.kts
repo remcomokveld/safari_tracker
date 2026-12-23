@@ -9,6 +9,8 @@ plugins {
     id("dev.zacsweers.metro")
 }
 
+publishStorageSchema()
+
 android {
     compileSdk {
         version =

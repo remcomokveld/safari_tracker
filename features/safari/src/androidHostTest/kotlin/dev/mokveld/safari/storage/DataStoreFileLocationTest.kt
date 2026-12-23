@@ -3,6 +3,7 @@ package dev.mokveld.safari.storage
 import android.app.Application
 import dev.mokveld.foundation.common.datastore.AndroidDataStoreFileProvider
 import dev.mokveld.foundation.common.datastore.DataStoreProvider
+import dev.mokveld.foundation.common.datastore.StorageNamespace
 import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.*
 import org.junit.Test
@@ -17,7 +18,7 @@ class DataStoreFileLocationTest {
     @Test
     fun `device-specific DataStore files are outside Android backup storage`() {
         val application = RuntimeEnvironment.getApplication()
-        val files = AndroidDataStoreFileProvider(application)
+        val files = AndroidDataStoreFileProvider(application, StorageNamespace())
         val spec =
             object : DataStoreProvider.Spec<String> {
                 override val fileName = "device-only-test"

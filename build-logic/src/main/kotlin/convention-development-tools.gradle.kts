@@ -1,13 +1,10 @@
 plugins { id("convention-module") }
 
-android {
-    buildFeatures.buildConfig = true
-    defaultConfig {
-        buildConfigField("String", "COMMUNITY_ENDPOINT", "\"${project.communityEndpoint()}\"")
-        buildConfigField(
-            "String",
-            "COMMUNITY_TESTER_TOKEN",
-            "\"${project.communityTesterToken()}\"",
-        )
-    }
+configureKotlinBuildConfiguration()
+
+val buildConfiguration =
+    tasks.named<GenerateKotlinBuildConfiguration>("generateKotlinBuildConfiguration")
+
+androidComponents.onVariants { variant ->
+    variant.sources.kotlin?.addGeneratedSourceDirectory(buildConfiguration) { it.outputDirectory }
 }

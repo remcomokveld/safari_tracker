@@ -9,9 +9,15 @@ import java.io.File
 
 @Inject
 @ContributesBinding(AppScope::class)
-class AndroidDataStoreFileProvider(private val application: Application) :
-    DefaultDataStoreProvider.DataStoreFileProvider {
+class AndroidDataStoreFileProvider(
+    private val application: Application,
+    private val namespace: StorageNamespace,
+) : DefaultDataStoreProvider.DataStoreFileProvider {
     override fun get(spec: DataStoreProvider.Spec<*>): File =
-        if (spec.backupEnabled) application.dataStoreFile("${spec.fileName}.json")
-        else application.noBackupFilesDir.resolve("datastore/${spec.fileName}.json")
+        if (spec.backupEnabled)
+            application.dataStoreFile("${namespace.fileName(spec.fileName)}.json")
+        else
+            application.noBackupFilesDir.resolve(
+                "datastore/${namespace.fileName(spec.fileName)}.json",
+            )
 }
