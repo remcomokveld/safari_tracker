@@ -1,19 +1,14 @@
 import org.gradle.api.Project
 import org.gradle.api.attributes.Usage
-import org.gradle.api.initialization.ProjectDescriptor
 import org.gradle.api.initialization.Settings
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.register
 
 open class StorageSchemaConvention(private val settings: Settings) {
     fun application(applicationPath: String) {
-        fun descendants(project: ProjectDescriptor): List<String> =
-            project.children.flatMap { listOf(it.path) + descendants(it) }
-
-        val paths = descendants(settings.rootProject)
-        require(applicationPath in paths)
+        require(applicationPath != ":" && settings.findProject(applicationPath) != null)
         settings.gradle.lifecycle.beforeProject {
-            if (path in paths) {
+            if (path != ":") {
                 val manifest = registerStorageSchemaPublication()
                 if (path == applicationPath) {
                     pluginManager.withPlugin("convention-application") {
