@@ -18,12 +18,11 @@ android {
         minSdk = 26
         targetSdk = 37
         manifestPlaceholders["communityNetworkSecurity"] = "@xml/community_network_security_strict"
-        buildConfigField("String", "MAPTILER_API_KEY", "\"${project.mapTilerKey()}\"")
         project.selectedAbi()?.let { ndk.abiFilters += it }
     }
     buildFeatures {
         compose = true
-        buildConfig = true
+        buildConfig = false
         resValues = true
     }
     compileOptions {
@@ -53,4 +52,14 @@ android.buildTypes {
         isShrinkResources = true
         proguardFiles(android.getDefaultProguardFile("proguard-android-optimize.txt"))
     }
+}
+
+val buildConfiguration =
+    generateKotlinBuildConfiguration(
+        "dev.mokveld.safari",
+        mapOf("mapTilerKey" to project.mapTilerKey()),
+    )
+
+androidComponents.onVariants { variant ->
+    variant.sources.kotlin?.addGeneratedSourceDirectory(buildConfiguration) { it.outputDirectory }
 }
