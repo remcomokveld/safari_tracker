@@ -1,19 +1,19 @@
 pluginManagement {
     repositories {
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal {
             content { excludeGroup("org.jetbrains.kotlin") }
         }
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
     }
 }
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal {
             content { excludeGroup("org.jetbrains.kotlin") }
         }
-        maven("https://maven-central.storage-download.googleapis.com/maven2/")
     }
     versionCatalogs { create("libs") { from(files("../../gradle/libs.versions.toml")) } }
 }
