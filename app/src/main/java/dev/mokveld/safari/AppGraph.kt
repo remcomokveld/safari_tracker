@@ -4,11 +4,13 @@ import android.app.Application
 import android.content.Context
 import androidx.startup.AppInitializer
 import androidx.startup.Initializer
+import dev.mokveld.foundation.common.datastore.StorageNamespace
 import dev.mokveld.location.LocationUpdatesRequester
 import dev.mokveld.safari.community.CommunityProvisioning
 import dev.mokveld.safari.configuration.DevelopmentFeatures
 import dev.mokveld.safari.configuration.SafariConfiguration
 import dev.mokveld.safari.overview.SafariGraph
+import dev.mokveld.safari.storage.StorageSchema
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.OptionalBinding
@@ -23,6 +25,10 @@ interface AppGraph {
     @OptionalBinding
     val communityProvisioning: CommunityProvisioning?
         get() = null
+
+    @Provides
+    fun storageNamespace(development: DevelopmentFeatures? = null): StorageNamespace =
+        StorageNamespace(if (development != null) StorageSchema.HASH else null)
 
     @Provides
     fun configuration(development: DevelopmentFeatures? = null): SafariConfiguration =

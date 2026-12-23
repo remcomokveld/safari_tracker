@@ -6,6 +6,8 @@ database { schema("SafariDatabase", packageName = "dev.mokveld.safari.data.local
 
 dataStoreSchemas { fixture("dev.mokveld.safari.storage.schema.DataStoreSchemaFixture") }
 
+storageSchema { hash("dev.mokveld.safari.storage") }
+
 dependencies {
     commonMainApi(project(":community"))
     commonMainApi(project(":foundation:common-contract"))
