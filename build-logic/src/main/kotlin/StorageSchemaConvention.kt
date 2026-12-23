@@ -37,7 +37,7 @@ open class StorageSchemaConvention(private val settings: Settings) {
                         schemas.from(incoming, manifest.flatMap { it.outputFile })
                         packageName.set("dev.mokveld.safari.storage")
                         outputDirectory.set(
-                            layout.buildDirectory.dir("generated/storage-schema/java"),
+                            layout.buildDirectory.dir("generated/storage-schema/kotlin"),
                         )
                     }
                 }

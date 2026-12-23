@@ -58,5 +58,5 @@ android.buildTypes {
 val storageSchemaHash = tasks.named<GenerateStorageSchemaHash>("generateStorageSchemaHash")
 
 androidComponents.onVariants { variant ->
-    variant.sources.java?.addGeneratedSourceDirectory(storageSchemaHash) { it.outputDirectory }
+    variant.sources.kotlin?.addGeneratedSourceDirectory(storageSchemaHash) { it.outputDirectory }
 }

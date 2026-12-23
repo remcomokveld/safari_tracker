@@ -33,12 +33,10 @@ abstract class GenerateStorageSchemaHash : DefaultTask() {
         val hash = digest.digest().toHex()
         val name = packageName.get()
         val output =
-            outputDirectory.get().asFile.resolve(name.replace('.', '/') + "/StorageSchema.java")
+            outputDirectory.get().asFile.resolve(name.replace('.', '/') + "/StorageSchema.kt")
         output.parentFile.mkdirs()
         output.writeText(
-            "package $name;\n\npublic final class StorageSchema {\n" +
-                "    public static final String HASH = \"$hash\";\n" +
-                "    private StorageSchema() {}\n}\n",
+            "package $name\n\nobject StorageSchema {\n    const val HASH = \"$hash\"\n}\n",
         )
     }
 }
